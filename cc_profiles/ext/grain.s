@@ -14,11 +14,11 @@
 	.am33_2
 	.equ	PACK,		0xa1c18afc		/* the loader's LOOKS.BIN block (uncached) */
 	.equ	POOL_USED,	0xa1c29170		/* rec_main_buff_pool 0xa1c2916c: +4 units in use, a bit each */
-	.equ	NCOL,		29			/* colour slots, then the 10 B&W stocks */
-	.equ	NGR,		39
-	.equ	NPK,		6			/* extra packs, as packs.s */
+	.equ	NCOL,		32			/* the most looks a file has, then the 10 B&W stocks */
+	.equ	NGR,		42
+	.equ	NPK,		3			/* extra packs, as packs.s */
 	.equ	PK_MAX,		2624
-	.equ	MY_NO,		5			/* My Looks among them */
+	.equ	MY_NO,		2			/* My Looks among them */
 	.equ	EV_UP,		0x9004			/* presses; the release is the next code */
 	.equ	EV_DOWN,	0x9006
 	.equ	EV_LEFT,	0x9008
@@ -33,7 +33,7 @@
 	.equ	EV_MSG,		0x973f
 
 	.text
-/* d0 = the number of the look the panel shows: 0..28 a colour slot, 29..38 a B&W stock (li_mode 2), from IX_PK on 32 for each extra pack. Uses d1 */
+/* d0 = the number of the look the panel shows: 0..31 a look of LOOKS.BIN, 32..41 a B&W stock (li_mode 2), from IX_PK on 32 for each extra pack. Uses d1 */
 gr_idx:	mov	(li_slot),d0
 	add	-1,d0
 	mov	(li_pk),d1

@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0
- * packs.s — extra look packs on Color Creator's rear dial (Vivid; notes/56): -3..-1, +1 and +2 may each have a pack of their own, an
- * ordinary LOOKS.BIN of the Control Panel under another name; +3 is My Looks, the user's own (save.s). 0 stays LOOKS.BIN, -4 the built-in B&W stocks. A position without a valid
- * file, and all of them while the option is off, are as without this file: the looks of LOOKS.BIN.
+ * packs.s — the slots of the list of looks (notes/56, 59). The camera keeps a slot as Color Creator's Vivid: slot 1 = 0, LOOKS.BIN; slot 2 = +3, My Looks,
+ * the user's own (save.s); slots 3 and 4 = +1 and +2, extra packs: ordinary LOOKS.BINs of the Control Panel, named LOOKS_3.BIN and LOOKS_4.BIN;
+ * slot B&W = -4, the built-in stocks. -3..-1 are no slots any more. A position without a valid
+ * file is as without this file: the looks of LOOKS.BIN. While the option is off there are only LOOKS.BIN and My Looks: the list (list.s, ls_pos) passes over the rest.
  *
  * pk_look takes over the entry of find_look (cc_stub.s), through which every stage of a photo, live view, EXIF and the names on
  * screen find their record. All pass the Vivid of their own request, so a photo still in work keeps the pack it was taken with.
@@ -16,7 +17,7 @@
 	.equ	POOL_USED,	0xa1c29170		/* image buffers in use, a bit each (grain.s) */
 	.equ	TN_KEY,		3084			/* in PACK: the slot and Vivid live view's tone curve was made for */
 	.equ	UC,		0x40000000
-	.equ	NPK,		6
+	.equ	NPK,		3			/* slots 3 and 4, and My Looks */
 	.equ	PK_MAX,		2624			/* 64 + 80 * 32: the largest file, and a whole number of cache lines */
 	.equ	PK_MAGIC,	0x42375045		/* "EP7B" */
 	.equ	P_SLOT,		59633			/* the live Color Creator settings, as osd_name_hook reads them */
@@ -181,7 +182,7 @@ pk_str:
 pk_icon: .ascii	"@A07D@"
 pk_film: .ascii	"Film"
 
-/* pk_sync(d0 = the option, 0 / 1), on each half-press, in the task that reads LOOKS.BIN: the packs on or off. Only while no photo is in
+/* pk_sync(d0 = the option, 0 / 1), on each half-press, in the task that reads LOOKS.BIN: the packs on or off (My Looks is always on). Only while no photo is in
    work, or one photo could get two packs; else at the next half-press */
 	.balign	2
 	.global	pk_sync
@@ -189,6 +190,7 @@ pk_sync:
 	movm	[d2,d3,a2,a3],(sp)
 	add	-4,sp
 	mov	d0,d2
+	inc	d0
 	mov	(pk_on),d1
 	cmp	d1,d0
 	beq	9f
@@ -228,14 +230,16 @@ pk_first:
 	mov	a0,d0
 1:	ret	[],4
 
-/* pk_tabs(d0 = 0 / 1): the table by what is in memory. Only while no photo is in work */
+/* pk_tabs(d0 = 0 / not 0): the table by what is in memory; off: only My Looks, the last of the files. Only while no photo is in work */
 pk_tabs:
 	movm	[d2,d3,a2,a3],(sp)
 	add	-4,sp
 	mov	d0,d2
-	mov	d2,(pk_on)
-	clr	d0
-	mov	d0,(pk_num)
+	mov	1,d0
+	cmp	0,d2
+	beq	1f
+	inc	d0
+1:	mov	d0,(pk_on)
 	mov	pk_at,a0
 	mov	pk_pos,a1
 	mov	NPK,d3
@@ -248,14 +252,10 @@ pk_tabs:
 	inc4	a0
 	cmp	0,d2
 	bne	3f
+	cmp	1,d3
+	beq	3f
 	clr	d1
 3:	mov	d1,(a2)
-	cmp	0,d1
-	beq	4f
-	mov	(pk_num),d0
-	inc	d0
-	mov	d0,(pk_num)
-4:
 	add	-1,d3
 	bne	2b
 	mov	(PACK),a0			/* live view's tone curve may be of this slot and Vivid, from the other pack */
@@ -366,13 +366,13 @@ pk_there:
 1:	mov	1,d0
 	ret	[],12
 
-/* pk_no(d0 = Vivid): d0 = 1..6, the number of its file; 0 at 0 and -4. Uses a0 */
+/* pk_no(d0 = Vivid): d0 = 1..3, the number of its file; 0 for the rest. Uses a0 */
 pk_no:	and	7,d0
 	mov	d0,a0
 	add	pk_nos,a0
 	movbu	(a0),d0
 	retf	[],0
-pk_nos:	.byte	0, 4, 5, 6, 0, 3, 2, 1
+pk_nos:	.byte	0, 1, 2, 3, 0, 0, 0, 0
 	.balign	2
 
 /* pk_read(a0 = path, a2 = to, uncached) -> d0 = 1 if it is there and valid: the checks of LOOKS.BIN's loader (cc_stub.s) */
@@ -535,32 +535,29 @@ pk_crc:
 	ret	[d2,d3],12
 
 pk_mode: .asciz	"r"
-pk_pos:	.byte	7, 6, 5, 1, 2, 3		/* Vivid & 7 of the files below */
+pk_pos:	.byte	1, 2, 3, 0			/* Vivid & 7 of the files below */
 	.equ	PK_NAME_LEN,	24
 	.macro	PNAME s
 	.asciz	"C:\\E118MOD\\LOOKS_\s\().BIN"
+	.byte	0
 	.endm
 pk_names:
-	PNAME	M1
-	PNAME	M2
-	PNAME	M3
-	PNAME	P1
-	PNAME	P2
+	PNAME	3
+	PNAME	4
 	.asciz	"C:\\E118MOD\\MYLOOKS.BIN"	/* +3 is My Looks (save.s) */
 	.byte	0
 	.if	(. - pk_names) - NPK * PK_NAME_LEN
 	.error	"PK_NAME_LEN"
 	.endif
-	.equ	pk_my,		pk_names + 5 * PK_NAME_LEN
+	.equ	pk_my,		pk_names + 2 * PK_NAME_LEN
 pk_bak:	.asciz	"C:\\E118MOD\\MYLOOKS.BAK"
 pk_std:	.asciz	"C:\\E118MOD\\LOOKS.BIN"
 pk_mrk:	.asciz	"C:\\E118MOD\\MYLOOKS.NEW"
 
 	.section .work, "aw", @nobits
 	.balign	4
-	.global	pk_on, pk_num, pk_tried, pk_at, pk_why
+	.global	pk_on, pk_tried, pk_at, pk_why
 pk_on:	.space	4
-pk_num:	.space	4				/* how many are on */
 pk_tried: .space 4
 pk_at:	.space	4 * NPK
 pk_err:	.space	4				/* why pk_read said no: 1 no such file, 2 not valid */

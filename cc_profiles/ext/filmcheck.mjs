@@ -41,6 +41,8 @@ await key('right',900);chk('Picture Mode\'s page: the icon before the name',find
 await dbg({op:'write',addr:'0xa1c18afc',hex:'00000000'});chk('no looks: the pictures are stock\'s',await Promise.all(Object.keys(want).map(i=>pic(+i))),Object.keys(want).map(i=>tab+4*i));
 chk('  and the names',[await str(1270),await str(2323)],['Color Creator','@A07D@Color Creator']);if(await gui()!=='0x0108')await key('s1',1500);
 await dbg({op:'write',addr:'0xa1c18afc',hex:'00000000'});await set(0x6f,9);await set(262,0x6f);await key('ok',1200);await key('ok',1200);const px=await frame('8_stock');chk('  the bar: the arrow over Color Creator, not our icon',[await gui(),arrow(px)],['0x0407',true]);await key('ok',900);
+// 31 and 32 are only ours: Olympus's Color Creator before the looks are loaded, and its wheel, which has 0..29
+for(const h of [31,32]){await set(617,h);await set(618,0);await sleep(700);chk(`no looks, number ${h}: the live view runs`,[await gui(),(await st()).phase],['0x0108','running']);for(let k=0;k<4&&await gui()!=='0x0202';k++)await key('exp',1200);chk('  the wheel opens, at 0',[await gui(),await get(617)],['0x0202',0]);await key('ok',900);}
 // as after power-on: stock's icon on the live view, the looks come with the first half-press
 await set(0x6f,3);await sleep(500);await set(0x6f,9);await sleep(800);chk('  the live view: not our icon',live(await frame('9_before')),false);
 // (the loader runs once per power-on, so the looks are put back by hand; our note of the panel seen last is emptied as it is then)

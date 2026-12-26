@@ -44,3 +44,29 @@ om-emu has no cache: that the two made pictures start on a 64-B line of their ow
 stock's while no looks are loaded. The tests that used the wheel now use the list: `lookinfocheck`, `packspanel`, `packscheck`, `packsmenu`;
 `editcheck`, `graincheck` and `tonecheck` run as `listedit`, `listgrain` and `listtone`. `holdcheck` now checks that the list stays open.
 `dialcheck` (the words beside the wheel) has nothing left to test and is gone.
+
+## Four slots (2026-12-27, build L14b, `1.3.0-film2`; om-emu only)
+**User's decisions:** My Looks must not go away with the extra packs' switch. At most four slots, and B&W before them. The heading says "Slot", on the front dial; the look is on the
+rear dial and has a hint. All 32 looks of a file, now that Olympus's wheel no longer sets the limit.
+
+| slot | Vivid | file |
+|---|---|---|
+| Slot B&W | -4 | the 10 built-in stocks |
+| Slot 1 | 0 | `LOOKS.BIN` |
+| Slot 2 | +3 | `MYLOOKS.BIN` |
+| Slot 3 | +1 | `LOOKS_3.BIN` |
+| Slot 4 | +2 | `LOOKS_4.BIN` |
+
+- **Vivid is only where the camera keeps the slot.** My Looks stays at +3, so a choice made with L13 is still right. -3..-1 are no slots: the list goes to slot 1 from them.
+  The files `LOOKS_M1..M3`, `LOOKS_P1`, `LOOKS_P2` of the 1.3 alphas are not read any more.
+- **A slot without looks is not in the list** (user's decision): the dial passes over it. Custom Features > Extra Look Packs off: slots 3 and 4 have none. The page has the
+  switch "Use Slots 3 and 4" and a row for slots 2, 3 and 4.
+- The packs are read with the first half-press whatever the switch says, as My Looks is among them. A save no longer turns the switch on.
+- **Dials:** `ls_slot`, one slot for each step, no further at the ends. Rear dial: the way it goes through Olympus's menus (tried in om-emu).
+- **Dial signs in texts:** `@A07C@` = front, `@A066@` = rear, both with arrows both ways. `@A01C@` and `@A01D@` are the rear dial too, turned one way or the other.
+- **Looks 30..32:** setting 617 takes them (X), `find_look` always did. The stock file has Acros, Tri-X 400 and HP5 Plus there. Olympus's Color Creator, before the looks are loaded
+  or without `LOOKS.BIN`, gets the number too: its white balance tint (`0x604e3bdd`) looks it up in a table by a search that ends after 29 entries (D); its wheel has 30 places, so
+  `ls_direct` puts a number above 29 back to 0 before it opens. om-emu: live view with 31 and 32 without looks, the wheel after it.
+- Numbers of looks (`gr_idx`): 0..31, B&W 32..41, from 42 on 32 a pack.
+- A table behind three half words lay at an odd place once the menu page had fewer rows, and the page crashed: `.balign 4` before every `.long` that follows shorter data.
+- **The page's row count is in two places:** `ROWS` in `packpage.s` and `PG_N` in `block.s` (`ext_subitems`). With 7 left there, the cursor went on to a blank fifth row (found by `packsmenu.mjs`).

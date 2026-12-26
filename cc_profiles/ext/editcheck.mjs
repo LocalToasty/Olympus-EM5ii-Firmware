@@ -13,15 +13,15 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
 for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
-const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
+const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
-const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*29),m=await rd(P+6400,640);return [...Array(29).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
+const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*32),m=await rd(P+6400,640);return [...Array(32).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
 const gv=async bw=>text(S2.W_VAL+(bw?1:1)),ui=async()=>[(await st()).gui,await li('gr_open'),await vis(S2.W_PF),await vis(S2.W_PT+3)];
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 if(!await li('li_on')){await goto(1,0);await key('info');}
 await goto(4,0);const before=await all(),KEY=P+3084;
-const s8=v=>v<<24>>24,sg=v=>(v>0?'+':'')+v,own=await all(),off=i=>i<29?64+64*i:64+64*32+64*(i-29),rec=async i=>(await all()).subarray(off(i),off(i)+64),orig=i=>own.subarray(off(i),off(i)+64);
+const s8=v=>v<<24>>24,sg=v=>(v>0?'+':'')+v,own=await all(),off=i=>i<32?64+64*i:64+64*32+64*(i-32),rec=async i=>(await all()).subarray(off(i),off(i)+64),orig=i=>own.subarray(off(i),off(i)+64);
 const diff=async()=>{const a=await all(),r=[];for(let i=0;i<a.length;i++)if(a[i]!==own[i])r.push(i);return r;};
 const plain=t=>t.replace(/@A[0-9A-F]{3}@/g,'>').replace(/[^\x20-\x7e]/g,'>').trimEnd(),box=async()=>plain(await text(S2.W_PT+1)),ownl=async()=>await vis(S2.W_PT+3)?await text(S2.W_PT+3):'',arrows=async()=>[await vis(S2.W_PT),await vis(S2.W_PT+2)],row=async k=>text(S2.W_VAL+k);
 const sat=r=>[...Array(12).keys()].map(k=>r[44]===1?(r[38+(k>>1)]>>(k&1?4:0)&15)<<28>>28:0),clip=v=>Math.max(-5,Math.min(5,v)),avg=s=>{const u=s.reduce((a,b)=>a+b,0),t=Math.floor((10*Math.abs(u)+6)/12);return t?`${u<0?'-':'+'}${(t/10).toFixed(1)}`:'0';};
@@ -61,7 +61,7 @@ await key('right','down');chk('Shadow tint',[await ti(3,61),await box()],[[8,1],
 await goto(2,0);await key('right');chk('a look without a tint',[await box(),await arrows()],['Off',[1,1]]);await key('up');chk('the first: strength 1',await ti(1,61),[0,await li('tn_st')]);await key('left');
 await goto(4,0);await to(7);await key('right','right');await press('down',4);await key('left','down','ok');chk('all its own again',await diff(),[]);
 // the B&W filter
-await goto(9,-4);await to(0);const F9=[...orig(37).subarray(0,3)],MIX=[[38,76,14],[58,66,4],[24,94,10],[96,30,2]],NM=['None','Yellow','Green','Red'],n9=MIX.findIndex(m=>JSON.stringify(m)===JSON.stringify(F9)),mix=async()=>[...(await rec(37)).subarray(0,3)];
+await goto(9,-4);await to(0);const F9=[...orig(32+8).subarray(0,3)],MIX=[[38,76,14],[58,66,4],[24,94,10],[96,30,2]],NM=['None','Yellow','Green','Red'],n9=MIX.findIndex(m=>JSON.stringify(m)===JSON.stringify(F9)),mix=async()=>[...(await rec(32+8)).subarray(0,3)];
 await key('right');chk('B&W 09: its filter',[await box(),n9>=0,await li('tn_two')],[NM[n9],true,0]);await press('down',n9);chk('None, the first',[await mix(),await arrows()],[MIX[0],[1,0]]);
 for(let k=1;k<4;k++){await key('up');chk(NM[k],[await mix(),await box()],[MIX[k],k===n9?NM[k]:`${NM[k]} (${NM[n9]})`]);}await shot('16-filter');chk('Red the last',await arrows(),[0,1]);await key('left');chk('LEFT: its own',await diff(),[]);
 // the rows from one layout to the other

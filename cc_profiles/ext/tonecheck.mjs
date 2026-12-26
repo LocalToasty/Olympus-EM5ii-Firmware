@@ -13,15 +13,15 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
 for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
-const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
+const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
-const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*29),m=await rd(P+6400,640);return [...Array(29).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
+const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*32),m=await rd(P+6400,640);return [...Array(32).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
 const gv=async bw=>text(S2.W_VAL+(bw?1:1)),ui=async()=>[(await st()).gui,await li('gr_open'),await vis(S2.W_PF),await vis(S2.W_PT+3)];
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 if(!await li('li_on')){await goto(1,0);await key('info');}
 await goto(4,0);const before=await all(),KEY=P+3084;
-const s8=v=>v<<24>>24,rec=(b,i)=>i<29?64+64*i:64+64*32+64*(i-29),tn=async i=>{const b=await all(),o=rec(b,i);return [35,36,37].map(k=>s8(b[o+k]));};
+const s8=v=>v<<24>>24,rec=(b,i)=>i<32?64+64*i:64+64*32+64*(i-32),tn=async i=>{const b=await all(),o=rec(b,i);return [35,36,37].map(k=>s8(b[o+k]));};
 const diff=async()=>{const a=await all(),r=[];for(let i=0;i<a.length;i++)if(a[i]!==before[i])r.push(i);return r;};
 const sg=v=>(v>0?'+':'')+v;
 const val=async()=>[await text(S2.W_PT),await text(S2.W_PT+1),await text(S2.W_PT+2)],vis3=async()=>[await vis(S2.W_PT),await vis(S2.W_PT+1),await vis(S2.W_PT+2)];
@@ -37,7 +37,7 @@ await key('up','up','up','up');chk('stops at +7, no arrow up',[(await val())[1],
 await key('down','down','down');chk('back on its own +4: no *',[(await val())[1],await tn(3),await diff()],['+4',own,[]]);
 await key('down','ok');chk('OK keeps +3*',[await gui(),await li('gr_open'),await row(0,0),await tn(3),(await diff()).length,await vis(S2.W_PF),await vis(S2.W_ARW)],[G,0,'+3*',[3,1,-2],1,0,1]);await shot('4-kept');
 for(const k of ['left','menu','info']){await key('right','down','down');const mid=await tn(3);await key(k);chk(`${k.toUpperCase()} puts +3 back`,[mid,await tn(3),await gui(),await li('gr_open'),await li('li_mode'),await row(0,0)],[[1,1,-2],[3,1,-2],G,0,1,'+3*']);}
-await key('right','down');await dial('sub',-1);chk('a dial puts it back too and turns the wheel',[await li('gr_open'),await get(617),await tn(3)],[0,5,[3,1,-2]]);
+await key('right','down');await dial('main',1);chk('a dial puts it back too and turns the wheel',[await li('gr_open'),await get(617),await tn(3)],[0,5,[3,1,-2]]);
 chk('the next slot is as it was',[await row(0,0),await tn(4)],['0',[0,-1,-1]]);await goto(4,0);chk('back: +3*',await row(0,0),'+3*');
 await key('down','right');for(let k=0;k<9;k++)await key('down');chk('Midtones: down to -7, no arrow down',[(await val())[1],await tn(3),await vis3()],['-7 (+1)',[3,-7,-2],[1,1,0]]);await key('ok');
 await key('right');chk('opened again: still tells its own +1',(await val())[1],'-7 (+1)');await key('left');
@@ -50,7 +50,7 @@ await key('ok');await key('ok');await sleep(600);chk('the wheel closed, still wa
 for(let k=0;k<9&&await gui()!==G;k++){await key('exp');await sleep(900);}
 chk('opened again: the row kept, +5* in yellow',[await li('li_sel'),await row(0,0),await colour(S2.W_VAL+4)],[4,'+5*',1]);
 // B&W
-await goto(9,-4);const bw=await tn(37);await key('right','up');chk('B&W 09: highlights up by one',[(await tn(37))[0],(await val())[1],await li('li_gy')],[bw[0]+1,`${sg(bw[0]+1)} (${sg(bw[0])})`,151]);await shot('5-bw');await key('left');chk('and back',await tn(37),bw);
+await goto(9,-4);const bw=await tn(32+8);await key('right','up');chk('B&W 09: highlights up by one',[(await tn(32+8))[0],(await val())[1],await li('li_gy')],[bw[0]+1,`${sg(bw[0]+1)} (${sg(bw[0])})`,151]);await shot('5-bw');await key('left');chk('and back',await tn(32+8),bw);
 await goto(4,0);
 // all the way back
 await key('right','down','ok','down','right');for(let k=0;k<8;k++)await key('up');await key('ok','down','right','down','ok','up','up','up','up','up','right','up','up','up','ok');chk('every value its own again: the pack byte for byte as loaded',[await tn(3),await diff()],[own,[]]);

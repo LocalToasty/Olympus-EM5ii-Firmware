@@ -13,14 +13,14 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
 for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
-const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
+const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
-const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*29),m=await rd(P+6400,640);return [...Array(29).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
+const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*32),m=await rd(P+6400,640);return [...Array(32).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);
 const gv=async bw=>text(S2.W_VAL+(bw?1:1)),ui=async()=>[(await st()).gui,await li('gr_open'),await vis(S2.W_PF),await vis(S2.W_PT+3)];
 if(!await li('li_on')){await goto(1,0);await key('info');}
 await goto(4,0);await key('down');const first=await pack(),before=await all();
-chk('the records as in the file',first.slice(0,29),[...Array(29).keys()].map(i=>file[64+64*i+24]));
+chk('the records as in the file',first.slice(0,32),[...Array(32).keys()].map(i=>file[64+64*i+24]));
 chk('Classic Neg: Fine, the arrow shown, no list',[await gv(),await vis(S2.W_ARW),...(await ui())],['Fine',1,G,0,0,0]);
 await key('up','down','left');chk('the arrows neither change the slot nor Vivid nor open it',[await get(617),await get(618),await li('gr_open')],[4,0,0]);
 await key('right');chk('RIGHT opens it, on Default',[...(await ui()),await li('gr_pick'),await Promise.all([0,1,2,3].map(i=>text(S2.W_PT+i)))],[G,1,1,1,0,['Default (Fine)','Off','Fine','Film']]);
@@ -30,7 +30,7 @@ await key('down','down','down','ok');
 let want=first.slice();want[3]=2;chk('OK on Film: Film*, only that slot\'s byte written, the wheel still open',[await gv(),await colour(S2.W_VAL+1),await pack(),...(await ui())],['Film*',1,want,G,0,0,0]);
 {const a=await all();let n=0;for(let i=0;i<a.length;i++)n+=a[i]!==before[i];chk('one byte of the pack changed',n,1);}
 await goto(5,0);chk('the next slot is as it was',[await gv(),await get(617)],['Fine',5]);await goto(4,0);chk('back: Film*',await gv(),'Film*');
-await key('right');chk('the list opens on the choice made, Default still names Fine',[await li('gr_pick'),await text(S2.W_PT)],[3,'Default (Fine)']);await dial('sub',-1);chk('a dial leaves the list and turns the wheel',[await li('gr_open'),await get(617)],[0,5]);
+await key('right');chk('the list opens on the choice made, Default still names Fine',[await li('gr_pick'),await text(S2.W_PT)],[3,'Default (Fine)']);await dial('main',1);chk('a dial leaves the list and turns the wheel',[await li('gr_open'),await get(617)],[0,5]);
 await goto(4,0);await key('right','up','up','ok');want[3]=0;chk('Off*',[await gv(),await colour(S2.W_VAL+1),await pack()],['Off*',1,want]);
 // a photo in work: a unit of the pool in use, and the effects' 8 as in a burst on the camera
 const U=0xa1c29170,K=0xa1c291ac,u0=await u32(U),k0=await u32(K);console.log('  the pool here: in use',hx(u0),'kept',hx(k0));
@@ -44,8 +44,8 @@ await w32(U,u0);await w32(K,k0);
 for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 chk('opened again: Fine, in yellow',[await gv(),await colour(S2.W_VAL+1)],['Fine',1]);
 await key('right');chk('the look\'s own value is Default',await li('gr_pick'),0);await key('ok');want[3]=first[3];chk('Default: the look\'s own value back, no *',[await gv(),await pack()],['Fine',want]);
-await goto(9,-4);await key('right','down','down','down','ok');want[29+8]=2;chk('B&W 09 Sepia Print: Film*, only its byte',[await gv(),await pack()],['Film*',want]);
-await key('right','up','up','up','ok');want[37]=first[37];chk('and Default again: the pack byte for byte as loaded',[await pack(),Buffer.compare(before,await all())],[want,0]);
+await goto(9,-4);await key('right','down','down','down','ok');want[32+8]=2;chk('B&W 09 Sepia Print: Film*, only its byte',[await gv(),await pack()],['Film*',want]);
+await key('right','up','up','up','ok');want[32+8]=first[32+8];chk('and Default again: the pack byte for byte as loaded',[await pack(),Buffer.compare(before,await all())],[want,0]);
 {const g0=await get(617);await key('info');await key('right');await sleep(900);chk('the panel hidden: RIGHT does nothing',[(await st()).gui,await li('gr_open'),await get(617)],[G,0,g0]);await key('info');chk('and up again',await li('li_mode')>0,true);}
 await key('right','down');await key('ok');await key('ok');chk('OK once for the row, once more for the screen',(await st()).gui,'0x0108');
 console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

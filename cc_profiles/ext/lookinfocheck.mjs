@@ -11,7 +11,7 @@ const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
 const set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});};
 const key=async(id,ms=250)=>{for(const action of ['down','up']) await post('/api/input?sync=1',{type:'key',id,action}); await sleep(ms);};
-const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(250);}, slot=n=>dial('sub',-n), vivid=n=>dial('main',n); // the arrows are the panel's
+const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(250);}, slot=n=>dial('main',n), vivid=n=>dial('sub',-n); // the arrows are the panel's
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
@@ -43,7 +43,7 @@ const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(l
 if((await st()).gui!=='0x0108'&&(await st()).gui!=='0x0206') throw Error('start from live view');
 await set(0x6f,21);await set(0x31,437);await set(437,6);
 if(await u32(0xa1c18afc)===0){await key('s1',2500);}
-await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid(await get(618)<0?1:-1);
+await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid([-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(0)?1:-1);
 for(let k=0;k<31&&await get(617)!==1;k++) await slot(1);
 if(!await li('li_on')) await key('info');
 let ok=0;

@@ -12,7 +12,7 @@ const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0
 const set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});};
 const prop=async i=>+(await dbg({op:'call',fn:N(0x60076bc6),frame:[0xc0,12],regs:{d0:i,d1:0,a0:0}})).regs.d0|0;
 const key=async(id,ms=400)=>{for(const action of ['down','up']) await post('/api/input?sync=1',{type:'key',id,action}); await sleep(ms);};
-const dial=async(id,n)=>{await post("/api/input?sync=1",{type:"dial",id,detents:n});await sleep(200);}, look=n=>dial('sub',-n), pack=n=>dial('main',n);
+const dial=async(id,n)=>{await post("/api/input?sync=1",{type:"dial",id,detents:n});await sleep(200);}, look=n=>dial('main',n), pack=n=>dial('sub',-n);
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/list-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 // what lies at address 0 is not zeros on the camera: a pointer that is not there must not be used (the half-press on the list, notes/57)
@@ -25,17 +25,17 @@ const text=async i=>{const b=await rd(await u32(await w(i)+0x9c),80);let t='';fo
 const pixels=async()=>{const b=Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer());let o=8,w=0,c=3;const z=[];while(o<b.length){const n=b.readUInt32BE(o),t=b.toString('latin1',o+4,o+8),d=b.subarray(o+8,o+8+n);if(t==='IHDR'){w=d.readUInt32BE(0);c={2:3,6:4}[d[9]];}if(t==='IDAT')z.push(d);o+=12+n;}
   const r=zlib.inflateSync(Buffer.concat(z)),L=w*c+1,p=Buffer.alloc(r.length);for(let y=0;y*L<r.length;y++)for(let i=1;i<L;i++){const f=r[y*L],q=y*L+i,a=i>c?p[q-c]:0,u=y?p[q-L]:0,v=y&&i>c?p[q-L-c]:0,e=a+u-v,A=Math.abs(e-a),U=Math.abs(e-u),V=Math.abs(e-v);p[q]=r[q]+[0,a,u,(a+u)>>1,A<=U&&A<=V?a:U<=V?u:v][f];}
   return (x,y)=>[...p.subarray(y*L+1+x*c,y*L+4+x*c)];};
-const names=f=>{const n=Math.min(29,f.readUInt16LE(24));return [...Array(n).keys()].map(i=>f.subarray(64+64*i+48,64+64*i+60).toString('latin1').replace(/\0.*$/,''));};
+const names=f=>{const n=Math.min(32,f.readUInt16LE(24));return [...Array(n).keys()].map(i=>f.subarray(64+64*i+48,64+64*i+60).toString('latin1').replace(/\0.*$/,''));};
 const src=fs.readFileSync(new URL('../cc_stub.s',import.meta.url),'utf8').split('bw_table:')[1], BW=[...src.matchAll(/\.byte\s+([^\n]+)\n\s*\.ascii\s+"([^"]+)"/g)].slice(0,10).map(m=>m[2]);
-const f=names(fs.readFileSync(F)), P=k=>names(fs.readFileSync(`${D}/LOOKS_${k}.BIN`)), L={'-4':BW,'-3':f,'-2':P('M2'),'-1':P('M1'),0:f,1:P('P1'),2:f,3:f};
-const WORD={'0':'Pack 0','-1':'Pack -1','-2':'Pack -2','-3':'Empty -3','-4':'B&W -4','1':'Pack +1','2':'Empty +2','3':'Empty +3'};
+const f=names(fs.readFileSync(F)), P=k=>names(fs.readFileSync(`${D}/LOOKS_${k}.BIN`)), L={'-4':BW,0:f,1:P(3),2:P(4),3:f};
+const WORD={'-4':'Slot B&W','0':'Slot 1','3':'Slot 2','1':'Slot 3','2':'Slot 4'};
 const p2=n=>String(n).padStart(2,'0');
 // (the stored picture modes: 9 = Color Creator, which the menu's side calls 21)
 // the whole screen against the files: heading, nine rows, the bar and the yellow name on the slot, the scroll bar
 const screen=async(l,v,slot,word=WORD[v])=>{const all=['',...L[v].map(x=>x.trimEnd())],top=(await rd(b2+C('ls_top'),4)).readInt32LE(0),g=[],q=[];
   for(let k=0;k<9;k++){const i=top+k;g.push(await text(C('LW_NUM')+k)+'|'+(await text(C('LW_NAM')+k)).trimEnd()+(((await u32(await w(C('LW_NAM')+k)+0x84))===1)?'*':''));q.push(i<all.length?`${p2(i)}|${all[i]}${i===slot?'*':''}`:'|');}
   chk(`${l}: rows`,g,q);const near=[Math.max(1,slot-1),Math.min(slot+1,all.length-1)];chk('  a neighbour on each side, nothing empty that need not be',[near[0]>=top&&near[1]<top+9,top===1||top+9<=all.length],[true,true]);
-  chk('  bar, heading, settings, picture side',[(await rect(C('LW_MARK')))[1],(await text(C('LW_HEAD'))),await get(617),await get(618),await prop(59633),await prop(59657)],[57+41*(slot-top),'@A01D@ '+word,slot,v,slot,v]);
+  chk('  bar, heading, settings, picture side',[(await rect(C('LW_MARK')))[1],(await text(C('LW_HEAD'))),await get(617),await get(618),await prop(59633),await prop(59657)],[57+41*(slot-top),'@A07C@ '+word,slot,v,slot,v]);
   const px=await pixels(),blue=([a,b,c])=>c>a+30&&c>90,col=[];for(const x of [47,85,294]){const rows=[];for(let k=0;k<9;k++){let n=0;for(let y=57+41*k;y<Math.min(98+41*k,430);y++)n+=blue(px(x,y));if(n)rows.push([k,n]);}col.push(rows);}chk('  on the picture: the bar whole, and nowhere else',col,Array(3).fill([[slot-top,35]]));
   const n=all.length-1,t0=top-1,r=await rect(C('LW_THM')),sh=await shown(C('LW_THM'));chk('  scroll bar',n>9?[sh,r[1],r[3],...[r[1]-3,r[1]+3,r[1]+r[3]-4,r[1]+r[3]+3].map(y=>y<60||y>419?null:px(301,y)[0]>220)]:[sh],n>9?[true,60+Math.floor(360*t0/n),Math.floor(3240/n),...((a,h)=>[a-3<60?null:false,true,true,a+h+3>419?null:false])(60+Math.floor(360*t0/n),Math.floor(3240/n))]:[false]);};
 const open=async()=>{for(let k=0;k<4&&await gui()!=='0x0206';k++)await key('exp',1200);};
@@ -44,13 +44,13 @@ await packs(1);await set(617,1);await set(618,0);
 const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),NW=C('LW_BOX'),foot=async()=>text(C('LW_WHL'));
 if(process.env.PART==='3'){ // the settings panel
 const panel=async()=>{const m=await li('li_mode');if(!m)return null;const r=[(await text(C('W_HEAD'))).trimEnd()];for(let k=0;k<(m===1?9:7);k++)r.push(await text(C('W_LAB')+k)+'='+await text(C('W_VAL')+k)+':'+await u32(await w(C('W_VAL')+k)+0x84));return r;};
-const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack(await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await look((h-await get(617)+30)%30<=15?1:-1);};
+const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack([-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await look((h-await get(617)+32)%32<=16?1:-1);};
 const seen=async()=>{const r=[];for(let i=0;i<NW;i++)if(await shown(i)){const [x,y,ww,h]=await rect(i);if(x<304||y<12||x+ww>720||y+h>440)r.push([i,x,y,ww,h]);}return r;};
 await packs(1);await set(617,9);await set(618,0);await open();if(await li('li_on'))await key('info');
 chk('hidden: nothing of the panel, the hint',[await li('li_mode'),(await Promise.all([...Array(NW).keys()].map(shown))).filter(Boolean).length,await foot()],[0,0,'Info @A028@']);
 await key('info');chk('INFO shows it',[await li('li_mode'),await foot(),(await panel())[0],await rect(C('W_BOX'))],[1,'Hide info @A028@',`09: ${f[8].trimEnd()}`,[316,12,360,418]]);chk('  all of it beside the list and on the screen',await seen(),[]);await shot('info');await screen('  the list as it was',0,9);
-const A={};for(const [v,h] of [[0,1],[0,14],[-1,3],[-4,9]]){await go(v,h);A[`${v} ${h}`]=await panel();await screen(`${v} / ${h}`,v,h);chk('  all on the screen',await seen(),[]);await shot(`info${v}_${h}`);}
-await go(-1,3);await key('right');await key('down');chk('an extra pack: RIGHT opens a row as anywhere',[await li('gr_open')>0,await get(617),await gui(),await li('li_ro')],[true,3,'0x0206',0]);await key('left');
+const A={};for(const [v,h] of [[0,1],[0,14],[1,3],[-4,9]]){await go(v,h);A[`${v} ${h}`]=await panel();await screen(`${v} / ${h}`,v,h);chk('  all on the screen',await seen(),[]);await shot(`info${v}_${h}`);}
+await go(1,3);await key('right');await key('down');chk('an extra pack: RIGHT opens a row as anywhere',[await li('gr_open')>0,await get(617),await gui(),await li('li_ro')],[true,3,'0x0206',0]);await key('left');
 await go(0,2);await key('ok',1200);await set(617,0);await open();await sleep(500);chk('slot 0 as it opens: look 1',[await get(617),await panel()],[1,A['0 1']]);
 // a row open
 for(let k=0;k<10&&await li('li_sel')!==1;k++)await key(await li('li_sel')<1?'down':'up');await key('right');chk('RIGHT opens the row',[await gui(),await li('gr_open')],['0x0206',1]);chk('  its list on the screen',await seen(),[]);await shot('row');
@@ -67,13 +67,12 @@ await key('right');await post('/api/input?sync=1',{type:'key',id:'s1',action:'do
 for(let k=0;k<12;k++){await open();await look(1);await key('ok',900);}chk('12 more times with the panel',[(await st()).phase,await gui()],['running','0x0108']);await open();await key('info');await key('ok',900);
 }else if(process.env.PART!=='2'){
 await open();chk('Fn2 opens the list',await gui(),'0x0206');await screen('look 1',0,1);await shot('01');
-await look(1);await screen('front dial +1',0,2);await look(1);await key('down');await screen('and DOWN',0,4);await key('up');await screen('UP',0,3);await look(-1);await screen('front dial -1',0,2);
+await look(1);await screen('rear dial +1',0,2);await look(1);await key('down');await screen('and DOWN',0,4);await key('up');await screen('UP',0,3);await look(-1);await screen('rear dial -1',0,2);
 for(let k=0;k<9;k++)await look(1);await screen('look 11: scrolled',0,11);await shot('11');for(let k=0;k<5;k++)await look(-1);await screen('look 6',0,6);
-for(let k=0;k<9&&await get(617)!==1;k++)await look(-1);await screen('the first',0,1);await look(-1);await screen('round to the last',0,29);await shot('29');await look(1);await screen('and to the first again',0,1);
+for(let k=0;k<9&&await get(617)!==1;k++)await look(-1);await screen('the first',0,1);await look(-1);await screen('round to the last',0,32);await shot('32');await look(1);await screen('and to the first again',0,1);
 for(let k=0;k<9&&await get(617)!==9;k++)await key('down');await screen('look 9',0,9);
-await pack(-1);await screen('rear dial: pack -1',-1,9);await pack(-1);const m2=L[-2].length;await screen(`pack -2 (${m2} looks): its last`,-2,Math.min(9,m2));await shot('m2');
-await pack(-1);await screen('-3 (no file): look 9 again',-3,9);await pack(-1);await screen('-4: B&W',-4,9);await shot('bw');await pack(-1);await screen('no further',-4,9);
-for(let k=0;k<12&&await get(618)!==3;k++)await pack(1);await screen('+3',3,9);await pack(1);await screen('no further',3,9);for(let k=0;k<9&&await get(618)!==0;k++)await pack(-1);await screen('back at 0',0,9);
+await pack(1);await screen('front dial: slot 2 has no looks, so slot 3',1,9);await pack(1);const m2=L[2].length;await screen(`slot 4 (${m2} looks): its last`,2,Math.min(9,m2));await shot('m2');await pack(1);await screen('no further',2,Math.min(9,m2));
+for(let k=0;k<2;k++)await pack(-1);await screen('back at slot 1: look 9 again',0,9);await pack(-1);await screen('slot B&W',-4,9);await shot('bw');await pack(-1);await screen('no further',-4,9);await dial('sub',-2);await screen('two clicks: slot 3',1,9);await dial('sub',1);await screen('one back',0,9);
 }else{
 await set(617,9);await open();
 chk('LEFT, bin: nothing yet',[await key('left'),await key('trash'),await gui()].at(-1),'0x0206');
@@ -86,8 +85,9 @@ const half=async()=>{await post('/api/input?sync=1',{type:'key',id:'s1',action:'
 await open();chk('half-press: live view',await half(),['0x0108','0x0108']);
 // UP in the picture mode bar
 await set(262,0x6f);await key('ok',1200);console.log('panel',await gui());await key('ok',1200);console.log('bar',await gui());await key('up',1500);chk('UP in the bar opens the list',await gui(),'0x0206');await screen('  the same',0,9);await key('ok',1500);
-// the packs off: the rear dial is the colour strength again, on the same names
-await packs(0);await open();await screen('packs off',0,9,'Color 0');await pack(-1);L[-1]=f;await screen('  -1',-1,9,'Color -1');await key('ok',1500);
+// the packs off, no My Looks: slot B&W and slot 1
+await packs(0);await open();await screen('packs off',0,9);await pack(1);await screen('  no slot 2',0,9);await pack(-1);await screen('  B&W',-4,9);await pack(-1);await screen('  no further',-4,9);await pack(1);await key('ok',1500);
+for(const v of [1,2,3,-1]){await set(618,v);await open();await screen(`  from ${v}: slot 1`,0,9);await key('ok',1200);}
 // open and close many times: nothing leaks, nothing stops
 const heap=async()=>(await st()).phase;for(let k=0;k<12;k++){await open();await look(1);await key('ok',900);}chk('12 more times',[await heap(),await gui()],['running','0x0108']);
 }

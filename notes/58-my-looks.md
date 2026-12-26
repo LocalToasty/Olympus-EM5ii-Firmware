@@ -101,3 +101,5 @@ extra pack, P-MF, whether the camera comes back to the same look.
 after a power cycle. **Locked card:** the camera says it is write protected at power-on and does not enter shooting mode, so a save cannot be reached; our "could not save"
 message is only a safety net there. (Taken as Olympus's own check: our code does not touch the card before the first half-press. Not compared with a stock camera.)
 Still open: saving from an extra pack.
+
+**Since L14b (notes/59):** My Looks is slot 2, there with Extra Look Packs off as well, and holds 32 looks. A save leaves the switch alone.

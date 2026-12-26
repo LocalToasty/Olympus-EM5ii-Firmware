@@ -13,10 +13,6 @@
 	.equ	FN_CC,		5032
 	.equ	PANEL_NO,	0x615f7be0		/* u16: the panel showing */
 	.equ	SET_RECT,	0x60bb4896		/* GControl +0x2c: a1 = {s16 left, top, right, bottom}, inclusive */
-	.equ	WHEEL_CTL,	0x615f7724		/* the wheel's controller: +4 its model, which has a list of functions (+4, 3 of them) that fill the
-							   message to the panel (+32: the swatch's, sign's and figure's picture + 1, 0 = hide; ..) */
-	.equ	WHEEL_MSG2,	0x60c77436		/* the second of the list */
-	.equ	WHEEL_MSG3,	0x60c77482		/* the last */
 	.equ	LS_PANEL,	226			/* a panel number the camera has no panel for (notes/45 §15); block 1's constructor comes here for it */
 	.equ	LS_DX,		264			/* the settings panel beside the list, from its place on the wheel */
 	.equ	LS_DY,		-40
@@ -216,7 +212,7 @@ li_update:
 	movhu	(24,a0),d0			/* how many the pack has */
 	cmp	d0,a1
 	bcc	5f
-	cmp	29,a1
+	cmp	NCOL,a1
 	bcc	5f
 	mov	want_rec,a2			/* (edit.s) */
 	add	d1,a2
@@ -227,9 +223,6 @@ li_update:
 	add	d1,a2
 5:	mov	d2,(li_slot)
 	call	li_list,[],0
-	bne	1f
-	call	li_dials,[],0
-1:
 
 	clr	d2				/* d2 = the layout: 0 none, 1 colour, 2 B&W */
 	cmp	0,a2
@@ -286,126 +279,22 @@ li_list:
 	cmp	0,d0
 	retf	[],0
 
-/* li_msg(a0 = the wheel's model): the stock function, then, with a look, no swatch, sign or figure: the panel shows them anew on every message */
-	.global	li_msg
-li_msg:
-	movm	[a2],(sp)
-	add	-4,sp
-	mov	a0,a2
-	mov	WHEEL_MSG3,a1
-	calls	(a1)
-	mov	(24,a2),a0			/* the slot as the wheel has it now */
-	mov	(a0),a1
-	mov	(4,a1),a1
-	calls	(a1)
-	exthu	d0
-	mov	(24,a2),a0
-	mov	(a0),a1
-	mov	(16,a1),a1
-	calls	(a1)
-	cmp	0,d0
-	beq	9f
-	clr	d0
-	movhu	d0,(32,a2)
-	movbu	d0,(34,a2)
-9:	ret	[a2],8
-
-/* li_dials(d2 = slot, d3 = Vivid): what the two dials do there. With a look they are "Look" and "Color" / "B&W" with the dial's own number (only -4
- * differs: the B&W stocks), in place of stock's pictures "Color" and "Vivid"; slot 0 is stock Color Creator, and keeps those. Keeps d2, d3, a2 */
-li_dials:
-	movm	[d2,d3,a2,a3],(sp)
-	add	-8,sp
-	mov	(WHEEL_CTL),a0			/* li_msg in place of the list's last: made anew each time the wheel opens */
-	cmp	0,a0
-	beq	1f
-	mov	(4,a0),a0
-	cmp	0,a0
-	beq	1f
-	mov	(8,a0),d0
-	cmp	WHEEL_MSG2,d0
-	bne	1f
-	mov	(12,a0),d0
-	cmp	WHEEL_MSG3,d0
-	bne	1f
-	mov	li_msg,d0
-	mov	d0,(12,a0)
-1:
-	mov	dial_ids,a2
-1:	movhu	(a2),d0
-	cmp	0,d0
-	beq	3f
-	mov	(li_panel),a0
-	mov	GPanel_GetChild,a1
-	calls	(a1)
-	cmp	0,a0
-	beq	2f
-	clr	d0				/* shown at slot 0 only */
-	cmp	0,d2
-	bne	4f
-	inc	d0
-4:	mov	(16,a0),d1			/* only a change: each call draws */
-	and	1,d1
-	cmp	d0,d1
-	beq	2f
-	call	SetVisible,[d2,d3,a2],16
-2:	add	2,a2
-	bra	1b
-3:	cmp	0,d2
-	beq	8f
-	mov	W_DF,d0
-	mov	s_look,a1
-	call	li_text,[],0
-	mov	li_buf,a3
-	call	li_word,[],0
-	mov	W_DR,d0
-	mov	li_buf,a1
-	call	li_text,[],0
-8:	mov	W_DF,d2
-9:	mov	d2,d0
-	clr	d1
-	mov	(li_slot),d3
-	cmp	0,d3
-	beq	1f
-	inc	d1
-1:	call	li_vis,[],0
-	inc	d2
-	cmp	W_DR + 1,d2
-	bne	9b
-	ret	[d2,d3,a2,a3],24
-
-/* li_word(d3 = Vivid): the rear dial's word at a3: "Color +1", "Pack 0", "Empty -3", "B&W -4". Keeps d2, d3, a2 */
+/* li_word(d3 = Vivid): the slot's name at a3: "Slot B&W", "Slot 1". Keeps d2, d3, a2 */
 li_word:
 	add	-4,sp
-	mov	s_colw,a1
-	mov	(pk_num),d0			/* with extra packs on: "Pack 0", "Pack -1".. */
-	cmp	0,d0
-	beq	2f
-	mov	s_packw,a1
-	cmp	0,d3
-	beq	2f
-	mov	d3,d0
-	call	pk_of,[],0
-	cmp	0,a0
-	beq	3f
-	cmp	3,d3
-	bne	2f
-	mov	s_myw,a1			/* My Looks needs no number */
+	mov	s_slot,a1
 	call	li_cats,[],0
-	ret	[],4
-3:	mov	s_nopack,a1			/* no file for this position: LOOKS.BIN's looks */
-2:	cmp	-4,d3
-	bne	1f
+	mov	d3,d0
+	call	ls_ix,[],0
 	mov	s_bww,a1
-1:	movbu	(a1),d0
-	inc	a1
 	cmp	0,d0
-	beq	2f
+	beq	1f
+	add	0x30,d0
 	movbu	d0,(a3)
 	inc	a3
-	bra	1b
-2:	mov	d3,d0
-	call	li_num,[],0			/* (0 without stock's +-: the font has none) */
-	clr	d0
+	bra	2f
+1:	call	li_cats,[],0
+2:	clr	d0
 	movbu	d0,(a3)
 	ret	[],4
 
@@ -1267,14 +1156,9 @@ li_items:
 bar_col:	/* yellow, orange, orange-red, red, magenta, violet, blue, blue-cyan, cyan, green-cyan, green, yellow-green */
 	.byte	1, 55, 31, 54, 116, 60, 51, 53, 38, 81, 7, 57
 s_arrow:	.asciz	"@A02B@"
-s_look:		.asciz	"Look"
-s_colw:		.asciz	"Color "
-s_bww:		.asciz	"B&W "
-s_packw:	.asciz	"Pack "
-s_nopack:	.asciz	"Empty "
-s_myw:		.asciz	"My Looks"
+s_slot:		.asciz	"Slot "
+s_bww:		.asciz	"B&W"
 	.balign	2
-dial_ids:	.hword	0x909, 0x7d0, 0x90b, 0x90c, 0x90d, 0	/* stock's pictures: Color, its swatch, Vivid, the sign, the figure */
 s_up:		.asciz	"@A027@"
 s_down:		.asciz	"@A029@"
 s_show:		.asciz	"Look info @A028@"

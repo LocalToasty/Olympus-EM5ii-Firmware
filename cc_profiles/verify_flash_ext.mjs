@@ -297,7 +297,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const { t_hls, t_gui, HLS_NEXT, EVENT_FILTER } = sy.image, GUI = 0x615e9970, GST = 0x615e9000, HALF = 0x02000100;
   // the heap as the camera has it: slots 16448 B apart. Ours: the first block, the tables' block, then the pair for the second block
   const SL = [...Array(14).keys()].map(i => 0xa1b00540 + 16448 * i), SLOTS = SL.slice(0, 4), S2 = sy.block2, B2F = 0x41420000, B2OFF = B2F - FLASH_BASE;
-  const go = (img, o) => runCall(t_hls, { img, argD0: HALF, stopPc: HLS_NEXT, slots: SLOTS, ...o });
+  const go = (img, o) => { M.st32(0xa1c18afc, 0); return runCall(t_hls, { img, argD0: HALF, stopPc: HLS_NEXT, slots: SLOTS, ...o }); };   // no LOOKS.BIN: with one the packs would be read from the card (packs.s)
   // the menu task's event hook, up to its call of the stock filter, with the GUI in state v
   const gui = (img, v) => { M.st32(GUI, GST); M.st8(GST, v >> 8); M.st8(GST + 1, v & 255); return runCall(t_gui, { img, argD0: 0x1234, stopPc: EVENT_FILTER }); };
   setupMem(real); M.st32(GUI, 0xdeadbeef); // start-up: the GUI's pointer is not cleared, and must not be followed

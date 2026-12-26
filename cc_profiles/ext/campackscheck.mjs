@@ -10,9 +10,9 @@ await set(0x6f,21);await set(0x31,437);await set(437,6);await call(0x60076c9d,[0
 const B1=await u32(0xa1c18af4),B2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,tab=await rd(B2+S2.pk_tab+0x40000000,32),main=fs.readFileSync(F);
 chk('-1, -2, +1 and +2 load; -3 is damaged, +3 missing',[...Array(8).keys()].map(i=>tab.readUInt32LE(4*i)?1:0).join(''),'01100011');
 await set(617,1);await set(618,0);for(let i=0;i<9&&(await st()).gui!=='0x0206';i++)await key('exp',1200);
-const W={'0':'Pack 0','-1':'Pack -1','-2':'Pack -2','-3':'Empty -3','-4':'B&W -4','1':'Pack +1','2':'Pack +2','3':'Empty +3'},K={'-1':'M1','-2':'M2','1':'P1','2':'P2'};
-for(const v of [0,1,2,3,-1,-2,-3,-4]){for(let k=0;k<9&&await get(618)!==v;k++){await post('/api/input?sync=1',{type:'dial',id:'main',detents:await get(618)<v?1:-1});await sleep(300);}
-  const lab=utf(await rd(await u32(await u32(B2+S2.li_w+4*S2.LW_HEAD)+0x9c),64)).replace('@A01D@ ','');if(v===-4){chk(`${v}`,lab,W[v]);continue;}
+const W={'-4':'Slot B&W','0':'Slot 1','3':'Slot 2','1':'Slot 3','2':'Slot 4'},K={'1':'3','2':'4'};
+for(const v of [0,1,2,-4]){for(let k=0;k<9&&await get(618)!==v;k++){await post('/api/input?sync=1',{type:'dial',id:'sub',detents:[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1});await sleep(300);}
+  const lab=utf(await rd(await u32(await u32(B2+S2.li_w+4*S2.LW_HEAD)+0x9c),64)).replace('@A07C@ ','');if(v===-4){chk(`${v}`,lab,W[v]);continue;}
   const f=K[v]?fs.readFileSync(`${D}/LOOKS_${K[v]}.BIN`):main,r=await call(0x603f8304,[0,4],{d0:1,d1:v&255}),nm=f.toString('latin1',112,124).replace(/\0.*$/,'');
   chk(`${v}: word, name, record (${nm})`,[lab,utf(await rd((await call(0x60bc57e0,[0x80,8],{d0:1270})).a0>>>0,64)),(await rd(r.a1>>>0,64)).equals(f.subarray(64,128))],[W[v],nm,true]);
   if(DIR)fs.writeFileSync(`${DIR}/cam${v}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));}

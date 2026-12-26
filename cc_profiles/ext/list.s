@@ -3,7 +3,7 @@
  * whose label helpers it shares: its widgets follow the info panel's in li_w.
  *
  * It opens where the Color Creator wheel would (Fn2's Multi Function and UP in the picture mode bar both come through state 0x0201, whose
- * enter hook has set the picture mode by then): ls_direct. Front dial, UP, DOWN: the look; rear dial: the pack; OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
+ * enter hook has set the picture mode by then): ls_direct. Rear dial, UP, DOWN: the look; front dial: the slot (ls_slot); OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
  * writes it: settings 617 (slot) and 618 (Vivid). Slot 0, stock Color Creator, is not in it:
  * with looks loaded the mode is Film (its icon: premf_img, its name: pk_str).
  */
@@ -27,7 +27,8 @@
 	.equ	LW_QUIT,	NWID + 25
 	.equ	LW_WHL,		NWID + 26
 	.equ	LW_DEL,		NWID + 27		/* what the bin does */
-	.equ	LS_N,		28
+	.equ	LW_LOOK,	NWID + 28		/* what the rear dial does */
+	.equ	LS_N,		29
 	.equ	LNAMW,		210			/* a name's width */
 
 	.text
@@ -39,9 +40,19 @@ ls_direct:
 	bne	1f
 	mov	(PACK),d0
 	cmp	0,d0
-	beq	1f
+	beq	2f
 	mov	LS_STATE,d0
 	retf	[],0
+2:	add	-4,sp				/* Olympus's own wheel, which knows 0..29 only: a higher look number is from a card with looks */
+	mov	617,d0
+	call	GETTER_W,[],4
+	cmp	29,d0
+	ble	3f
+	mov	617,d0
+	clr	d1
+	call	AF_W,[d2,d3],12
+3:	mov	0x0202,d0
+	ret	[],4
 1:	mov	0x0202,d0
 	retf	[],0
 
@@ -105,8 +116,57 @@ ls_list:
 	add	64,a0
 	cmp	NCOL,d0
 	bls	9f
-	mov	NCOL,d0				/* the camera has 29 slots */
+	mov	NCOL,d0				/* as many as a file can have: more than the 29 of Olympus's wheel (notes/59) */
 9:	ret	[d2],8
+
+/* ls_ix(d0 = Vivid): d0 = its slot, 0 = B&W, 1..4. Uses a0 */
+ls_ix:	and	7,d0
+	mov	d0,a0
+	add	ls_ixs,a0
+	movbu	(a0),d0
+	retf	[],0
+ls_ixs:	.byte	1, 3, 4, 2, 0, 1, 1, 1
+ls_ord:	.byte	-4, 0, 3, 1, 2
+	.balign	2
+
+/* ls_slot(d0 = Vivid, d1 = -1, 0, 1) -> d0 = the Vivid of the next slot that way with looks in it, the same if there is none. B&W and 1 always have some,
+   3 and 4 only while they are on (pk_tabs). d1 = 0: the same, or slot 1 if it has none */
+ls_slot:
+	movm	[d2,d3,a2],(sp)
+	add	-4,sp
+	mov	d0,a2
+	mov	d1,d3
+	call	ls_ix,[],0
+	mov	d0,d2				/* d2 = the slot */
+	cmp	0,d3
+	bne	1f
+	mov	(pk_on),d0			/* (0: the packs are not read yet) */
+	cmp	0,d0
+	beq	8f
+	bra	2f
+1:	add	d3,d2
+	cmp	4,d2				/* below 0 as well */
+	bhi	8f
+2:	mov	d2,a0
+	add	ls_ord,a0
+	movbu	(a0),d0
+	extb	d0
+	cmp	1,d2
+	bls	9f
+	call	pk_of,[],0
+	cmp	0,a0
+	beq	3f
+	mov	d2,a0
+	add	ls_ord,a0
+	movbu	(a0),d0
+	extb	d0
+	bra	9f
+3:	cmp	0,d3
+	bne	1b
+	clr	d0				/* slot 1 */
+	bra	9f
+8:	mov	a2,d0
+9:	ret	[d2,d3,a2],16
 
 /* ls_fit: the slot := the one last chosen (the first, if none), or the pack's last look if it has fewer. d0 = the slot */
 ls_fit:
@@ -115,7 +175,17 @@ ls_fit:
 	mov	618,d0
 	call	GETTER_W,[],4
 	extb	d0
-	call	ls_list,[],0
+	mov	d0,d2
+	clr	d1
+	call	ls_slot,[],0
+	cmp	d0,d2
+	beq	1f
+	mov	d0,d2
+	mov	d0,d1
+	mov	618,d0
+	call	AF_W,[d2,d3],12
+	mov	d2,d0
+1:	call	ls_list,[],0
 	mov	(ls_want),d2
 	cmp	d0,d2
 	bls	1f
@@ -177,12 +247,11 @@ ls_key:
 	mov	(a1),d1				/* only if it is this message */
 	cmp	d2,d1
 	bne	.Lk_stay
-	mov	(12,a1),d3			/* -1 or 1, twice that for a fast turn; both dials go the way they do on the wheel */
-	cmp	EV_MAIN,d2
-	bne	.Lk_look
-	not	d3
+	mov	(12,a1),d3			/* -1 or 1, twice that for a fast turn */
+	cmp	EV_SUB,d2			/* the front dial: one slot at a time */
+	beq	.Lk_pack
+	not	d3				/* the rear dial: the look, the way it goes through the menus */
 	inc	d3
-	bra	.Lk_pack
 .Lk_look:
 	mov	618,d0
 	call	GETTER_W,[],4
@@ -206,14 +275,12 @@ ls_key:
 	call	GETTER_W,[],4
 	extb	d0
 	mov	d0,d2
-	add	d3,d0
-	cmp	-4,d0				/* -4..3, and no further */
-	bge	4f
-	mov	-4,d0
-4:	cmp	3,d0
-	ble	4f
-	mov	3,d0
-4:	cmp	d2,d0
+	mov	1,d1
+	cmp	0,d3
+	bgt	4f
+	mov	-1,d1
+4:	call	ls_slot,[],0
+	cmp	d2,d0
 	beq	.Lk_stay
 	mov	d0,d1
 	mov	618,d0
@@ -328,8 +395,8 @@ ls_show:
 	mov	d0,d2
 1:	mov	d2,(20,sp)
 
-	mov	li_buf,a3			/* the heading: the rear dial and its word */
-	mov	s_rear,a1
+	mov	li_buf,a3			/* the heading: the front dial and the slot */
+	mov	s_front,a1
 	call	li_cats,[],0
 	call	li_word,[],0
 	mov	LW_HEAD,d0
@@ -690,6 +757,9 @@ ls_build:
 	mov	LW_DEL,d0
 	mov	s_del,a1
 	call	li_text,[],0
+	mov	LW_LOOK,d0
+	mov	s_rear,a1
+	call	li_text,[],0
 	mov	1,d0
 	mov	d0,(ls_ok)
 	call	ls_show,[],0
@@ -722,8 +792,10 @@ ls_items:
 	ITEM	87, LY, LNAMW, 32, C_WHITE, 0, 0, LROW	/* names */
 	ITEM	20, 443, 220, 32, C_WHITE, 0, 0, 1
 	ITEM	400, 443, 300, 32, C_WHITE, 2, 0, 1
-	ITEM	240, 443, 200, 32, C_WHITE, 1, 0, 1
-s_rear:		.asciz	"@A01D@ "
+	ITEM	280, 443, 170, 32, C_WHITE, 1, 0, 1
+	ITEM	160, 443, 130, 32, C_WHITE, 0, 0, 1
+s_front:	.asciz	"@A07C@ "
+s_rear:		.asciz	"@A066@ Look"
 s_info:		.asciz	"Info @A028@"
 	/* each character of the camera's font with the space behind it, pixels; the same in all its languages. cc_profiles/gui_font.py */
 ls_wids:	.byte	11,7,12,19,17,23,19,7,10,10,13,16,7,12,7,13,19,12,18,18,19,18,19,18,19,19,7,7,15,16,15,16,22,20,17,18,19,16,15,19,17,6,12,18,15,21,17,20

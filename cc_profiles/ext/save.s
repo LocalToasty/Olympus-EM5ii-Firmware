@@ -12,7 +12,6 @@
  * All of it runs in the menu's task, in the key's own handler; the camera's file routines hand the work to its file task and wait.
  */
 	.equ	MY_VIVID,	3
-	.equ	CF_BITS,	0x9192			/* Custom Features' setting (block.s cf_bits) */
 
 	.equ	EV_DEL,		0x9016			/* the bin; its release does not come here */
 	.equ	OP_ADD,		0			/* a new look, OP_UPD: over the one showing, OP_DEL: without it */
@@ -559,28 +558,10 @@ sv_pub:
 	call	SCHEAP_PHYFREE,[],4
 	clr	d0
 	mov	d0,(sv_buf)
-	mov	CF_BITS,d0			/* Custom Features > Extra Look Packs on, or the dial would not reach it */
-	mov	2,d1
-	mov	0,a0
-	call	PROP_READ,[d2,d3],12
-	mov	d0,d1
-	lsr	8,d1
-	and	0xff,d1
-	cmp	0x50,d1
-	beq	2f
 	mov	1,d0
-2:	and	0xff,d0
-	btst	8,d0
-	bne	3f
-	or	8,d0
-	add	0x5000,d0
-	mov	d0,a1
-	mov	CF_BITS,d0
-	mov	2,d1
-	mov	0,a0
-	call	PROP_WRITE,[d2],28
-3:	mov	1,d0
 	mov	d0,(gr_pend)
+	mov	(pk_on),d0			/* the other packs stay on (2) or off */
+	and	2,d0
 	call	pk_tabs,[],0
 	call	gr_apply,[],0			/* the other changes back over it */
 	mov	1,d0
@@ -1167,7 +1148,7 @@ sv_t3:	.asciz	"Check the card"
 sv_t5:	.asciz	"Not saved"
 sv_t6:	.asciz	"MYLOOKS.BIN is damaged"
 sv_t7:	.asciz	"My Looks is full"
-sv_t8:	.asciz	"It holds 29 looks"
+sv_t8:	.asciz	"It holds 32 looks"
 sv_t9:	.asciz	"No memory free"
 
 	.section .work, "aw", @nobits

@@ -595,6 +595,7 @@ ext_act:
 /* 0x60c6cf67(a0 = a new list; 60(a0) = a setting, or a page's list of rows): fills in how many (68), which are grey (72), their ids or
    values (76), the current one (70), the first and last not grey (80, 82). Ours: the four pickers' [0 = Off, 1 = On] and the page Extra
    Look Packs. The site's frame is free but for (0) and its registers are saved */
+	.equ	PG_N,		4			/* rows of the page Extra Look Packs: ROWS in packpage.s */
 ext_subitems:
 	mov	(60,a0),d0
 	cmp	PAGE_ROWS,d0
@@ -652,14 +653,14 @@ ext_subitems:
 	add	20,a1
 	mov	16,d0
 	call	cpy,[],0
-	mov	7,d0
+	mov	PG_N,d0
 	movhu	d0,(68,a2)
 	clr	d0				/* the first row, the switch, is never grey */
 	movhu	d0,(70,a2)
 	movhu	d0,(80,a2)
-	mov	6,d1				/* the last that is not */
+	mov	PG_N - 1,d1			/* the last that is not */
 	mov	(72,a2),a0
-	add	12,a0
+	add	2 * PG_N - 2,a0
 3:	movhu	(a0),d0
 	cmp	0,d0
 	beq	4f

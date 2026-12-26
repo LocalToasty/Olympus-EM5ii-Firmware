@@ -5,9 +5,9 @@
  * record, rows and actions in place of the stock ones (ext_afmenu, ext_subitems, ext_act in block.s).
  */
 	.am33_2
-	.equ	NPK,		6
+	.equ	NPK,		3
 	.equ	TXT,		20
-	.equ	ROWS,		7			/* one screen; -4, always the built-in B&W looks, has no row */
+	.equ	ROWS,		4			/* PG_N in block.s too! the slots with a file of their own; slot 1 has a row of its own in the menu, B&W is built in */
 	.equ	NOSTR,		0x60f8dae4		/* the stock records' empty string */
 
 	.text
@@ -37,17 +37,7 @@ pk_page:
 	movhu	(24,a3),d0			/* it is in memory: "29 looks" */
 	mov	a2,a0
 	mov	d0,(4,sp)
-	cmp	5,d3				/* My Looks */
-	bne	5f
-	mov	pp_my,a1
-7:	movbu	(a1),d1
-	inc	a1
-	cmp	0,d1
-	beq	5f
-	movbu	d1,(a0)
-	inc	a0
-	bra	7b
-5:	cmp	10,d0
+	cmp	10,d0
 	bcs	4f
 	clr	d1
 3:	inc	d1
@@ -99,34 +89,31 @@ pk_page:
 
 	.balign	4
 pp_rec:	.long	0x10, pp_rows, ROWS, pp_title, 0x60f93e48	/* as the stock records at 0x60f94328; the last: the page's bottom line */
-	.hword	CF_SW, PK_ROW, PK_ROW+1, PK_ROW+2, PK_ROW+3, PK_ROW+4, PK_ROW+5, 0
+	.hword	CF_SW, PK_ROW, PK_ROW+1, PK_ROW+2, 0
+	.balign	4
 pp_title: .long	5, pp_s
 	.macro	ROW id, name, vals, n
 	.long	\id, 5, \name, \vals, \n, 0, NOSTR, \vals, \n
 	.endm
 pp_rows:
 	ROW	CF_SW, pp_n, pp_vsw, 2
-	.irp	k, 0, 1, 2, 3, 4, 5
+	.irp	k, 0, 1, 2
 	ROW	PK_ROW+\k, pp_n\k, pp_v\k, 1
 	.endr
 pp_vsw:	.long	0, 5, pp_off, 1, 5, pp_on
-	.irp	k, 0, 1, 2, 3, 4, 5
+	.irp	k, 0, 1, 2
 pp_v\k:	.long	0, 5, pp_txt + TXT * \k
 	.endr
-pp_file: .byte	5, 4, 3, 0, 1, 2		/* +3, +2, +1, -1, -2, -3 in pk_names */
+pp_file: .byte	2, 0, 1, 0			/* slots 2, 3, 4 in pk_names */
 pp_s:	.asciz	"Extra Look Packs"
-pp_n:	.asciz	"Use Rear Dial"
-pp_n0:	.asciz	"Pack +3"
-pp_n1:	.asciz	"Pack +2"
-pp_n2:	.asciz	"Pack +1"
-pp_n3:	.asciz	"Pack -1"
-pp_n4:	.asciz	"Pack -2"
-pp_n5:	.asciz	"Pack -3"
+pp_n:	.asciz	"Use Slots 3 and 4"
+pp_n0:	.asciz	"Slot 2: My Looks"
+pp_n1:	.asciz	"Slot 3: LOOKS_3.BIN"
+pp_n2:	.asciz	"Slot 4: LOOKS_4.BIN"
 pp_off:	.asciz	"Off"
 pp_on:	.asciz	"On"
 pp_looks: .asciz	" looks"
 pp_look1: .asciz	" look"
-pp_my:	.asciz	"My Looks: "
 pp_notyet: .asciz	"Not loaded"
 pp_nofile: .asciz	"No file"
 pp_bad:	.asciz	"Not valid"

@@ -11,7 +11,7 @@ const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
 const set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});};
 const key=async(id,ms=250)=>{for(const action of ['down','up']) await post('/api/input?sync=1',{type:'key',id,action}); await sleep(ms);};
-const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(250);}, slot=n=>dial('sub',-n), vivid=n=>dial('main',n); // the arrows are the panel's
+const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(250);}, slot=n=>dial('main',n), vivid=n=>dial('sub',-n); // the arrows are the panel's
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
@@ -50,19 +50,19 @@ const menu=async()=>{await key('menu',1200);for(let i=0;i<5;i++)await key('down'
 await menu();await shot('menu0');
 await key('down',400);await flip(1);chk('row 2 on: Stacking',await opts(),[1,1,0,0]);await key('down',400);await flip(1);chk('row 3 on: Movie Time Limit',await opts(),[1,1,1,0]);
 await key('down',400);await key('right',700);chk('Looks Pack: nothing to choose',await opts(),[1,1,1,0]);await shot('menu1');
-// the page: its texts and which rows are grey, +3 .. -3
-const page=async()=>{const t=await rd(b2+S2.pp_txt,120),g=await rd(b2+S2.pp_grey,16);return [...Array(6).keys()].map(i=>(g.readUInt16LE(2+2*i)?'~':'')+t.subarray(20*i,20*i+20).toString('latin1').replace(/\0.*$/s,''));},pn=async()=>(await st()).panel;
-await key('down',400);await shot('menu3');await key('right',900);chk('row 5 opens its page',await pn(),219);chk('no pack is loaded yet',await page(),Array(6).fill('~Not loaded'));
-await flip(1);await shot('menu4');chk('Use Rear Dial on',await opts(),[1,1,1,1]);for(const k of ['down','up'])await key(k,400);await flip(0);chk('every pack grey: the cursor stays on the switch',await opts(),[1,1,1,0]);await flip(1);chk('and on again',await opts(),[1,1,1,1]);await key('menu',700);
+// the page: its texts and which rows are grey, slots 2..4
+const page=async()=>{const t=await rd(b2+S2.pp_txt,60),g=await rd(b2+S2.pp_grey,16);return [...Array(3).keys()].map(i=>(g.readUInt16LE(2+2*i)?'~':'')+t.subarray(20*i,20*i+20).toString('latin1').replace(/\0.*$/s,''));},pn=async()=>(await st()).panel;
+await key('down',400);await shot('menu3');await key('right',900);chk('row 5 opens its page',await pn(),219);chk('the files are known already, with the switch off',await page(),['~No file','32 looks','5 looks']);
+await flip(1);await shot('menu4');chk('Use Slots 3 and 4 on',await opts(),[1,1,1,1]);for(const k of ['down','up'])await key(k,400);await flip(0);chk('every pack grey: the cursor stays on the switch',await opts(),[1,1,1,0]);await flip(1);chk('and on again',await opts(),[1,1,1,1]);await key('menu',700);
 await key('ok',900);chk('OK opens the page too',await pn(),219);await key('menu',700);chk('MENU: back in Custom Features',await pn(),211);
 for(let i=0;i<4;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
 await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
-chk('nothing is loaded yet',await tab(),'00000000');await key('s1',2500);chk('after a half-press: -1, -2, +1',await tab(),'01000011');
+chk('nothing is on yet',await tab(),'00000000');await key('s1',2500);chk('after a half-press: slots 3 and 4',await tab(),'01100000');
 await key('menu',1200);await key('down',400);await key('down',400);await shot('menu5');await key('right',900);await shot('page');
-chk('the page: what is known of each file',await page(),['~No file','~No file','32 looks','32 looks','5 looks','~Not valid']);
+chk('the page: what is known of each file',await page(),['~No file','32 looks','5 looks']);
 await key('down',400);await key('ok',600);chk('a pack\'s row: nothing to choose',await opts(),[1,0,0,1]);if(await pn()===211)await key('right',900);
-for(let i=0;i<3;i++)await key('down',400);await shot('page-last');await key('down',400);await flip(0);chk('down from the last good pack: past grey -3 to the switch',await opts(),[1,0,0,0]);
+for(let i=0;i<2;i++)await key('down',400);await shot('page-last');await key('down',400);await shot('page-round');await flip(0);await shot('page-flip');chk('down from the last good pack: round to the switch',await opts(),[1,0,0,0]);
 
-chk('off again on the page',[await opts(),await page()],[[1,0,0,0],['~No file','~No file','32 looks','32 looks','5 looks','~Not valid']]);await key('menu',700);await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);await key('s1',2000);
+chk('off again on the page',[await opts(),await page()],[[1,0,0,0],['~No file','32 looks','5 looks']]);await key('menu',700);await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);await key('s1',2000);
 chk('the table is empty',await tab(),'00000000');
 chk('running',(await st()).phase,'running');console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

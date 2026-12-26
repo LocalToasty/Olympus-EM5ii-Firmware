@@ -3,7 +3,7 @@
  * and list it shares: UP / DOWN choose the row, RIGHT opens it, UP / DOWN change the value. Some rows have two parts (a tint's colour, then its
  * strength): RIGHT goes to the second, LEFT back. OK keeps the value, LEFT, MENU, INFO or a dial put the old one back.
  *
- * Two copies of the 39 records (29 colour slots, 10 B&W stocks) lie in .work: own_rec as loaded, want_rec as they are to be. The panel
+ * Two copies of the 42 records (32 looks, 10 B&W stocks) lie in .work: own_rec as loaded, want_rec as they are to be. The panel
  * shows want_rec. Each step goes from there into the loader's heap copy of LOOKS.BIN at once, so that live view shows it, but only while no
  * photo is in work (gr_apply); until then it waits, grey. The extra packs (packs.s) have the same two copies, ed_po and ed_pw, each a heap block laid out as
  * theirs, made when one of their looks first shows; without memory for them these looks can only be read (li_ro). The file is never touched; all of it is gone when the camera is turned off.
@@ -13,7 +13,7 @@
  */
 	.equ	TN_KEY,		3084
 	.equ	NREC,		64 * NGR		/* want_rec - own_rec */
-	.equ	IX_PK,		40			/* the first extra pack's first look in gr_idx's numbers; 32 for each pack */
+	.equ	IX_PK,		42			/* the first extra pack's first look in gr_idx's numbers; 32 for each pack */
 	.equ	T_MAX,		300			/* the lowest top of a box with two parts */
 
 	.text
