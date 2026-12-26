@@ -171,6 +171,12 @@ ed_move:
 	movhu	(a3),d0
 	cmp	0,d0
 	beq	9f
+	movbu	(2,a3),d0			/* Save, with nothing to save: no */
+	cmp	K_SAVE,d0
+	bne	2f
+	call	sv_any,[],0
+	cmp	0,d0
+	beq	9f
 2:	movbu	(5,a3),d0
 	mov	d0,(li_sel)
 	mov	W_MARK,d0			/* hidden first, so that the old place is redrawn */

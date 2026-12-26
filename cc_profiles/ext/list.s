@@ -53,6 +53,7 @@ ls_enter:
 	mov	d0,(li_panel)
 	mov	d0,(gr_open)
 	mov	d0,(gr_eat)
+	mov	d0,(sv_msg)
 	mov	617,d0
 	call	GETTER_W,[],4
 	mov	d0,(ls_want)
@@ -73,6 +74,7 @@ ls_exit:
 	mov	d0,(gr_open)
 	mov	d0,(gr_eat)
 	mov	d0,(ls_ok)
+	mov	d0,(sv_msg)
 	retf	[],0
 
 /* ls_list(d0 = Vivid): a0 = the records there, d0 = how many (slots 1..). As the look engine picks them: packs.s */
@@ -125,6 +127,8 @@ ls_key:
 	add	-12,sp				/* (4) MENU's mode (8) the message */
 	mov	d0,d2
 	mov	a1,(8,sp)
+	call	sv_key,[],0			/* a message goes (save.s) */
+	mov	d2,d0
 	call	gr_key,[],0			/* the settings panel first (grain.s): with it up the arrows are its own, and OK, MENU, INFO while */
 	cmp	0,d0				/* a row is open; a dial closes the row and goes on to the list */
 	bne	.Lk_stay

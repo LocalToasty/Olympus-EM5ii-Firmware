@@ -6,7 +6,7 @@
  */
 	.am33_2
 	.equ	NPK,		6
-	.equ	TXT,		12
+	.equ	TXT,		20
 	.equ	ROWS,		7			/* one screen; -4, always the built-in B&W looks, has no row */
 	.equ	NOSTR,		0x60f8dae4		/* the stock records' empty string */
 
@@ -15,7 +15,7 @@
 	.global	pk_page
 pk_page:
 	movm	[d2,d3,a2,a3],(sp)
-	add	-4,sp
+	add	-8,sp
 	mov	pp_grey,a0			/* 16 B, as the first block copies; the switch's stays 0 */
 	clr	d0
 	mov	d0,(a0)
@@ -36,7 +36,18 @@ pk_page:
 	beq	2f
 	movhu	(24,a3),d0			/* it is in memory: "29 looks" */
 	mov	a2,a0
-	cmp	10,d0
+	mov	d0,(4,sp)
+	cmp	5,d3				/* My Looks */
+	bne	5f
+	mov	pp_my,a1
+7:	movbu	(a1),d1
+	inc	a1
+	cmp	0,d1
+	beq	5f
+	movbu	d1,(a0)
+	inc	a0
+	bra	7b
+5:	cmp	10,d0
 	bcs	4f
 	clr	d1
 3:	inc	d1
@@ -50,6 +61,10 @@ pk_page:
 	movbu	d0,(a0)
 	inc	a0
 	mov	pp_looks,a1
+	mov	(4,sp),d0
+	cmp	1,d0
+	bne	6f
+	mov	pp_look1,a1
 	bra	6f
 2:	mov	pp_grey + 2,a0			/* grey */
 	mov	d2,d0
@@ -80,7 +95,7 @@ pk_page:
 	bne	1b
 	mov	pp_rec,a0
 	mov	pp_grey,a1
-	ret	[d2,d3,a2,a3],20
+	ret	[d2,d3,a2,a3],24
 
 	.balign	4
 pp_rec:	.long	0x10, pp_rows, ROWS, pp_title, 0x60f93e48	/* as the stock records at 0x60f94328; the last: the page's bottom line */
@@ -110,6 +125,8 @@ pp_n5:	.asciz	"Pack -3"
 pp_off:	.asciz	"Off"
 pp_on:	.asciz	"On"
 pp_looks: .asciz	" looks"
+pp_look1: .asciz	" look"
+pp_my:	.asciz	"My Looks: "
 pp_notyet: .asciz	"Not loaded"
 pp_nofile: .asciz	"No file"
 pp_bad:	.asciz	"Not valid"

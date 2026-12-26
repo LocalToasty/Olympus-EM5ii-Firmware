@@ -75,12 +75,21 @@ gr_apply:
 /* the first block calls this on every GUI message, in the task that handles the keys */
 	.global	b2_ev
 b2_ev:
-	mov	(gr_pend),d0
+	mov	(sv_buf),d0
+	cmp	0,d0
+	beq	3f
+	add	-4,sp				/* a saved look waits for a photo in work (save.s) */
+	call	sv_pub,[],0
+	mov	(gr_pend),d0			/* (no retf after a call: it goes back by the register the call has changed) */
 	cmp	0,d0
 	bne	1f
+	ret	[],4
+3:	mov	(gr_pend),d0
+	cmp	0,d0
+	bne	3f
 	retf	[],0
-1:	add	-4,sp
-	call	gr_apply,[],0
+3:	add	-4,sp
+1:	call	gr_apply,[],0
 	cmp	0,d0
 	beq	2f
 	call	li_update,[],0			/* the row's colour; nothing if the wheel is not showing */
@@ -123,8 +132,14 @@ gr_key:
 	cmp	EV_LEFT,d2
 	beq	3f
 	cmp	0,d3
-	beq	.Lgk_not
-	cmp	EV_OK,d2
+	bne	1f
+	cmp	EV_OK,d2			/* OK on the row Save does it too */
+	bne	.Lgk_not
+	mov	(li_sel),d0
+	cmp	R_SAVE,d0
+	bne	.Lgk_not
+	bra	6f
+1:	cmp	EV_OK,d2
 	beq	3f
 	cmp	EV_MENU,d2
 	beq	3f
@@ -147,7 +162,11 @@ gr_key:
 	call	tn_next,[],0
 	bra	.Lgk_took
 1:	mov	(li_sel),d0
-	cmp	R_GRAIN,d0
+	cmp	R_SAVE,d0
+	bne	1f
+6:	call	sv_go,[],0
+	bra	.Lgk_took
+1:	cmp	R_GRAIN,d0
 	beq	1f
 	call	tn_open,[],0
 	bra	.Lgk_took
@@ -358,7 +377,7 @@ gr_close:
 	beq	9f
 	clr	d0
 	mov	d0,(gr_open)
-	mov	NWID - 1,d2			/* the words first, the frame last */
+	mov	W_PT + 3,d2			/* the words first, the frame last */
 1:	mov	d2,d0
 	clr	d1
 	call	li_vis,[],0

@@ -38,23 +38,29 @@
 	/* widgets, in drawing order */
 	.equ	W_BOX,		0
 	.equ	W_MARK,		1			/* the bar on the row that can be changed (grain.s) */
-	.equ	W_LINE,		2			/* 4 */
-	.equ	W_HEAD,		6
-	.equ	W_ZERO,		7
-	.equ	W_BAR,		8			/* 12 */
-	.equ	W_LAB,		20			/* 9 */
-	.equ	W_VAL,		29			/* 9 */
-	.equ	W_ARW,		38			/* its arrow */
-	.equ	W_HINT,		39
-	.equ	W_DF,		40			/* the front and the rear dial's words */
-	.equ	W_DR,		41
-	.equ	W_PF,		42			/* grain.s's list: frame, ground, bar, 4 words */
-	.equ	W_PG,		43
-	.equ	W_PS,		44
-	.equ	W_PT,		45
-	.equ	NWID,		49
+	.equ	W_LINE,		2			/* 5 */
+	.equ	W_HEAD,		7
+	.equ	W_ZERO,		8
+	.equ	W_BAR,		9			/* 12 */
+	.equ	W_LAB,		21			/* 9 */
+	.equ	W_VAL,		30			/* 9 */
+	.equ	W_SAVE,		39			/* the list's last row: Save (save.s) */
+	.equ	W_ARW,		40			/* the chosen row's arrow */
+	.equ	W_HINT,		41
+	.equ	W_DF,		42			/* the front and the rear dial's words */
+	.equ	W_DR,		43
+	.equ	W_PF,		44			/* grain.s's list: frame, ground, bar, 4 words */
+	.equ	W_PG,		45
+	.equ	W_PS,		46
+	.equ	W_PT,		47
+	.equ	W_MF,		51			/* a message (save.s): frame, ground, 2 lines */
+	.equ	W_MG,		52
+	.equ	W_MT,		53
+	.equ	NWID,		55
 	.equ	R_GRAIN,	1			/* rows (ROW) */
 	.equ	R_GLOW,		2
+	.equ	R_STINT,	8
+	.equ	R_SAVE,		9			/* on the list only */
 	/* kinds of rows */
 	.equ	K_SAT,		0
 	.equ	K_GRAIN,	1
@@ -63,6 +69,7 @@
 	.equ	K_TONE,		4
 	.equ	K_TINT,		5
 	.equ	K_FILTER,	6
+	.equ	K_SAVE,		7
 	.equ	DESC,		104			/* a label's descriptor and its two rects */
 	.equ	DESC_W,		DESC / 4
 	/* text colours: the font draws its edges in the next two palette entries, so these are the heads of such ramps */
@@ -475,8 +482,13 @@ li_word:
 	mov	d3,d0
 	call	pk_of,[],0
 	cmp	0,a0
+	beq	3f
+	cmp	3,d3
 	bne	2f
-	mov	s_nopack,a1			/* no file for this position: LOOKS.BIN's looks */
+	mov	s_myw,a1			/* My Looks needs no number */
+	call	li_cats,[],0
+	ret	[],4
+3:	mov	s_nopack,a1			/* no file for this position: LOOKS.BIN's looks */
 2:	cmp	-4,d3
 	bne	1f
 	mov	s_bww,a1
@@ -522,9 +534,20 @@ li_layout:
 	mov	d0,(li_sat+4)
 	mov	d0,(li_sat+8)
 	mov	lay_colour,a3
-	cmp	1,d2
+	mov	lay_bw,a2			/* the list's have one row more */
+	call	li_list,[],0
+	beq	1f
+	mov	lay_lcolour,a3
+	mov	lay_lbw,a2
+	bra	3f
+1:	mov	(li_sel),d0
+	cmp	R_SAVE,d0
+	bne	3f
+	mov	R_STINT,d0
+	mov	d0,(li_sel)
+3:	cmp	1,d2
 	beq	2f
-	mov	lay_bw,a3
+	mov	a2,a3
 	mov	(li_sel),d0			/* (no glow, no WB shift there) */
 	add	-R_GLOW,d0
 	cmp	2,d0
@@ -564,6 +587,20 @@ li_layout:
 	call	li_text,[],0
 	movhu	(a3),d0
 	call	ed_mark,[],0
+2:	movbu	(2,a3),d0
+	cmp	K_SAVE,d0
+	bne	2f
+	mov	(li_ro),d0			/* (not in an extra pack) */
+	cmp	0,d0
+	bne	6f
+	mov	W_SAVE,d0
+	mov	sv_row,a1
+	call	li_text,[],0
+	movhu	(a3),d0
+	or	32 << 16,d0
+	mov	W_SAVE,d1
+	call	li_place,[],0
+	bra	6f
 2:
 	movhu	(a3),d0
 	or	32 << 16,d0
@@ -648,8 +685,12 @@ li_fill:
 	movhu	(a0),d0
 	cmp	0,d0
 	beq	8f
-	movbu	(3,a0),d2			/* its offset in the record */
 	movbu	(2,a0),d0			/* its kind */
+	cmp	K_SAVE,d0
+	bne	2f
+	call	li_save,[],0
+	bra	8f
+2:	movbu	(3,a0),d2			/* its offset in the record */
 	asl2	d0
 	mov	d0,a0
 	add	kinds,a0
@@ -691,6 +732,37 @@ li_fill:
 	bne	9f
 	call	li_bars,[],0
 9:	ret	[d2,d3,a2,a3],28
+
+/* li_save(a0 = the row Save, the last): grey if there is nothing to save, and then not under the bar */
+li_save:
+	movm	[a2],(sp)
+	add	-4,sp
+	mov	a0,a2
+	mov	(li_ro),d0
+	cmp	0,d0
+	bne	9f
+	call	sv_any,[],0
+	mov	C_WHITE,d1
+	cmp	0,d0
+	bne	1f
+	mov	(li_sel),d0
+	cmp	R_SAVE,d0
+	bne	2f
+	mov	W_MARK,d0			/* to the row above; hidden first, as ed_move */
+	clr	d1
+	call	li_vis,[],0
+	mov	W_ARW,d0
+	clr	d1
+	call	li_vis,[],0
+	add	-6,a2
+	movbu	(5,a2),d0
+	mov	d0,(li_sel)
+	movhu	(a2),d0
+	call	ed_mark,[],0
+2:	mov	C_OFF,d1
+1:	mov	W_SAVE,d0
+	call	ls_col,[],0
+9:	ret	[a2],8
 
 /* the 12 colour bars from li_cur (k_sat): 5 px a step, up from the zero line or down. Only those that changed */
 li_bars:
@@ -1173,6 +1245,7 @@ li_build:
 
 	.include	"grain.s"
 	.include	"edit.s"
+	.include	"save.s"
 	.text
 	.balign	4
 kinds:	.long	k_sat, k_grain, k_glow, k_wb, k_tone, k_tint, k_filter
@@ -1225,6 +1298,43 @@ lay_bw:
 	ROW	s_htint, 241, K_TINT, 62, 7
 	ROW	s_stint, 269, K_TINT, 61, 8
 	.hword	0
+	.balign	4
+lay_lcolour:					/* the same two on the list, with Save */
+	AT	Y0, 418
+	AT	88, 1
+	AT	175, 1
+	AT	265, 1
+	AT	355, 1
+	AT	421, 1
+	.long	0
+	ROW	s_sat, 89, K_SAT, 38, 0
+	ROW	s_grain, 176, K_GRAIN, 24, 1
+	ROW	s_glow, 204, K_GLOW, 28, 2
+	ROW	s_wb, 232, K_WB, 25, 3
+	ROW	s_hi, 266, K_TONE, 35, 4
+	ROW	s_mid, 294, K_TONE, 36, 5
+	ROW	s_sh, 322, K_TONE, 37, 6
+	ROW	s_htint, 356, K_TINT, 62, 7
+	ROW	s_stint, 384, K_TINT, 61, 8
+	ROW	s_offw, 427, K_SAVE, 0, R_SAVE
+	.hword	0
+	.balign	4
+lay_lbw:
+	AT	Y0, 303
+	AT	88, 1
+	AT	150, 1
+	AT	240, 1
+	AT	306, 1
+	.long	0
+	ROW	s_filter, 89, K_FILTER, 0, 0
+	ROW	s_grain, 117, K_GRAIN, 24, 1
+	ROW	s_hi, 151, K_TONE, 35, 4
+	ROW	s_mid, 179, K_TONE, 36, 5
+	ROW	s_sh, 207, K_TONE, 37, 6
+	ROW	s_htint, 241, K_TINT, 62, 7
+	ROW	s_stint, 269, K_TINT, 61, 8
+	ROW	s_offw, 312, K_SAVE, 0, R_SAVE
+	.hword	0
 	.macro	ITEM x, y, w, h, col, align, fill, n
 	.hword	\x, \y, \w, \h
 	.byte	\col, \align, \fill, \n - 1
@@ -1232,12 +1342,13 @@ lay_bw:
 li_items:
 	ITEM	X0, Y0, 360, 378, C_WHITE, 0, 17, 1		/* the box: black, 140 of 255 */
 	ITEM	X0 + 6, Y0, 348, 27, C_WHITE, 0, 45, 1		/* the bar on the Grain row */
-	ITEM	XT - 2, 88, WT + 4, 1, C_WHITE, 0, 69, 4	/* the lines */
+	ITEM	XT - 2, 88, WT + 4, 1, C_WHITE, 0, 69, 5	/* the lines */
 	ITEM	XT, Y0 + 3, WT, 32, C_ON, 0, 0, 1		/* the name */
 	ITEM	XT, MID, WT, 1, C_WHITE, 0, 5, 1		/* the bars' zero line */
 	ITEM	XT + 5, MID, 21, 1, C_WHITE, 0, 1, NBAR	/* the bars */
 	ITEM	XT, 89, 160, 32, C_WHITE, 0, 0, NROW		/* row names */
 	ITEM	XT + 128, 89, 200, 32, C_WHITE, 2, 0, NROW	/* values, right-aligned */
+	ITEM	XT, 89, 260, 32, C_WHITE, 0, 0, 1		/* Save */
 	ITEM	XT + WT - 4, 89, 34, 32, C_ON, 0, 0, 1		/* its arrow (the glyph has 12 px of space on its left) */
 	ITEM	440, 403, 240, 32, C_WHITE, 1, 0, 1		/* the hint, under the wheel */
 	ITEM	540, 83, 100, 32, C_WHITE, 0, 0, 1		/* the dials' words, where stock has pictures of its own */
@@ -1246,6 +1357,9 @@ li_items:
 	ITEM	229, Y0, 181, 126, C_WHITE, 0, 16, 1
 	ITEM	231, Y0, 177, 30, C_WHITE, 0, 21, 1
 	ITEM	231, Y0, 177, 32, C_WHITE, 1, 0, 4
+	ITEM	61, Y0, 342, 82, C_WHITE, 0, 5, 1		/* a message */
+	ITEM	63, Y0, 338, 78, C_WHITE, 0, 16, 1
+	ITEM	63, Y0, 338, 32, C_WHITE, 1, 0, 2
 bar_col:	/* yellow, orange, orange-red, red, magenta, violet, blue, blue-cyan, cyan, green-cyan, green, yellow-green */
 	.byte	1, 55, 31, 54, 116, 60, 51, 53, 38, 81, 7, 57
 s_arrow:	.asciz	"@A02B@"
@@ -1254,6 +1368,7 @@ s_colw:		.asciz	"Color "
 s_bww:		.asciz	"B&W "
 s_packw:	.asciz	"Pack "
 s_nopack:	.asciz	"Empty "
+s_myw:		.asciz	"My Looks"
 	.balign	2
 dial_ids:	.hword	0x909, 0x7d0, 0x90b, 0x90c, 0x90d, 0	/* stock's pictures: Color, its swatch, Vivid, the sign, the figure */
 s_up:		.asciz	"@A027@"

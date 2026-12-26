@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0
- * packs.s — extra look packs on Color Creator's rear dial (Vivid; notes/56): -3..-1 and +1..+3 may each have a pack of their own, an
- * ordinary LOOKS.BIN of the Control Panel under another name. 0 stays LOOKS.BIN, -4 the built-in B&W stocks. A position without a valid
+ * packs.s — extra look packs on Color Creator's rear dial (Vivid; notes/56): -3..-1, +1 and +2 may each have a pack of their own, an
+ * ordinary LOOKS.BIN of the Control Panel under another name; +3 is My Looks, the user's own (save.s). 0 stays LOOKS.BIN, -4 the built-in B&W stocks. A position without a valid
  * file, and all of them while the option is off, are as without this file: the looks of LOOKS.BIN.
  *
  * pk_look takes over the entry of find_look (cc_stub.s), through which every stage of a photo, live view, EXIF and the names on
@@ -9,7 +9,7 @@
  * It may run on the other processor: its table is in .text, on cache lines of its own, and only ever used through the uncached alias
  * (.work is first written through the cache, whose lines could be written back over it).
  *
- * The files are read once per power-on, in the half-press task, right after LOOKS.BIN; never written.
+ * The files are read once per power-on, in the half-press task, right after LOOKS.BIN; only My Looks is ever written, by save.s.
  */
 	.am33_2
 	.equ	PACK,		0xa1c18afc		/* LOOKS.BIN in memory (uncached), 0 = none */
@@ -25,7 +25,7 @@
 
 	.text
 	.balign	64
-	.global	pk_tab
+	.global	pk_tab, pk_read, pk_crc, pk_err, pk_mem, pk_tabs, pk_first, pk_mono, pk_my, pk_bak, pk_std
 pk_tab:	.space	32				/* by Vivid & 7: a pack's address (uncached), 0 = LOOKS.BIN / the B&W stocks */
 	.balign	64
 
@@ -174,13 +174,42 @@ pk_sync:
 	mov	(POOL_USED),d0
 	cmp	0,d0
 	bne	9f
+	call	pk_read1,[],0
+	mov	d2,d0
+	call	pk_tabs,[],0
+9:	ret	[d2,d3,a2,a3],20
+
+/* the files read, once per power-on */
+pk_read1:
 	mov	(pk_tried),d0
 	cmp	0,d0
 	bne	1f
 	mov	1,d0
 	mov	d0,(pk_tried)
+	add	-4,sp
 	call	pk_load,[],0
-1:	mov	d2,(pk_on)
+	ret	[],4
+1:	retf	[],0
+
+/* pk_first: the same, and memory for the packs even if there is none (save.s). d0 = 0: no memory */
+pk_first:
+	add	-4,sp
+	call	pk_read1,[],0
+	mov	(pk_mem),d0
+	cmp	0,d0
+	bne	1f
+	mov	NPK * PK_MAX,d0
+	call	SCHEAP_PHYALLOC,[],4
+	mov	a0,(pk_mem)
+	mov	a0,d0
+1:	ret	[],4
+
+/* pk_tabs(d0 = 0 / 1): the table by what is in memory. Only while no photo is in work */
+pk_tabs:
+	movm	[d2,d3,a2,a3],(sp)
+	add	-4,sp
+	mov	d0,d2
+	mov	d2,(pk_on)
 	clr	d0
 	mov	d0,(pk_num)
 	mov	pk_at,a0
@@ -208,7 +237,7 @@ pk_sync:
 	mov	(PACK),a0			/* live view's tone curve may be of this slot and Vivid, from the other pack */
 	mov	-1,d0
 	mov	d0,(TN_KEY,a0)
-9:	ret	[d2,d3,a2,a3],20
+	ret	[d2,d3,a2,a3],20
 
 /* the files into one heap slot, one after the other; pk_at = the address of each good one */
 pk_load:
@@ -222,6 +251,7 @@ pk_load:
 	call	SCHEAP_PHYALLOC,[],4
 	cmp	0,a0
 	beq	9f
+	mov	a0,(pk_mem)
 	mov	a0,a2				/* a2 = where the next goes */
 	mov	a0,d3				/* d3 = the slot */
 	mov	pk_at,a3
@@ -232,7 +262,20 @@ pk_load:
 	mov	d0,(8,sp)
 	call	pk_read,[],0
 	cmp	0,d0
-	beq	2f
+	bne	3f
+	cmp	NPK - 1,d2			/* My Looks is there, but damaged: its backup (save.s) */
+	bne	2f
+	mov	(pk_err),d0
+	cmp	2,d0
+	bne	2f
+	mov	pk_bak,a0
+	call	pk_read,[],0
+	cmp	0,d0
+	bne	3f
+	mov	2,d0
+	mov	d0,(pk_err)
+	bra	2f
+3:	call	pk_mono,[],0
 	mov	a2,(a3)
 	mov	1,d0
 	mov	d0,(4,sp)
@@ -250,6 +293,7 @@ pk_load:
 	mov	(4,sp),d0
 	cmp	0,d0
 	bne	9f
+	mov	d0,(pk_mem)
 	mov	d3,a0				/* none: the memory back */
 	call	SCHEAP_PHYFREE,[],4
 9:	ret	[d2,d3,a2,a3],28
@@ -364,6 +408,38 @@ pk_read:
 	clr	d0
 	ret	[d2,d3,a2,a3],40
 
+/* the pack a2, just read: a B&W look's filter from 38..40, where save.s puts it for the file, to 0..2, where the look engine takes it */
+pk_mono:
+	movm	[d2,d3],(sp)
+	mov	a2,a0
+	add	64,a0
+	movhu	(24,a2),d3
+1:	movbu	(45,a0),d0
+	cmp	1,d0
+	bne	2f
+	mov	(a0),d0				/* none there, and one here? */
+	cmp	0,d0
+	bne	2f
+	movbu	(38,a0),d0
+	movbu	(39,a0),d1
+	movbu	(40,a0),d2
+	mov	d0,a1
+	add	d1,a1
+	add	d2,a1
+	cmp	128,a1
+	bne	2f
+	movbu	d0,(a0)
+	movbu	d1,(1,a0)
+	movbu	d2,(2,a0)
+	clr	d0
+	movbu	d0,(38,a0)
+	movbu	d0,(39,a0)
+	movbu	d0,(40,a0)
+2:	add	64,a0
+	add	-1,d3
+	bne	1b
+	ret	[d2,d3],8
+
 /* d0 = CRC-32 of d1 (> 0) more bytes at a0 */
 pk_crc:
 	movm	[d2,d3],(sp)
@@ -393,10 +469,14 @@ pk_names:
 	PNAME	M3
 	PNAME	P1
 	PNAME	P2
-	PNAME	P3
+	.asciz	"C:\\E118MOD\\MYLOOKS.BIN"	/* +3 is My Looks (save.s) */
+	.byte	0
 	.if	(. - pk_names) - NPK * PK_NAME_LEN
 	.error	"PK_NAME_LEN"
 	.endif
+	.equ	pk_my,		pk_names + 5 * PK_NAME_LEN
+pk_bak:	.asciz	"C:\\E118MOD\\MYLOOKS.BAK"
+pk_std:	.asciz	"C:\\E118MOD\\LOOKS.BIN"
 
 	.section .work, "aw", @nobits
 	.balign	4
@@ -405,7 +485,8 @@ pk_on:	.space	4
 pk_num:	.space	4				/* how many are on */
 pk_tried: .space 4
 pk_at:	.space	4 * NPK
-pk_err:	.space	4
+pk_err:	.space	4				/* why pk_read said no: 1 no such file, 2 not valid */
+pk_mem:	.space	4				/* the packs' heap slot, PK_MAX each */
 pk_why:	.space	8				/* a byte per file: 0 read, 1 no such file, 2 not valid */
 pk_name: .space	64
 pk_name2: .space 64

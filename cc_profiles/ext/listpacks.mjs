@@ -48,7 +48,7 @@ const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack(await 
 const seen=async()=>{const r=[];for(let i=0;i<NW;i++)if(await shown(i)){const [x,y,ww,h]=await rect(i);if(x<304||y<12||x+ww>720||y+h>440)r.push([i,x,y,ww,h]);}return r;};
 await packs(1);await set(617,9);await set(618,0);await open();if(await li('li_on'))await key('info');
 chk('hidden: nothing of the panel, the hint',[await li('li_mode'),(await Promise.all([...Array(NW).keys()].map(shown))).filter(Boolean).length,await foot()],[0,0,'Info @A028@']);
-await key('info');chk('INFO shows it',[await li('li_mode'),await foot(),(await panel())[0],await rect(C('W_BOX'))],[1,'Hide info @A028@',`09: ${f[8].trimEnd()}`,[316,12,360,378]]);chk('  all of it beside the list and on the screen',await seen(),[]);await shot('info');await screen('  the list as it was',0,9);
+await key('info');chk('INFO shows it',[await li('li_mode'),await foot(),(await panel())[0],await rect(C('W_BOX'))],[1,'Hide info @A028@',`09: ${f[8].trimEnd()}`,[316,12,360,418]]);chk('  all of it beside the list and on the screen',await seen(),[]);await shot('info');await screen('  the list as it was',0,9);
 const A={};for(const [v,h] of [[0,1],[0,14],[-1,3],[-4,9]]){await go(v,h);A[`${v} ${h}`]=await panel();await screen(`${v} / ${h}`,v,h);chk('  all on the screen',await seen(),[]);await shot(`info${v}_${h}`);}
 await go(-1,3);await key('right');await key('down');chk('an extra pack: the arrows change nothing',[await li('gr_open'),await get(617),await gui(),await li('li_ro')],[0,3,'0x0206',1]);
 await go(0,0);chk('slot 0: no panel, the way to the wheel',[await li('li_mode'),await foot()],[0,'Color wheel @A02B@']);await shot('info_0');await go(0,1);chk('look 1: there again',await panel(),A['0 1']);
