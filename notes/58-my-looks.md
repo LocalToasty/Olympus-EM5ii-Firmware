@@ -96,3 +96,8 @@ All 27 emulator tests and the pre-flash checks pass on this image (`62295c0547aa
 (L13b's "Velvia v2", so it outlived the flash and the restart), its settings beside it. Then `MYLOOKS.BIN` and `.BAK` written again, alike, both CRCs right, the Control Panel's reader
 takes it: still the one look, only its grain other (byte 24, 2 -> 1), all else byte for byte, as Update writes it. Not reported one by one: Save as, the bin, a locked card, saving from an
 extra pack, P-MF, whether the camera comes back to the same look.
+
+**On the camera, 2026-12-27 (user; taken as L13c, lens not stated):** Save as, saving an edited My Look again, the bin, and Preset MF work; the My Look is loaded again
+after a power cycle. **Locked card:** the camera says it is write protected at power-on and does not enter shooting mode, so a save cannot be reached; our "could not save"
+message is only a safety net there. (Taken as Olympus's own check: our code does not touch the card before the first half-press. Not compared with a stock camera.)
+Still open: saving from an extra pack.
