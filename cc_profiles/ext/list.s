@@ -26,7 +26,9 @@
 	.equ	LW_NAM,		NWID + 16		/* 9 */
 	.equ	LW_QUIT,	NWID + 25
 	.equ	LW_WHL,		NWID + 26
-	.equ	LS_N,		27
+	.equ	LW_DEL,		NWID + 27		/* what the bin does */
+	.equ	LS_N,		28
+	.equ	LNAMW,		210			/* a name's width */
 
 	.text
 /* state 0x0201's handler for EVT_DIRECT (0xa309), stock's only says 0x0202: the list if it is Color Creator and there are looks */
@@ -54,6 +56,7 @@ ls_enter:
 	mov	d0,(gr_open)
 	mov	d0,(gr_eat)
 	mov	d0,(sv_msg)
+	mov	d0,(sv_ask)
 	mov	617,d0
 	call	GETTER_W,[],4
 	mov	d0,(ls_want)
@@ -75,6 +78,7 @@ ls_exit:
 	mov	d0,(gr_eat)
 	mov	d0,(ls_ok)
 	mov	d0,(sv_msg)
+	mov	d0,(sv_ask)
 	retf	[],0
 
 /* ls_list(d0 = Vivid): a0 = the records there, d0 = how many (slots 1..). As the look engine picks them: packs.s */
@@ -127,7 +131,9 @@ ls_key:
 	add	-12,sp				/* (4) MENU's mode (8) the message */
 	mov	d0,d2
 	mov	a1,(8,sp)
-	call	sv_key,[],0			/* a message goes (save.s) */
+	call	sv_key,[],0			/* a message goes, a question takes the keys (save.s) */
+	cmp	0,d0
+	bne	.Lk_stay
 	mov	d2,d0
 	call	gr_key,[],0			/* the settings panel first (grain.s): with it up the arrows are its own, and OK, MENU, INFO while */
 	cmp	0,d0				/* a row is open; a dial closes the row and goes on to the list */
@@ -142,6 +148,8 @@ ls_key:
 	beq	.Lk_wheel
 	cmp	EV_INFO,d2
 	beq	.Lk_info
+	cmp	EV_DEL,d2
+	beq	.Lk_del
 	cmp	EV_MENU,d2
 	beq	.Lk_menu
 	cmp	EV_OK,d2
@@ -220,6 +228,9 @@ ls_key:
 .Lk_stay:
 	clr	d0
 	ret	[d2,d3,a2,a3],28
+.Lk_del:	
+	call	sv_del,[],0
+	bra	.Lk_stay
 .Lk_wheel:					/* the event that comes a moment after Color Creator opens came to the list: stock starts the */
 	mov	EV_SHOWN,d0			/* wheel's closing time on it, so once more for the wheel, which gets it after its enter hook */
 	clr	d1
@@ -279,12 +290,16 @@ ls_foot:
 	mov	s_hide,a1
 1:	mov	LW_WHL,d0
 	call	li_text,[],0
+	call	sv_mine,[],0			/* and, in My Looks, the bin */
+	mov	d0,d1
+	mov	LW_DEL,d0
+	call	li_vis,[],0
 	ret	[],4
 
 /* ls_show: the screen as the two settings are. Only what differs is drawn */
 ls_show:
 	movm	[d2,d3,a2,a3],(sp)
-	add	-20,sp				/* (4) the records (8) the slot (12) the last entry */
+	add	-24,sp				/* (4) the records (8) the slot (12) the last entry (20) gr_idx's number of slot 0, below 0: no copies */
 	mov	(ls_ok),d0
 	cmp	0,d0
 	beq	.Ls_end
@@ -298,6 +313,25 @@ ls_show:
 	call	ls_list,[],0
 	mov	a0,(4,sp)
 	mov	d0,(12,sp)
+
+	mov	NCOL - 1,d2			/* the numbers of its looks */
+	cmp	-4,d3
+	beq	1f
+	mov	-1,d2
+	mov	d3,d0
+	call	pk_of,[],0
+	cmp	0,a0
+	beq	1f
+	mov	-2,d2
+	mov	(ed_pw),d0
+	cmp	0,d0
+	beq	1f
+	mov	d3,d0
+	call	pk_no,[],0
+	asl	5,d0
+	add	IX_PK - 33,d0
+	mov	d0,d2
+1:	mov	d2,(20,sp)
 
 	mov	li_buf,a3			/* the heading: the rear dial and its word */
 	mov	s_rear,a1
@@ -375,6 +409,28 @@ ls_show:
 	add	d0,a1
 	add	48,a1
 	call	ls_name,[],0
+	clr	d0
+	mov	(20,sp),d1			/* a * if it has been changed */
+	cmp	-2,d1
+	beq	4f
+	mov	d1,d0
+	add	d2,d0
+	call	sv_anyi,[],0
+4:	mov	LNAMW,d1
+	cmp	0,d0
+	beq	4f
+	add	-13,d1
+4:	mov	d0,(16,sp)
+	mov	li_buf,a0
+	call	ls_cut,[],0
+	mov	(16,sp),d0
+	cmp	0,d0
+	beq	5f
+	mov	0x2a,d0
+	movbu	d0,(a3)
+	inc	a3
+	clr	d0
+	movbu	d0,(a3)
 5:	mov	li_buf,a1
 	cmp	a1,a3				/* (nothing written) */
 	bne	6f
@@ -438,7 +494,7 @@ ls_show:
 	mov	LW_THM,d1
 	call	li_place,[],0
 .Ls_end:
-	ret	[d2,d3,a2,a3],36
+	ret	[d2,d3,a2,a3],40
 
 /* ls_col(d0 = label, d1 = colour): drawn anew if it is another one (its text alone would not do that) */
 ls_col:	movm	[d2],(sp)
@@ -482,7 +538,7 @@ ls_two:	clr	d1
 	movbu	d0,(2,a3)
 	retf	[],0
 
-/* ls_name(a1 = a record's name): up to 12 printable characters and a 0 at a3, which ends on the 0 */
+/* ls_name(a1 = a record's name): up to 12 printable characters, no blanks at the end, and a 0 at a3, which ends on the 0 */
 ls_name:
 	mov	12,d1
 1:	movbu	(a1),d0
@@ -495,9 +551,61 @@ ls_name:
 	inc	a3
 	add	-1,d1
 	bne	1b
-2:	clr	d0
+2:	cmp	12,d1				/* without the blanks at its end */
+	beq	3f
+	movbu	(-1,a3),d0
+	cmp	0x20,d0
+	bne	3f
+	add	-1,a3
+	inc	d1
+	bra	2b
+3:	clr	d0
 	movbu	d0,(a3)
 	retf	[],0
+
+/* ls_wid(a0 = printable characters, a3 = their end): d0 = their width on the screen in pixels, at most. Uses d1, a1 */
+ls_wid:
+	movm	[a2],(sp)
+	mov	ls_wids - 0x20,a2
+	mov	a0,a1
+	mov	-3,d1
+1:	cmp	a1,a3
+	beq	2f
+	movbu	(a1),d0
+	movbu	(d0,a2),d0
+	add	d0,d1
+	inc	a1
+	bra	1b
+2:	mov	d1,d0
+	ret	[a2],4
+
+/* ls_cut(a0, a3 = as above, d1 = the room there is): if they are too wide, "..." for the last ones; a3 = the end. Uses d0, d1, a1 */
+ls_cut:
+	movm	[d2,a2],(sp)
+	add	-4,sp
+	mov	d1,d2
+	call	ls_wid,[],0
+	cmp	d2,d0
+	ble	9f
+	add	-21,d2				/* the three dots */
+	mov	ls_wids - 0x20,a2
+1:	add	-1,a3
+	movbu	(a3),d1
+	movbu	(d1,a2),d1
+	sub	d1,d0
+	cmp	d2,d0
+	bgt	1b
+	movbu	(-1,a3),d1			/* no blank before them */
+	cmp	0x20,d1
+	beq	1b
+	mov	0x2e,d0
+	movbu	d0,(a3)
+	movbu	d0,(1,a3)
+	movbu	d0,(2,a3)
+	add	3,a3
+	clr	d0
+	movbu	d0,(a3)
+9:	ret	[d2,a2],12
 
 /* ls_build(a0 = the new panel): its widgets. From premf_build, which jumps here with the constructor's frame */
 ls_build:
@@ -568,6 +676,8 @@ ls_build:
 	mov	1,d1
 	cmp	LW_MARK,d0
 	beq	5f
+	cmp	LW_DEL,d0
+	beq	5f
 	cmp	LW_TRK,d0
 	beq	5f
 	cmp	LW_THM,d0
@@ -586,6 +696,9 @@ ls_build:
 	bne	1b
 	mov	LW_QUIT,d0
 	mov	s_quit,a1
+	call	li_text,[],0
+	mov	LW_DEL,d0
+	mov	s_del,a1
 	call	li_text,[],0
 	mov	1,d0
 	mov	d0,(ls_ok)
@@ -608,21 +721,26 @@ ls_build:
 
 	.balign	4
 ls_items:
-	ITEM	40, 12, 264, 418, C_WHITE, 0, 17, 1	/* the box: black, 140 of 255 */
-	ITEM	54, 50, 236, 1, C_WHITE, 0, 69, 1
-	ITEM	46, LY - 1, 242, 35, C_WHITE, 0, 21, 1	/* the bar on the chosen look */
-	ITEM	295, LTRK, 3, LTRKH, C_WHITE, 0, 45, 1	/* the scroll bar */
-	ITEM	295, LTRK, 3, LTRKH, C_WHITE, 0, C_WHITE, 1
+	ITEM	40, 12, 268, 418, C_WHITE, 0, 17, 1	/* the box: black, 140 of 255 */
+	ITEM	54, 50, 240, 1, C_WHITE, 0, 69, 1
+	ITEM	46, LY - 1, 250, 35, C_WHITE, 0, 21, 1	/* the bar on the chosen look */
+	ITEM	300, LTRK, 3, LTRKH, C_WHITE, 0, 45, 1	/* the scroll bar */
+	ITEM	300, LTRK, 3, LTRKH, C_WHITE, 0, C_WHITE, 1
 	ITEM	0, 440, 720, 40, C_WHITE, 0, 17, 1	/* the bottom line's ground */
 	ITEM	74, 15, 220, 32, C_WHITE, 0, 0, 1	/* the pack */
-	ITEM	51, LY, 40, 32, C_OFF, 0, 0, LROW	/* numbers */
-	ITEM	91, LY, 202, 32, C_WHITE, 0, 0, LROW	/* names */
+	ITEM	48, LY, 39, 32, C_OFF, 0, 0, LROW	/* numbers */
+	ITEM	87, LY, LNAMW, 32, C_WHITE, 0, 0, LROW	/* names */
 	ITEM	20, 443, 220, 32, C_WHITE, 0, 0, 1
 	ITEM	400, 443, 300, 32, C_WHITE, 2, 0, 1
+	ITEM	240, 443, 200, 32, C_WHITE, 1, 0, 1
 s_rear:		.asciz	"@A01D@ "
 s_cc:		.asciz	"Color Creator"
 s_info:		.asciz	"Info @A028@"
+	/* each character of the camera's font with the space behind it, pixels; the same in all its languages. cc_profiles/gui_font.py */
+ls_wids:	.byte	11,7,12,19,17,23,19,7,10,10,13,16,7,12,7,13,19,12,18,18,19,18,19,18,19,19,7,7,15,16,15,16,22,20,17,18,19,16,15,19,17,6,12,18,15,21,17,20
+	.byte	17,20,17,17,18,17,18,25,18,18,17,9,13,9,16,15,8,16,16,15,16,16,11,16,16,6,9,15,6,20,14,16,15,15,11,14,11,14,16,22,16,16,15,10,5,10,25
 s_quit:		.asciz	"Quit @A025@"
+s_del:		.asciz	"Delete @A051@"
 s_wheel:	.asciz	"Color wheel @A02B@"
 	.balign	4
 

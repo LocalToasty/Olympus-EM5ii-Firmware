@@ -5,13 +5,15 @@
  *
  * Two copies of the 39 records (29 colour slots, 10 B&W stocks) lie in .work: own_rec as loaded, want_rec as they are to be. The panel
  * shows want_rec. Each step goes from there into the loader's heap copy of LOOKS.BIN at once, so that live view shows it, but only while no
- * photo is in work (gr_apply); until then it waits, grey. The file is never touched; all of it is gone when the camera is turned off.
+ * photo is in work (gr_apply); until then it waits, grey. The extra packs (packs.s) have the same two copies, ed_po and ed_pw, each a heap block laid out as
+ * theirs, made when one of their looks first shows; without memory for them these looks can only be read (li_ro). The file is never touched; all of it is gone when the camera is turned off.
  *
  * Live view: the matrix (B&W filter), the 12 colours (saturation) and the gamma (tints) are made from the record on every pass, the white
  * balance with every new image job. The tone curve has a key of its own (cc_stub.s cc_tone_tier1, P + 3084): with -1 there it is made anew.
  */
 	.equ	TN_KEY,		3084
 	.equ	NREC,		64 * NGR		/* want_rec - own_rec */
+	.equ	IX_PK,		40			/* the first extra pack's first look in gr_idx's numbers; 32 for each pack */
 	.equ	T_MAX,		300			/* the lowest top of a box with two parts */
 
 	.text
@@ -44,21 +46,76 @@ ed_init:
 	bne	2b
 9:	retf	[],0
 
-/* a0 = the record of the slot shown, as it is to be / as it was loaded. Uses d0, d1 */
+/* a0 = the record of the slot shown (ed_wanti, ed_owni: of the look d0, by gr_idx's number), as it is to be / as it was loaded. Uses d0, d1 */
 ed_want:
 	add	-4,sp
 	call	gr_idx,[],0
-	asl	6,d0
-	mov	want_rec,a0
-	add	d0,a0
-	ret	[],4
+	bra	1f
+ed_wanti:
+	add	-4,sp
+1:	mov	want_rec,a0
+	mov	(ed_pw),d1
+	bra	3f
 ed_own:
 	add	-4,sp
 	call	gr_idx,[],0
+	bra	2f
+ed_owni:
+	add	-4,sp
+2:	mov	own_rec,a0
+	mov	(ed_po),d1
+3:	cmp	IX_PK,d0
+	bcc	4f
 	asl	6,d0
-	mov	own_rec,a0
 	add	d0,a0
 	ret	[],4
+4:	add	-IX_PK,d0
+	mov	d1,a0
+	add	64,a0
+	mov	d0,d1
+	and	31,d1
+	asl	6,d1
+	add	d1,a0
+	lsr	5,d0
+	mov	PK_MAX,d1
+	mulu	d1,d0				/* (changes mdr: no retf) */
+	add	d0,a0
+	ret	[],4
+
+/* ed_pinit: the extra packs' two copies, once. d0 = 1 if they are there. Uses d0, d1, a0, a1 */
+ed_pinit:
+	mov	(ed_pw),d0
+	cmp	0,d0
+	beq	1f
+	mov	1,d0
+	retf	[],0
+1:	movm	[a2,a3],(sp)
+	add	-4,sp
+	mov	NPK * PK_MAX,d0
+	call	SCHEAP_PHYALLOC,[],4
+	cmp	0,a0
+	beq	8f
+	mov	a0,a2
+	mov	NPK * PK_MAX,d0
+	call	SCHEAP_PHYALLOC,[],4
+	cmp	0,a0
+	beq	7f
+	mov	a0,a3
+	mov	(pk_mem),a1
+	mov	NPK * PK_MAX / 4,d0
+	call	sv_words,[],0
+	mov	a2,a0
+	mov	(pk_mem),a1
+	mov	NPK * PK_MAX / 4,d0
+	call	sv_words,[],0
+	mov	a2,(ed_po)
+	mov	a3,(ed_pw)
+	mov	1,d0
+	ret	[a2,a3],12
+7:	mov	a2,a0
+	call	SCHEAP_PHYFREE,[],4
+8:	clr	d0
+	ret	[a2,a3],12
 
 /* a0 := the 64 bytes at a1; d0 = 1 if they differed */
 ed_copy:
@@ -91,7 +148,7 @@ ed_cur:	mov	(li_rows),a0
 
 /* ed_diff(a0 = row): d0 = 1 if the slot's setting there is not the look's own. ed_reset(a0 = row): its own again */
 ed_diff:
-	mov	(li_ro),d1			/* (the copies are LOOKS.BIN's) */
+	mov	(li_ro),d1			/* (no copies) */
 	cmp	0,d1
 	beq	3f
 	clr	d0
@@ -103,34 +160,38 @@ ed_reset:
 1:	movm	[d2,d3,a2,a3],(sp)
 	add	-8,sp
 	mov	d1,(4,sp)
-	mov	a0,a3
-	call	ed_own,[],0
-	mov	a0,a2
-	movbu	(3,a3),d2			/* its first byte in the record */
-	movbu	(2,a3),d0
+	movbu	(3,a0),d2			/* its first byte in the record */
+	movbu	(2,a0),d0
 	mov	d0,a1
 	add	ed_lens,a1
 	movbu	(a1),d3				/* how many */
-	add	d2,a2
-	cmp	K_GLOW,d0
-	bne	2f
-	movbu	(47,a0),d0			/* and the glow's tint */
-	movbu	(47 + NREC,a0),d1
+	mov	d0,a1
+	call	ed_own,[],0
+	mov	a0,a2
+	call	ed_want,[],0
+	mov	a0,a3
+	cmp	K_GLOW,a1
+	bne	1f
+	movbu	(47,a2),d0			/* and the glow's tint */
+	movbu	(47,a3),d1
 	cmp	d0,d1
-	beq	2f
+	beq	1f
 	mov	(4,sp),d1
 	cmp	0,d1
 	beq	8f
-	movbu	d0,(47 + NREC,a0)
+	movbu	d0,(47,a3)
+1:	add	d2,a2
+	add	d2,a3
 2:	movbu	(a2),d0
-	movbu	(NREC,a2),d1
+	movbu	(a3),d1
 	cmp	d0,d1
 	beq	3f
 	mov	(4,sp),d1
 	cmp	0,d1
 	beq	8f
-	movbu	d0,(NREC,a2)
+	movbu	d0,(a3)
 3:	inc	a2
+	inc	a3
 	add	-1,d3
 	bne	2b
 	clr	d0
@@ -298,6 +359,7 @@ tn_write:
 	mov	d0,(gr_pend)
 	call	gr_apply,[],0
 	call	li_update,[],0
+	call	ls_show,[],0			/* the name's * on the list */
 	ret	[],4
 
 /* leave the box with the value there was */
@@ -870,5 +932,9 @@ old_rec:	.space	64			/* the slot's record as the box opened */
 try_rec:	.space	64
 sat_new:	.space	8
 own_buf:	.space	32
-sat_d:		.space	40			/* per slot */
+sat_d:		.space	IX_PK + 32 * NPK	/* per look (gr_idx) */
+	.balign	4
+ed_po:		.space	4
+ed_pw:		.space	4
+	.global	ed_po, ed_pw
 	.text

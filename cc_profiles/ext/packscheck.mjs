@@ -58,7 +58,7 @@ await live(4,-1);await post('/api/input?sync=1',{type:'key',id:'s1',action:'down
 chk('after a photo: running',(await st()).phase,'running');
 const same=async()=>{const r=[(await main()).equals(main0)];for(const [v,k] of Object.entries(POS))r.push((await rd(at[v],pack(k).length)).equals(pack(k)));return r;};chk('LOOKS.BIN, the B&W stocks and the packs in memory unchanged',await same(),[true,true,true,true]);
 // off and on again
-await option(false);await half();chk('off again: the table empty, as 1.2.0',[await table(),await every({})],[Array(8).fill(0),[]]);await option(true);await half();chk('on again: the same packs, no more memory',[await table(),await slots()],[t,c0+1]);
+const c1=await slots();chk('and two for the copies of the packs (edit.s)',c1,c0+3);await option(false);await half();chk('off again: the table empty, as 1.2.0',[await table(),await every({})],[Array(8).fill(0),[]]);await option(true);await half();chk('on again: the same packs, no more memory',[await table(),await slots()],[t,c1]);
 for(const a of [A,A2])await call(0x60023491,[0,4],{a0:a});chk('running at the end',(await st()).phase,'running');
 async function li(s){return (await rd(B2+S2[s],4)).readInt32LE(0);}
 console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

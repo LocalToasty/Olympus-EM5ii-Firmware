@@ -53,10 +53,11 @@
 	.equ	W_PG,		45
 	.equ	W_PS,		46
 	.equ	W_PT,		47
-	.equ	W_MF,		51			/* a message (save.s): frame, ground, 2 lines */
+	.equ	W_MF,		51			/* a message or a question (save.s): frame, ground, bar, 4 lines */
 	.equ	W_MG,		52
-	.equ	W_MT,		53
-	.equ	NWID,		55
+	.equ	W_MB,		53
+	.equ	W_MT,		54
+	.equ	NWID,		58
 	.equ	R_GRAIN,	1			/* rows (ROW) */
 	.equ	R_GLOW,		2
 	.equ	R_STINT,	8
@@ -283,15 +284,14 @@ li_update:
 	mov	d0,d3
 	clr	d0
 	mov	d0,(li_ro)
+	mov	d0,(li_pk)
 	cmp	0,d2
 	beq	5f
 	mov	d3,d0
 	call	pk_of,[],0
 	cmp	0,a0
 	beq	3f
-	mov	1,d0				/* an extra pack (packs.s): from its record, and only to look at */
-	mov	d0,(li_ro)
-	mov	d2,d1
+	mov	d2,d1				/* an extra pack (packs.s) */
 	add	-1,d1
 	movhu	(24,a0),d0
 	cmp	d0,d1
@@ -300,6 +300,16 @@ li_update:
 	mov	a0,a2
 	add	64,a2
 	add	d1,a2
+	call	ed_pinit,[],0			/* the copy to change (edit.s); without one it is only to look at */
+	xor	1,d0
+	mov	d0,(li_ro)
+	bne	5f
+	mov	d2,(li_slot)
+	mov	d3,d0
+	call	pk_no,[],0
+	mov	d0,(li_pk)
+	call	ed_want,[],0
+	mov	a0,a2
 	bra	5f
 3:	mov	d2,d0
 	add	-1,d0
@@ -593,9 +603,6 @@ li_layout:
 	mov	(li_ro),d0			/* (not in an extra pack) */
 	cmp	0,d0
 	bne	6f
-	mov	W_SAVE,d0
-	mov	sv_row,a1
-	call	li_text,[],0
 	movhu	(a3),d0
 	or	32 << 16,d0
 	mov	W_SAVE,d1
@@ -741,6 +748,13 @@ li_save:
 	mov	(li_ro),d0
 	cmp	0,d0
 	bne	9f
+	mov	sv_row,a1
+	mov	(li_pk),d0
+	cmp	MY_NO + 1,d0			/* in My Looks it asks how */
+	bne	3f
+	mov	sv_rowm,a1
+3:	mov	W_SAVE,d0
+	call	li_text,[],0
 	call	sv_any,[],0
 	mov	C_WHITE,d1
 	cmp	0,d0
@@ -1359,7 +1373,8 @@ li_items:
 	ITEM	231, Y0, 177, 32, C_WHITE, 1, 0, 4
 	ITEM	61, Y0, 342, 82, C_WHITE, 0, 5, 1		/* a message */
 	ITEM	63, Y0, 338, 78, C_WHITE, 0, 16, 1
-	ITEM	63, Y0, 338, 32, C_WHITE, 1, 0, 2
+	ITEM	63, Y0, 338, 32, C_WHITE, 0, 21, 1
+	ITEM	63, Y0, 338, 32, C_WHITE, 1, 0, 4
 bar_col:	/* yellow, orange, orange-red, red, magenta, violet, blue, blue-cyan, cyan, green-cyan, green, yellow-green */
 	.byte	1, 55, 31, 54, 116, 60, 51, 53, 38, 81, 7, 57
 s_arrow:	.asciz	"@A02B@"
@@ -1388,7 +1403,9 @@ li_dx:		.space	4			/* where it is drawn, from its place on the wheel */
 li_dy:		.space	4
 li_rows:	.space	4
 li_slot:	.space	4
-li_ro:		.space	4			/* 1 = the look is an extra pack's: nothing to change */
+li_ro:		.space	4			/* 1 = the look is an extra pack's and there is no copy to change */
+li_pk:		.space	4			/* its pack: 0 LOOKS.BIN and the B&W stocks, 1..6 the extra ones, 6 My Looks */
+	.global	li_pk
 li_rod:		.space	4			/* li_ro as laid out */
 	.global	li_ro
 li_gy:		.space	4			/* the Grain row's y */

@@ -25,7 +25,7 @@
 
 	.text
 	.balign	64
-	.global	pk_tab, pk_read, pk_crc, pk_err, pk_mem, pk_tabs, pk_first, pk_mono, pk_my, pk_bak, pk_std
+	.global	pk_tab, pk_read, pk_crc, pk_err, pk_mem, pk_tabs, pk_first, pk_mono, pk_my, pk_bak, pk_std, pk_mrk, pk_mine, pk_via, pk_there, pk_no
 pk_tab:	.space	32				/* by Vivid & 7: a pack's address (uncached), 0 = LOOKS.BIN / the B&W stocks */
 	.balign	64
 
@@ -260,22 +260,17 @@ pk_load:
 	mov	d0,a0
 	add	PK_NAME_LEN,d0
 	mov	d0,(8,sp)
+	cmp	NPK - 1,d2
+	beq	4f
 	call	pk_read,[],0
 	cmp	0,d0
-	bne	3f
-	cmp	NPK - 1,d2			/* My Looks is there, but damaged: its backup (save.s) */
-	bne	2f
-	mov	(pk_err),d0
-	cmp	2,d0
-	bne	2f
-	mov	pk_bak,a0
-	call	pk_read,[],0
+	beq	2f
+	call	pk_mono,[],0
+	bra	3f
+4:	call	pk_mine,[],0
 	cmp	0,d0
-	bne	3f
-	mov	2,d0
-	mov	d0,(pk_err)
-	bra	2f
-3:	call	pk_mono,[],0
+	beq	2f
+3:
 	mov	a2,(a3)
 	mov	1,d0
 	mov	d0,(4,sp)
@@ -297,6 +292,64 @@ pk_load:
 	mov	d3,a0				/* none: the memory back */
 	call	SCHEAP_PHYFREE,[],4
 9:	ret	[d2,d3,a2,a3],28
+
+/* pk_mine(a2 = to): My Looks as the card has it, its filters where the look engine takes them (save.s). d0 = 1 if there is a good file, else pk_err
+   = 1: none, 2: damaged. The backup counts if MYLOOKS.BIN is damaged, or missing with MYLOOKS.NEW there: a delete was cut off. pk_via = 1 then */
+pk_mine:
+	movm	[d2],(sp)
+	add	-4,sp
+	clr	d0
+	mov	d0,(pk_via)
+	mov	pk_my,a0
+	call	pk_read,[],0
+	cmp	0,d0
+	bne	8f
+	mov	(pk_err),d0
+	cmp	1,d0
+	bne	1f
+	mov	pk_mrk,a0
+	call	pk_there,[],0
+	cmp	0,d0
+	bne	1f
+	mov	1,d0
+	mov	d0,(pk_err)
+	clr	d0
+	ret	[d2],8
+1:	mov	pk_bak,a0
+	call	pk_read,[],0
+	mov	2,d1
+	mov	d1,(pk_err)
+	cmp	0,d0
+	beq	9f
+	mov	1,d0
+	mov	d0,(pk_via)
+8:	call	pk_mono,[],0
+	mov	1,d0
+9:	ret	[d2],8
+
+/* pk_there(a0 = path): d0 = 1 if there is such a file */
+pk_there:
+	add	-12,sp
+	mov	sp,a1
+	mov	a1,d0
+	inc4	a1
+	add	8,d0
+	call	FILEIF_FSIZE,[d2,d3,a2,a3],0x2c
+	cmp	0,d0
+	beq	1f
+	clr	d0
+	ret	[],12
+1:	mov	1,d0
+	ret	[],12
+
+/* pk_no(d0 = Vivid): d0 = 1..6, the number of its file; 0 at 0 and -4. Uses a0 */
+pk_no:	and	7,d0
+	mov	d0,a0
+	add	pk_nos,a0
+	movbu	(a0),d0
+	retf	[],0
+pk_nos:	.byte	0, 4, 5, 6, 0, 3, 2, 1
+	.balign	2
 
 /* pk_read(a0 = path, a2 = to, uncached) -> d0 = 1 if it is there and valid: the checks of LOOKS.BIN's loader (cc_stub.s) */
 pk_read:
@@ -477,6 +530,7 @@ pk_names:
 	.equ	pk_my,		pk_names + 5 * PK_NAME_LEN
 pk_bak:	.asciz	"C:\\E118MOD\\MYLOOKS.BAK"
 pk_std:	.asciz	"C:\\E118MOD\\LOOKS.BIN"
+pk_mrk:	.asciz	"C:\\E118MOD\\MYLOOKS.NEW"
 
 	.section .work, "aw", @nobits
 	.balign	4
@@ -486,6 +540,7 @@ pk_num:	.space	4				/* how many are on */
 pk_tried: .space 4
 pk_at:	.space	4 * NPK
 pk_err:	.space	4				/* why pk_read said no: 1 no such file, 2 not valid */
+pk_via:	.space	4				/* pk_mine took the backup */
 pk_mem:	.space	4				/* the packs' heap slot, PK_MAX each */
 pk_why:	.space	8				/* a byte per file: 0 read, 1 no such file, 2 not valid */
 pk_name: .space	64

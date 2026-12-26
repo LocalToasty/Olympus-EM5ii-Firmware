@@ -12,7 +12,7 @@
 - `LOOKS.BIN` and the other packs are never written.
 - Names: the look's with v2, or the first number My Looks has not yet; without the blank ("Portra 400v2") or with less of the name past 12 characters. Capitals do not make a
   name another one: the Control Panel refuses such a pair.
-- Not yet: changing a look in My Looks (Update / Save as), deleting one, saving from the extra packs.
+- Changing and deleting looks in My Looks, and the other extra packs: next build, below.
 
 ## The file, and what can go wrong
 - **A save starts from the file on the card**, not from memory: another card may be in, or the file changed on a computer.
@@ -41,3 +41,32 @@ file the three lie in 38..40, a colour look's saturations, free in a B&W look; `
 - **Not checked:** a locked card and a really full one (om-emu has neither), a power loss at the moment of writing (only the files it would leave).
 
 **For the camera test:** a save and its time; turn off and on: still there, and does the camera come back to +3 and the look; a locked card; the file in the Control Panel.
+
+## Update, Save as, Delete, and the other packs (2026-12-27, build L13b, `1.3.0-save2`; om-emu only)
+- **Every pack's looks can be changed now**, on the list and on the wheel, until the camera is turned off. From -3..+2 the row saves to My Looks as from LOOKS.BIN.
+- **In My Looks the row reads "Save"** and asks: "Velvia v2 has changed" / Update / Save as / Cancel. Update puts the changes into that look, under its name. Save as adds one
+  ("Velvia v3": a number of ours at the end goes on, not "v2 v2") and the look itself goes back. LEFT, MENU, INFO and the dials mean no; a half-press closes the screen.
+- **The bin** deletes the look showing: "Delete Velvia v2?" with Cancel first. "Delete" and the bin's sign (`@A051@`) are in the bottom line in My Looks only. The last look
+  deleted: no file, "Empty +3".
+- **A * behind a name** in the list: changed and not saved.
+- Changes to other My Looks that are not saved yet stay through all of this, also when a delete moves them up.
+- Update and Delete compare the look on the card with the one in memory first. If they differ (another card, or the file changed on a computer): "Not saved / Another MYLOOKS.BIN".
+
+How:
+- **Two copies of the packs** (`ed_po` as loaded, `ed_pw` as they are to be), 15,744 B each on the camera's heap, made when a look of an extra pack first shows its place on the
+  list or the wheel, kept until power-off. No memory for them: those looks can only be looked at, as before. `gr_idx` numbers all looks: 0..28 colour, 29..38 B&W, from 40 on
+  32 a pack. `gr_apply` writes the packs as it does LOOKS.BIN's looks, only while no photo is in work.
+- **A delete makes the file shorter**, so the second file has to be removed too before it is written. For that moment there is an empty `MYLOOKS.NEW`: `MYLOOKS.BIN` missing with it
+  there = a delete was cut off, the backup counts (`pk_mine`). Without it a missing `MYLOOKS.BIN` still means "no My Looks".
+- **The bin's code `0x9016`** is a 39th code of our copy of parent 2's table, ignored by all states but the list. Its release never comes. It reaches the menu task in this
+  state: the stock table for it (`0x60dccfcc`) has GUI code `0x1000026` as event `0x27`.
+- `retfcheck.py` looks through both blocks for `retf` after a call, `mulu` or `divu`.
+- **Names too wide for the list** end in "..." and keep their * ("MONOCHROM...*"); 12 ordinary letters fit ("Kodachrome64*"). The question says "Kodachrome64 changed" when
+  "has" does not fit. `ls_wid` adds up `ls_wids`, each letter's width in the UI font plus 3 px (the same in all languages; measured, the real gap is a little less). The name
+  over the settings is not shortened: only one of a dozen Ws or so is cut there.
+- Room: 888 B left in block 2. The two copies of LOOKS.BIN's looks (4,992 B in it) could move to the heap as the packs' have.
+
+Checked: `savepacks3.mjs`: a look of pack -1 changed and saved; the question and every way to say no; Update; Save as with changes to two others waiting; Delete likewise, and
+to the last one; another file on the card; a delete cut off; the files byte for byte, the Control Panel's reader, the look engine's stages.
+All 27 emulator tests and the pre-flash checks pass on this image (`decc3160614f87c5`, update file `ab0436dd0c053c44`).
+**For the camera test, besides the above:** the bin button on the list; a change on an extra pack in live view.

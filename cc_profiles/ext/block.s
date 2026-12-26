@@ -18,9 +18,9 @@
 	.equ	B_TABS,		B_ICON + 64 + 2 * ICON_BITS + 16
 	.equ	B_P4_HND,	B_TABS			/* 476 */
 	.equ	B_AFREC,	B_P4_HND + 476		/* 384 */
-	.equ	B_SS_CODES,	B_AFREC + 384		/* 304 */
-	.equ	B_SS_IDX,	B_SS_CODES + 304	/* 228 */
-	.equ	B_AFM_TBL,	B_SS_IDX + 228		/* 144 */
+	.equ	B_SS_CODES,	B_AFREC + 384		/* 312 */
+	.equ	B_SS_IDX,	B_SS_CODES + 312	/* 234 */
+	.equ	B_AFM_TBL,	B_SS_IDX + 236		/* 144 */
 	.equ	B_SS_HND,	B_AFM_TBL + 144		/* 108 */
 	.equ	B_TA,		B_SS_HND + 108		/* 72 each */
 	.equ	B_TB,		B_TA + 72
@@ -211,7 +211,7 @@ ext_init:
 	BPUT	B_SS_ENT, w_ss+20
 	BCOPY	B_SS_ENT, ss_enter, 24
 	BCOPY	B_SS_CODES, 0x60f86fb0, 280
-	MORE	ss_codes_ours, 24
+	MORE	ss_codes_ours, 32
 	mov	a3,a0
 	add	B_SS_IDX,a0
 	mov	0x60f87118,a1
@@ -243,6 +243,14 @@ ext_init:
 	add	6,a0
 	add	-1,d2
 	bne	3b
+	mov	25,d0				/* and the bin, for the list only */
+	movbu	d0,(5,a0)
+	mov	0x01010101,d0
+	movbu	d0,(a0)
+	movbu	d0,(1,a0)
+	movbu	d0,(2,a0)
+	movbu	d0,(3,a0)
+	movbu	d0,(4,a0)
 
 	/* parent 4: INFO (code row 10) in child 7, the setting bar, goes to premf_info */
 	COPY	w_p4, 0x60f80e04, 32
@@ -994,7 +1002,7 @@ s_notloaded:	.asciz	"Not loaded"
 	.balign	4
 ss_desc:
 	.byte	6, 0
-	.hword	38, 24, 38
+	.hword	39, 24, 39
 	.long	0, 0, 0, 0, ss_exit		/* the index, handlers, codes and enter hooks: ext_init */
 	.long	0, 0
 ss_enter:
@@ -1004,7 +1012,7 @@ ss_exit:
 ss_hnd_ours:
 	.long	premf_menu, premf_goto, premf_dial, premf_ok	/* 20 .. 23; 24 is the second block's */
 ss_codes_ours:
-	.long	0x9033, 35, 0x9030, 36, 0x9734, 37
+	.long	0x9033, 35, 0x9030, 36, 0x9734, 37, 0x9016, 38
 af_vals:
 	.long	0, 1, 2, 3, 5, 9
 row_icon:

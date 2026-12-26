@@ -16,6 +16,9 @@
 	.equ	POOL_USED,	0xa1c29170		/* rec_main_buff_pool 0xa1c2916c: +4 units in use, a bit each */
 	.equ	NCOL,		29			/* colour slots, then the 10 B&W stocks */
 	.equ	NGR,		39
+	.equ	NPK,		6			/* extra packs, as packs.s */
+	.equ	PK_MAX,		2624
+	.equ	MY_NO,		5			/* My Looks among them */
 	.equ	EV_UP,		0x9004			/* presses; the release is the next code */
 	.equ	EV_DOWN,	0x9006
 	.equ	EV_LEFT,	0x9008
@@ -28,10 +31,18 @@
 	.equ	EV_REPEAT,	0xf802
 
 	.text
-/* d0 = 0..38 for the slot the panel shows (li_mode 1 / 2) */
+/* d0 = the number of the look the panel shows: 0..28 a colour slot, 29..38 a B&W stock (li_mode 2), from IX_PK on 32 for each extra pack. Uses d1 */
 gr_idx:	mov	(li_slot),d0
 	add	-1,d0
-	mov	(li_mode),d1
+	mov	(li_pk),d1
+	cmp	0,d1
+	beq	2f
+	add	-1,d1
+	asl	5,d1
+	add	d1,d0
+	add	IX_PK,d0
+	retf	[],0
+2:	mov	(li_mode),d1
 	cmp	2,d1
 	bne	1f
 	add	NCOL,d0
@@ -64,7 +75,21 @@ gr_apply:
 	add	64,a2
 	add	-1,d2
 	bne	3b
-	mov	(PACK),a0			/* live view makes its tone curve anew */
+	mov	(ed_pw),a1			/* and the extra packs, laid out the same */
+	cmp	0,a1
+	beq	6f
+	mov	(pk_mem),a0
+	mov	NPK * PK_MAX / 4,d1
+5:	mov	(a1),d0
+	inc4	a1
+	mov	(a0),d2
+	cmp	d0,d2
+	beq	7f
+	mov	d0,(a0)
+7:	inc4	a0
+	add	-1,d1
+	bne	5b
+6:	mov	(PACK),a0			/* live view makes its tone curve anew */
 	mov	-1,d0
 	mov	d0,(TN_KEY,a0)
 	clr	d0
@@ -80,7 +105,13 @@ b2_ev:
 	beq	3f
 	add	-4,sp				/* a saved look waits for a photo in work (save.s) */
 	call	sv_pub,[],0
-	mov	(gr_pend),d0			/* (no retf after a call: it goes back by the register the call has changed) */
+	cmp	0,d0
+	beq	4f
+	mov	(ls_ok),d0
+	cmp	0,d0
+	beq	4f
+	call	sv_redo,[],0			/* the list may be another one now */
+4:	mov	(gr_pend),d0			/* (no retf after a call: it goes back by the register the call has changed) */
 	cmp	0,d0
 	bne	1f
 	ret	[],4
@@ -114,7 +145,7 @@ gr_key:
 1:	mov	(li_mode),d0
 	cmp	0,d0
 	beq	.Lgk_not
-	mov	(li_ro),d0			/* an extra pack's look: the arrows do nothing */
+	mov	(li_ro),d0			/* an extra pack's look, and no memory to change it: the arrows do nothing */
 	cmp	0,d0
 	beq	1f
 	cmp	EV_UP,d2
@@ -236,6 +267,7 @@ gr_key:
 	call	gr_apply,[],0
 	call	gr_close,[],0
 	call	li_update,[],0
+	call	ls_show,[],0
 	bra	.Lgk_took
 7:	call	gr_close,[],0			/* LEFT, MENU, INFO */
 	bra	.Lgk_took

@@ -55,12 +55,12 @@ const bwl=(n,q)=>{const r=q.subarray(64*n,64*n+64);if(r[0]+r[1]+r[2]===128)throw
 const sig=async()=>JSON.stringify(await li('li_mode')===2?await panel(7,0):await panel(9,1)),want=(n,q)=>{if(q[64*n+45]===1)return JSON.stringify(bwl(n,q));const c=colour(n,q);c.text[0]=c.text[0].trimEnd();return JSON.stringify({text:c.text,bars:c.bars});};
 const FILE={'0':f,'1':pack('P1'),'-1':pack('M1'),'-2':pack('M2'),'-3':f,'2':f};
 for(const [v,hs] of [[0,[2,5]],[-1,[1,3,8,14,20,29]],[-2,[1,5]],[1,[4,17]],[-3,[4]],[2,[4]]]){await goV(v);for(const h of hs){await goH(h);chk(`the panel at ${v} slot ${h}`,await sig(),want(h,FILE[v]));}
-  chk(`  and ${v===-1||v===-2||v===1?'only to look at':'to change'}`,[await li('li_ro'),await shown(S2.W_MARK),await shown(S2.W_ARW)],v===-1||v===-2||v===1?[1,false,false]:[0,true,true]);await shot(`panel${v}`);}
+  chk(`  and to change`,[await li('li_ro'),await shown(S2.W_MARK),await shown(S2.W_ARW)],[0,true,true]);await shot(`panel${v}`);}
 await goV(-2);await goH(7);chk('past the last look of -2: no panel',await li('li_mode'),0);
-// no key changes anything there, and LOOKS.BIN's looks stay as they are
+// the arrows open and close a row there, and LOOKS.BIN's looks stay as they are
 const recs=async()=>{const r=[];for(let o=0;o<64+64*29;o+=960)r.push(await rd(P+o,Math.min(960,64+64*29-o)));return Buffer.concat(r).toString('hex');},r0=await recs();
-await goV(-1);await goH(3);const s0=await sig();for(const k of ['down','right','up','up','right','down','left','right','ok'].slice(0,8))await key(k,400);
-chk('the arrows change nothing at -1',[await sig()===s0,await recs()===r0,(await st()).gui,await get(617),await get(618),await li('gr_open')],[true,true,'0x0202',3,-1,0]);
+await goV(-1);await goH(3);const s0=await sig();for(const k of ['right','up','down','left'])await key(k,400);
+chk('a row opened and left at -1: nothing changed',[await sig()===s0,await recs()===r0,(await st()).gui,await get(617),await get(618),await li('gr_open')],[true,true,'0x0202',3,-1,0]);
 // an edit of LOOKS.BIN's look 3 does not show at -1, and is still there at 0
 await goV(0);await key('right',500);await key('down',400);await key('ok',600);const e=await sig();chk('at 0 a change is made',[e!==want(3,f),await recs()!==r0],[true,true]);await shot('edited0');
 const r1=await recs();await goV(-1);chk('at -1: its own values',await sig(),want(3,pack('M1')));chk('  LOOKS.BIN\'s copy as edited',await recs()===r1,true);await shot('edited-1');await goV(0);chk('back at 0: the change',await sig()===e,true);
