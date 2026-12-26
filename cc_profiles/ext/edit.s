@@ -207,11 +207,17 @@ ed_mark:
 	or	27 << 16,d0
 	mov	W_MARK,d1
 	call	li_place,[],0
-	mov	(li_gy),d0
+	call	li_list,[],0
+	beq	1f
+	call	sv_label,[],0
+	mov	(li_sel),d0			/* Save: OK, no arrow */
+	cmp	R_SAVE,d0
+	beq	2f
+1:	mov	(li_gy),d0
 	or	32 << 16,d0
 	mov	W_ARW,d1
 	call	li_place,[],0
-	ret	[],4
+2:	ret	[],4
 
 /* ed_move(d0 = -1 / 1): to the row above or below */
 ed_move:

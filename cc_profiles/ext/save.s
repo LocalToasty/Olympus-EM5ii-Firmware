@@ -359,7 +359,6 @@ sv_do:
 	add	sat_d,a0
 	clr	d0
 	movbu	d0,(a0)
-	mov	d0,(li_sel)
 	inc	d0
 	mov	d0,(gr_pend)
 	call	gr_apply,[],0
@@ -870,7 +869,8 @@ sv_low:	cmp	0,d0
 	add	0x20,d0
 2:	retf	[],0
 
-/* sv_show(a0, a1 = two lines; a1 = 0: the second is there already): the message over the settings, until the next key or dial */
+/* sv_show(a0, a1 = two lines; a1 = 0: the second is there already): the message over the settings, until the next key or dial, or MSG_MS */
+	.equ	MSG_MS,		4000
 sv_show:
 	movm	[a2],(sp)
 	add	-4,sp
@@ -897,6 +897,9 @@ sv_show:
 	mov	252 | 32 << 16,d0
 	mov	W_MT + 1,d1
 	call	li_place,[],0
+	mov	TM_MSG,d0			/* and for so long, at most (b2_ev) */
+	mov	MSG_MS,d1
+	call	TIMER_START,[d2,d3],12
 	ret	[a2],8
 
 	.equ	Q_W,		336			/* the width of its text */
@@ -997,11 +1000,32 @@ sv_bar:
 	call	li_place,[],0
 	ret	[],4
 
+/* sv_label: the row Save's words; with the bar on it, the key too */
+sv_label:
+	add	-4,sp
+	mov	sv_row,a1
+	mov	(li_pk),d0
+	cmp	MY_NO + 1,d0			/* in My Looks it asks how */
+	bne	1f
+	mov	sv_rowm,a1
+1:	mov	(li_sel),d0
+	cmp	R_SAVE,d0
+	bne	1f
+	add	48,a1
+1:	mov	W_SAVE,d0
+	call	li_text,[],0
+	ret	[],4
+
 /* the message or the question goes */
 sv_hide:
 	movm	[d2],(sp)
 	add	-4,sp
-	clr	d0
+	mov	(sv_msg),d0
+	cmp	0,d0
+	beq	1f
+	mov	TM_MSG,d0
+	call	TIMER_STOP,[d2],8
+1:	clr	d0
 	mov	d0,(sv_msg)
 	mov	d0,(sv_ask)
 	mov	NWID - 1,d2
@@ -1030,6 +1054,16 @@ sv_key:
 	beq	9f
 	add	-4,sp
 	call	sv_hide,[],0
+	cmp	EV_OK,d2			/* OK, MENU, INFO: that was all; the arrows and dials go on */
+	beq	1f
+	cmp	EV_MENU,d2
+	beq	1f
+	cmp	EV_INFO,d2
+	bne	8f
+1:	mov	d2,d0
+	inc	d0
+	mov	d0,(gr_eat)
+	bra	.Lsk_ours
 8:	clr	d0
 	ret	[],4
 9:	clr	d0
@@ -1110,8 +1144,12 @@ sv_key:
 sv_w1:	.long	sv_upd, sv_as, sv_can
 sv_w2:	.long	sv_can, sv_dw
 sv_w:	.asciz	"w"
-sv_row:	.asciz	"Save to My Looks"
+sv_row:	.asciz	"Save to My Looks"		/* each 24 bytes (sv_label) */
+	.space	7
 sv_rowm: .asciz	"Save"
+	.space	19
+sv_rowk: .asciz	"Save to My Looks @A026@"
+	.asciz	"Save @A026@"
 sv_q1:	.asciz	" has changed"
 sv_q1b:	.asciz	" changed"
 sv_q2:	.asciz	"Delete "

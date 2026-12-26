@@ -748,13 +748,7 @@ li_save:
 	mov	(li_ro),d0
 	cmp	0,d0
 	bne	9f
-	mov	sv_row,a1
-	mov	(li_pk),d0
-	cmp	MY_NO + 1,d0			/* in My Looks it asks how */
-	bne	3f
-	mov	sv_rowm,a1
-3:	mov	W_SAVE,d0
-	call	li_text,[],0
+	call	sv_label,[],0
 	call	sv_any,[],0
 	mov	C_WHITE,d1
 	cmp	0,d0
@@ -1362,7 +1356,7 @@ li_items:
 	ITEM	XT + 5, MID, 21, 1, C_WHITE, 0, 1, NBAR	/* the bars */
 	ITEM	XT, 89, 160, 32, C_WHITE, 0, 0, NROW		/* row names */
 	ITEM	XT + 128, 89, 200, 32, C_WHITE, 2, 0, NROW	/* values, right-aligned */
-	ITEM	XT, 89, 260, 32, C_WHITE, 0, 0, 1		/* Save */
+	ITEM	XT, 89, 320, 32, C_WHITE, 0, 0, 1		/* Save */
 	ITEM	XT + WT - 4, 89, 34, 32, C_ON, 0, 0, 1		/* its arrow (the glyph has 12 px of space on its left) */
 	ITEM	440, 403, 240, 32, C_WHITE, 1, 0, 1		/* the hint, under the wheel */
 	ITEM	540, 83, 100, 32, C_WHITE, 0, 0, 1		/* the dials' words, where stock has pictures of its own */

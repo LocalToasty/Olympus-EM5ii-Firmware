@@ -29,6 +29,8 @@
 	.equ	EV_SUB,		0x9031
 	.equ	EV_MAIN,	0x9032
 	.equ	EV_REPEAT,	0xf802
+	.equ	TM_MSG,		528			/* a GUI timer that stock knows but never starts, and what it sends then, once: nothing listens to it */
+	.equ	EV_MSG,		0x973f
 
 	.text
 /* d0 = the number of the look the panel shows: 0..28 a colour slot, 29..38 a B&W stock (li_mode 2), from IX_PK on 32 for each extra pack. Uses d1 */
@@ -100,7 +102,16 @@ gr_apply:
 /* the first block calls this on every GUI message, in the task that handles the keys */
 	.global	b2_ev
 b2_ev:
-	mov	(sv_buf),d0
+	mov	(sv_msg),d0			/* a message's time is up (save.s; a3 = the GUI message) */
+	cmp	0,d0
+	beq	1f
+	mov	(a3),d1
+	cmp	EV_MSG,d1
+	bne	1f
+	add	-4,sp
+	call	sv_hide,[],0
+	ret	[],4
+1:	mov	(sv_buf),d0
 	cmp	0,d0
 	beq	3f
 	add	-4,sp				/* a saved look waits for a photo in work (save.s) */
@@ -164,7 +175,7 @@ gr_key:
 	beq	3f
 	cmp	0,d3
 	bne	1f
-	cmp	EV_OK,d2			/* OK on the row Save does it too */
+	cmp	EV_OK,d2			/* OK on the row Save */
 	bne	.Lgk_not
 	mov	(li_sel),d0
 	cmp	R_SAVE,d0
@@ -193,8 +204,9 @@ gr_key:
 	call	tn_next,[],0
 	bra	.Lgk_took
 1:	mov	(li_sel),d0
-	cmp	R_SAVE,d0
-	bne	1f
+	cmp	R_SAVE,d0			/* (Save is for OK) */
+	beq	.Lgk_took
+	bra	1f
 6:	call	sv_go,[],0
 	bra	.Lgk_took
 1:	cmp	R_GRAIN,d0

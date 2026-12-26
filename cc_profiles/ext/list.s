@@ -71,7 +71,13 @@ ls_enter:
 
 /* exit hook of state 0x0206, whatever closes it: the panel is going, so none of our widgets may be touched again */
 ls_exit:
-	clr	d0
+	add	-4,sp
+	mov	(sv_msg),d0			/* a message's time (save.s) */
+	cmp	0,d0
+	beq	1f
+	mov	TM_MSG,d0
+	call	TIMER_STOP,[d2],8
+1:	clr	d0
 	mov	d0,(li_panel)
 	mov	d0,(li_mode)
 	mov	d0,(gr_open)
@@ -79,7 +85,7 @@ ls_exit:
 	mov	d0,(ls_ok)
 	mov	d0,(sv_msg)
 	mov	d0,(sv_ask)
-	retf	[],0
+	ret	[],4
 
 /* ls_list(d0 = Vivid): a0 = the records there, d0 = how many (slots 1..). As the look engine picks them: packs.s */
 ls_list:

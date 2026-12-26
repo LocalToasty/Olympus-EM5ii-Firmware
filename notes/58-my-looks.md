@@ -70,3 +70,21 @@ Checked: `savepacks3.mjs`: a look of pack -1 changed and saved; the question and
 to the last one; another file on the card; a delete cut off; the files byte for byte, the Control Panel's reader, the look engine's stages.
 All 27 emulator tests and the pre-flash checks pass on this image (`decc3160614f87c5`, update file `ab0436dd0c053c44`).
 **For the camera test, besides the above:** the bin button on the list; a change on an extra pack in live view.
+
+## On the camera: L13b (2026-12-27), and the message (build L13c, `1.3.0-save3`; om-emu only)
+**L13b on the camera (U):** a look saved: "Velvia v2" at My Looks 01, the camera went there; `MYLOOKS.BIN` and `.BAK` are the same and right (v4, 144 B). Screenshots SHOT0139..0142.
+**The user:** "the saved to mylooks popup doesn't go away - should either time out or ok to dismiss", and Save should be an OK press, not an arrow press.
+
+om-emu does the same: there was no time-out; OK did take the message away, but was also OK on the list, which closes it. And the bar stayed on the grey row Save after a save, while
+the next key started from the first row (`li_sel` was set to 0 without the bar being moved).
+
+**Now:**
+- The message goes by itself after 4 s. OK, MENU and INFO take it away and do nothing else; the arrows and the dials take it away and do what they always do; a half-press goes to live view.
+- **Save is for OK**: with the bar on the row it reads "Save to My Looks [OK]" (`@A026@`), without the arrow; RIGHT does nothing there.
+- After a save the bar is on the row above Save.
+
+**The time-out is GUI timer 528** (`TIMER_START` 0x60cedbb0, `TIMER_STOP` 0x60cedbd7): the timers' switch `0x60be2345` (table `0x60df6208`, key = number - 499) stops it and sends event
+`0x973f`, which `b2_ev` takes. No start of it was found in the GUI code (`0x60ba0000..0x60d20000`), and `0x973f` appears nowhere but where it is sent and in a table of event names.
+Timer 500, the wheel's, will not do: it sends `0x972b`, and so does a half-press, word for word the same message.
+
+All 27 emulator tests and the pre-flash checks pass on this image (`62295c0547aa430f`, update file `e8118d4dce7928c8`). 632 B left in block 2.
