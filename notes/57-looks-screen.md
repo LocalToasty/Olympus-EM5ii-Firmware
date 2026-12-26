@@ -26,7 +26,7 @@ State `0x0206` (a sixth child of parent 2), panel 226. The list and both dials; 
   and saved the old one by then. No new hook in the image, only the panel table's word for 226 (`0x60df5d50`), which goes to the same stub as 240: the constructor tells
   the two apart by the panel number, set before a panel is made (`0x615f7be0`).
 - **Keys:** front dial, UP, DOWN = the look, round at the ends as the wheel; rear dial = the pack, -4..+3; OK = out; MENU = out with the old picture mode; RIGHT = the wheel, on
-  that look, for its settings and for slot 0's colour and strength. Half-press, mode dial, power switch: out. It does not close by itself.
+  that look, for its settings (L12b: with the panel hidden) and for slot 0's colour and strength. Half-press, mode dial, power switch: out. It does not close by itself.
 - **A shorter pack** shows its last look; the slot chosen comes back with the next longer pack.
 - **The panel is made a moment after the enter hook returns**, so its widgets fill themselves at the end of `ls_build`, not in the hook.
 
@@ -39,3 +39,16 @@ Found on the way:
 
 Checked (L12a, om-emu): `listpacks.mjs` and `listpacks2.mjs`, 132 checks (rows against the pack files, the picture's pixels, every way in and out), and the 18 earlier
 tests, which now reach the wheel through the list.
+
+## The settings beside the list, and editing there (2026-12-26, build L12b; om-emu only)
+The panel of notes/52 and 55 as it is, 264 px to the right and 40 px up (`li_dx`, `li_dy`), made with the list's screen. One switch (`li_on`) for the wheel and the list.
+
+- **INFO** shows or hides it. Shown, the arrows are the panel's: UP, DOWN = the row, RIGHT = open it; OK, MENU, INFO, LEFT close an open row first. The dials always turn
+  look and pack (and close an open row). Hidden, UP and DOWN are the look and RIGHT the wheel, as before. Slot 0 has no settings: RIGHT = the wheel.
+- **An extra pack's look** shows its settings, the arrows do nothing there, as on the wheel.
+- The edits are the same ones as on the wheel, both ways, until the camera is turned off. The list does not mark an edited look yet.
+- `0x9014` (INFO) needed its own entry in the list's key column (`ss_col6`); without it the state ignores the key.
+- Beware of the assembler's numbered labels: a new `1:` inside a loop that ends in `bne 1b` crashed the first build.
+
+Checked: `listpacks3.mjs` (the panel on the list) and the wheel's three editing tests run on the list (`listedit`, `listgrain`, `listtone`).
+All 24 om-emu tests and the 20 pre-flash checks pass. The wheel tests that reopen the wheel clear `li_mode` first (`toWheel`), as RIGHT is the panel's while it shows.

@@ -39,7 +39,29 @@ const screen=async(l,v,slot,word=WORD[v])=>{const all=['Color Creator',...L[v].m
 const open=async()=>{for(let k=0;k<4&&await gui()!=='0x0206';k++)await key('exp',1200);};
 const packs=async on=>{await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0x9192,d1:2,a0:0,a1:on?0x5009:0x5001}});await key('s1',2500);};
 await packs(1);await set(617,1);await set(618,0);
-if(process.env.PART!=='2'){
+const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),NW=C('LW_BOX'),foot=async()=>text(C('LW_WHL'));
+if(process.env.PART==='3'){ // the settings panel
+const panel=async()=>{const m=await li('li_mode');if(!m)return null;const r=[(await text(C('W_HEAD'))).trimEnd()];for(let k=0;k<(m===1?9:7);k++)r.push(await text(C('W_LAB')+k)+'='+await text(C('W_VAL')+k)+':'+await u32(await w(C('W_VAL')+k)+0x84));return r;};
+const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack(await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await look((h-await get(617)+30)%30<=15?1:-1);};
+const seen=async()=>{const r=[];for(let i=0;i<NW;i++)if(await shown(i)){const [x,y,ww,h]=await rect(i);if(x<304||y<12||x+ww>720||y+h>440)r.push([i,x,y,ww,h]);}return r;};
+await packs(1);await set(617,9);await set(618,0);await open();if(await li('li_on'))await key('info');
+chk('hidden: nothing of the panel, the hint',[await li('li_mode'),(await Promise.all([...Array(NW).keys()].map(shown))).filter(Boolean).length,await foot()],[0,0,'Info @A028@']);
+await key('info');chk('INFO shows it',[await li('li_mode'),await foot(),(await panel())[0],await rect(C('W_BOX'))],[1,'Hide info @A028@',`09: ${f[8].trimEnd()}`,[316,12,360,378]]);chk('  all of it beside the list and on the screen',await seen(),[]);await shot('info');await screen('  the list as it was',0,9);
+const A={};for(const [v,h] of [[0,1],[0,14],[-1,3],[-4,9]]){await go(v,h);A[`${v} ${h}`]=await panel();await screen(`${v} / ${h}`,v,h);chk('  all on the screen',await seen(),[]);await shot(`info${v}_${h}`);}
+await go(-1,3);await key('right');await key('down');chk('an extra pack: the arrows change nothing',[await li('gr_open'),await get(617),await gui(),await li('li_ro')],[0,3,'0x0206',1]);
+await go(0,0);chk('slot 0: no panel, the way to the wheel',[await li('li_mode'),await foot()],[0,'Color wheel @A02B@']);await shot('info_0');await go(0,1);chk('look 1: there again',await panel(),A['0 1']);
+// a row open
+for(let k=0;k<10&&await li('li_sel')!==1;k++)await key(await li('li_sel')<1?'down':'up');await key('right');chk('RIGHT opens the row',[await gui(),await li('gr_open')],['0x0206',1]);chk('  its list on the screen',await seen(),[]);await shot('row');
+await key('menu',700);chk('MENU closes the row, not the screen',[await gui(),await li('gr_open')],['0x0206',0]);await key('right');await look(1);chk('a dial closes it and goes on',[await li('gr_open'),await get(617)],[0,2]);await screen('  the list with it',0,2);await look(-1);
+await key('up');await key('right');await key('up');await key('ok');const e=await panel();chk('an edit: Saturation',[e[1]!==A['0 1'][1],e[1].includes('*')],[true,true]);await shot('edited');await look(1);await look(-1);chk('  still there after another look',await panel(),e);
+await key('ok',1200);chk('OK: out',await gui(),'0x0108');await open();await sleep(500);chk('open again: the panel at once, the edit in it',await panel(),e);chk('  ',await seen(),[]);
+// the same on the wheel, there and back
+await key('info');await key('right',1500);await key('info',700);chk('the wheel shows the same',[await gui(),(await panel()).slice(1)],['0x0202',e.slice(1)]);await key('right');await key('down');await key('ok');chk('  undone there',(await panel()).slice(1),A['0 1'].slice(1));await shot('wheel3');
+await key('ok',1200);await open();await sleep(500);chk('and on the list',await panel(),A['0 1']);
+// left with a row open
+await key('right');await post('/api/input?sync=1',{type:'key',id:'s1',action:'down'});await sleep(1200);await post('/api/input?sync=1',{type:'key',id:'s1',action:'up'});await sleep(1200);chk('half-press with a row open: out',await gui(),'0x0108');await open();await sleep(500);chk('  open again: no row open, all as it was',[await li('gr_open'),await panel()],[0,A['0 1']]);await key('ok',900);
+for(let k=0;k<12;k++){await open();await look(1);await key('ok',900);}chk('12 more times with the panel',[(await st()).phase,await gui()],['running','0x0108']);await open();await key('info');await key('ok',900);
+}else if(process.env.PART!=='2'){
 await open();chk('Fn2 opens the list',await gui(),'0x0206');await screen('look 1',0,1);await shot('01');
 await look(1);await screen('front dial +1',0,2);await look(1);await key('down');await screen('and DOWN',0,4);await key('up');await screen('UP',0,3);await look(-1);await screen('front dial -1',0,2);
 for(let k=0;k<9;k++)await look(1);await screen('look 11: scrolled',0,11);await shot('11');for(let k=0;k<5;k++)await look(-1);await screen('look 6',0,6);
@@ -50,7 +72,7 @@ await pack(-1);await screen('-3 (no file): look 9 again',-3,9);await pack(-1);aw
 for(let k=0;k<12&&await get(618)!==3;k++)await pack(1);await screen('+3',3,9);await pack(1);await screen('no further',3,9);for(let k=0;k<9&&await get(618)!==0;k++)await pack(-1);await screen('back at 0',0,9);
 }else{
 await set(617,9);await open();
-chk('INFO, LEFT, bin: nothing yet',[await key('info'),await key('left'),await key('trash'),await gui()].at(-1),'0x0206');
+chk('LEFT, bin: nothing yet',[await key('left'),await key('trash'),await gui()].at(-1),'0x0206');
 await key('right',1500);chk('RIGHT: the wheel',[await gui(),await get(617),await get(618)],['0x0202',9,0]);await shot('wheel');await key('info',600);chk('  with the look\'s settings',(await text(C('W_HEAD'))).trimEnd(),`09: ${f[8].trimEnd()}`);await shot('wheelinfo');await key('info',600);
 await key('ok',1500);chk('OK on the wheel: live view',await gui(),'0x0108');
 await open();await screen('open again',0,9);await key('ok',1500);chk('OK: live view, the choice stays',[await gui(),await get(0x6f),await get(617)],['0x0108',9,9]);

@@ -20,6 +20,9 @@
 							   message to the panel (+32: the swatch's, sign's and figure's picture + 1, 0 = hide; ..) */
 	.equ	WHEEL_MSG2,	0x60c77436		/* the second of the list */
 	.equ	WHEEL_MSG3,	0x60c77482		/* the last */
+	.equ	LS_PANEL,	226			/* a panel number the camera has no panel for (notes/45 §15); block 1's constructor comes here for it */
+	.equ	LS_DX,		264			/* the settings panel beside the list, from its place on the wheel */
+	.equ	LS_DY,		-40
 	.equ	ID0,		0x310
 	.equ	TM_WHEEL,	500			/* the GUI timer that closes the wheel: stock starts it again on every key it gets */
 	.equ	EV_SHOWN,	0x9749			/* comes a moment after the wheel opens; stock starts its time on it too */
@@ -208,14 +211,17 @@ li_stay:
 8:	ret	[],8
 9:	retf	[],0
 
-/* d0 = 1 on the Color Creator wheel with a pack loaded (then a0 = the pack). Uses d1 */
+/* d0 = 1 on the Color Creator wheel or the list of looks (list.s) with a pack loaded (then a0 = the pack). Uses d1 */
 li_ours:
 	movhu	(FN_SEL),d1
 	cmp	FN_CC,d1
 	bne	8f
 	movhu	(PANEL_NO),d1
+	cmp	LS_PANEL,d1
+	beq	1f
 	cmp	129,d1
 	bne	8f
+1:
 	mov	(PACK),a0			/* set once the loader has checked the file */
 	cmp	0,a0
 	beq	8f
@@ -233,6 +239,9 @@ li_update:
 	beq	99f
 	mov	a0,(4,sp)
 	call	ed_init,[],0
+	call	li_list,[],0			/* on the list it was made with the screen (ls_build); 0 = not yet */
+	mov	(li_panel),a3
+	bne	2f
 	call	GetGScreen,[],0
 	cmp	0,a0
 	beq	99f
@@ -254,7 +263,8 @@ li_update:
 1:	call	li_build,[],0
 	cmp	0,d0
 	beq	99f
-2:
+2:	cmp	0,a3
+	beq	99f
 	/* the record: colour looks from the pack, at Vivid -4 the built-in B&W ones */
 	mov	0,a2
 	mov	617,d0
@@ -305,7 +315,10 @@ li_update:
 	mov	want_rec + 64 * NCOL,a2
 	add	d1,a2
 5:	mov	d2,(li_slot)
+	call	li_list,[],0
+	bne	1f
 	call	li_dials,[],0
+1:
 
 	clr	d2				/* d2 = the layout: 0 none, 1 colour, 2 B&W */
 	cmp	0,a2
@@ -316,7 +329,14 @@ li_update:
 	bne	6f
 	inc	d2
 6:	mov	d2,(li_have)
-	mov	d2,d1				/* the hint, where there is a look */
+	call	li_list,[],0			/* the list has its own hint (ls_foot) */
+	beq	1f
+	mov	(li_on),d0
+	cmp	0,d0
+	bne	9f
+	clr	d2
+	bra	9f
+1:	mov	d2,d1				/* the hint, where there is a look */
 	cmp	0,d2
 	beq	7f
 	mov	s_hide,a1
@@ -330,7 +350,7 @@ li_update:
 	mov	1,d1
 7:	mov	W_HINT,d0
 	call	li_vis,[],0
-	mov	(li_mode),d0			/* (the wheel's own label keeps its name: the camera rewrites it on its own) */
+9:	mov	(li_mode),d0			/* (the wheel's own label keeps its name: the camera rewrites it on its own) */
 	cmp	d0,d2
 	bne	8f
 	mov	(li_ro),d0
@@ -342,6 +362,18 @@ li_update:
 	beq	99f
 	call	li_fill,[],0
 99:	ret	[d2,d3,a2,a3],28
+
+/* flags: not zero on the list of looks. Uses d0 */
+li_list:
+	movhu	(PANEL_NO),d0
+	add	-LS_PANEL,d0
+	beq	1f
+	clr	d0
+	cmp	0,d0
+	retf	[],0
+1:	mov	1,d0
+	cmp	0,d0
+	retf	[],0
 
 /* li_msg(a0 = the wheel's model): the stock function, then, with a look, no swatch, sign or figure: the panel shows them anew on every message */
 	.global	li_msg
@@ -712,7 +744,11 @@ li_place:
 	movm	[d2,d3,a2],(sp)
 	add	-16,sp
 	mov	d1,d2
-	mov	d0,d3
+	cmp	NWID,d1				/* the panel's own sit higher beside the list */
+	bcc	1f
+	mov	(li_dy),a0
+	add	a0,d0
+1:	mov	d0,d3
 	mov	d1,d0
 	call	li_wp,[],0
 	mov	a0,a2
@@ -1033,7 +1069,15 @@ li_build:
 	clr	d0
 	mov	d0,(li_panel)
 	mov	d0,(li_mode)
-	mov	li_desc,a2			/* a2 = the descriptor */
+	mov	d0,(li_dx)
+	mov	d0,(li_dy)
+	call	li_list,[],0
+	beq	1f
+	mov	LS_DX,d0
+	mov	d0,(li_dx)
+	mov	LS_DY,d0
+	mov	d0,(li_dy)
+1:	mov	li_desc,a2			/* a2 = the descriptor */
 	clr	d3				/* d3 = the widget */
 	mov	li_items,a0
 1:	mov	a0,(4,sp)			/* the item: {x, y, w, h, text colour, align, fill, count - 1} */
@@ -1078,9 +1122,15 @@ li_build:
 	mov	d0,(0x38,a2)			/* filled */
 	clr	d0
 	movhu	d0,(0x34,a2)
-5:	movhu	d2,(88,a2)
+5:	cmp	440,d2				/* (the words under and over the wheel stay: the list has them hidden) */
+	bge	51f
+	mov	(li_dx),d0
+	add	d0,d2
+51:	movhu	d2,(88,a2)
 	movhu	d2,(96,a2)
 	movhu	(2,a1),d0
+	mov	(li_dy),d1
+	add	d1,d0
 	movhu	d0,(90,a2)
 	movhu	d0,(98,a2)
 	movhu	(4,a1),d0
@@ -1219,6 +1269,8 @@ li_on:		.space	4			/* shown; kept until the camera is turned off */
 li_have:	.space	4			/* the layout of the slot's look, 0 = none */
 li_panel:	.space	4			/* the panel our widgets are on */
 li_mode:	.space	4			/* the layout showing */
+li_dx:		.space	4			/* where it is drawn, from its place on the wheel */
+li_dy:		.space	4
 li_rows:	.space	4
 li_slot:	.space	4
 li_ro:		.space	4			/* 1 = the look is an extra pack's: nothing to change */

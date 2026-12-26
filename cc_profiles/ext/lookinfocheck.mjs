@@ -15,7 +15,9 @@ const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,de
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+4)-S2.wheel_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0202';k++) await key((await st()).gui==='0x0206'?'right':'exp',1200);};
+// from the list to the wheel with the panel's switch as it is: with the panel up RIGHT is the panel's there, so it is told that none is showing (as on slot 0)
+const toWheel=async(...a)=>{const b=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter;await dbg({op:'write',addr:hx(b+S2.li_mode),hex:'00000000'});await key('right',...a);};
+const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0202';k++) await ((await st()).gui==='0x0206'?toWheel(1200):key('exp',1200));};
 
 // what the panel should say, from the file alone
 const f=fs.readFileSync(F), s8=v=>v<<24>>24, sg=v=>v?(v>0?'+':'-')+Math.abs(v):'0';

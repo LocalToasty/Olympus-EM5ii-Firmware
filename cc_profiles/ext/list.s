@@ -4,10 +4,9 @@
  *
  * It opens where the Color Creator wheel would (Fn2's Multi Function and UP in the picture mode bar both come through state 0x0201, whose
  * enter hook has set the picture mode by then): ls_direct. Front dial, UP, DOWN: the look; rear dial: the pack; RIGHT: the wheel, for slot 0's
- * colour and strength and for the settings; OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
+ * colour and strength (and the other looks, while the settings are hidden); OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
  * writes it: settings 617 (slot) and 618 (Vivid). The first entry is slot 0, stock Color Creator.
  */
-	.equ	LS_PANEL,	226			/* a panel number the camera has no panel for (notes/45 §15); block 1's constructor comes here for it */
 	.equ	LS_STATE,	0x0206
 	.equ	SAVED_MODE,	1512			/* where state 0x0201 keeps the picture mode it found */
 	.equ	LROW,		9
@@ -51,6 +50,9 @@ ls_enter:
 	call	ed_init,[],0
 	clr	d0
 	mov	d0,(ls_ok)
+	mov	d0,(li_panel)
+	mov	d0,(gr_open)
+	mov	d0,(gr_eat)
 	mov	617,d0
 	call	GETTER_W,[],4
 	mov	d0,(ls_want)
@@ -110,8 +112,12 @@ ls_fit:
 ls_key:
 	mov	(32,sp),a1			/* the message, as premf_dial gets it */
 	movm	[d2,d3,a2,a3],(sp)
-	add	-8,sp
+	add	-12,sp				/* (4) MENU's mode (8) the message */
 	mov	d0,d2
+	mov	a1,(8,sp)
+	call	gr_key,[],0			/* the settings panel first (grain.s): with it up the arrows are its own, and OK, MENU, INFO while */
+	cmp	0,d0				/* a row is open; a dial closes the row and goes on to the list */
+	bne	.Lk_stay
 	mov	-1,d3
 	cmp	EV_UP,d2
 	beq	.Lk_look
@@ -120,6 +126,8 @@ ls_key:
 	beq	.Lk_look
 	cmp	EV_RIGHT,d2
 	beq	.Lk_wheel
+	cmp	EV_INFO,d2
+	beq	.Lk_info
 	cmp	EV_MENU,d2
 	beq	.Lk_menu
 	cmp	EV_OK,d2
@@ -134,7 +142,8 @@ ls_key:
 	beq	1f
 	cmp	EV_MAIN,d2
 	bne	.Lk_stay
-1:	mov	(a1),d1				/* only if it is this message */
+1:	mov	(8,sp),a1
+	mov	(a1),d1				/* only if it is this message */
 	cmp	d2,d1
 	bne	.Lk_stay
 	mov	(12,a1),d3			/* -1 or 1, twice that for a fast turn; both dials go the way they do on the wheel */
@@ -182,15 +191,25 @@ ls_key:
 	call	AF_W,[d2,d3],12
 5:	call	ls_fit,[],0
 	call	ls_show,[],0
+	bra	6f
+.Lk_info:					/* the settings beside the list, shown or hidden; the wheel shares the switch */
+	mov	(li_have),d0
+	cmp	0,d0
+	beq	.Lk_stay
+	mov	(li_on),d0
+	xor	1,d0
+	mov	d0,(li_on)
+6:	call	li_update,[],0
+	call	ls_foot,[],0
 .Lk_stay:
 	clr	d0
-	ret	[d2,d3,a2,a3],24
+	ret	[d2,d3,a2,a3],28
 .Lk_wheel:					/* the event that comes a moment after Color Creator opens came to the list: stock starts the */
 	mov	EV_SHOWN,d0			/* wheel's closing time on it, so once more for the wheel, which gets it after its enter hook */
 	clr	d1
 	call	POST_EVT,[a2],64
 	mov	0x0202,d0
-	ret	[d2,d3,a2,a3],24
+	ret	[d2,d3,a2,a3],28
 .Lk_menu:					/* the picture mode from before, as the wheel's MENU does it (0x60ccd2bf): the saved one is */
 	call	MODE_OBJ,[],4			/* the menu's number, not the stored one, so through the menu's own settings object */
 	mov	(a0),a1
@@ -228,7 +247,23 @@ ls_key:
 	mov	3,d1
 	call	POST_CA,[d2,d3,a2],48
 	mov	0x0104,d0
-	ret	[d2,d3,a2,a3],24
+	ret	[d2,d3,a2,a3],28
+
+/* the bottom line's right end: what INFO does on a look; on slot 0 the way to its wheel */
+ls_foot:
+	add	-4,sp
+	mov	s_wheel,a1
+	mov	(li_have),d0
+	cmp	0,d0
+	beq	1f
+	mov	s_info,a1
+	mov	(li_on),d0
+	cmp	0,d0
+	beq	1f
+	mov	s_hide,a1
+1:	mov	LW_WHL,d0
+	call	li_text,[],0
+	ret	[],4
 
 /* ls_show: the screen as the two settings are. Only what differs is drawn */
 ls_show:
@@ -536,12 +571,23 @@ ls_build:
 	mov	LW_QUIT,d0
 	mov	s_quit,a1
 	call	li_text,[],0
-	mov	LW_WHL,d0
-	mov	s_wheel,a1
-	call	li_text,[],0
 	mov	1,d0
 	mov	d0,(ls_ok)
 	call	ls_show,[],0
+	call	li_build,[],0			/* the settings panel, over it (a3 = the panel) */
+	cmp	0,d0
+	beq	9f
+	mov	W_HINT,d0			/* the wheel's words */
+	clr	d1
+	call	li_vis,[],0
+	mov	W_DF,d0
+	clr	d1
+	call	li_vis,[],0
+	mov	W_DR,d0
+	clr	d1
+	call	li_vis,[],0
+	call	li_update,[],0
+	call	ls_foot,[],0
 9:	ret	[d2,d3,a2,a3],28
 
 	.balign	4
@@ -559,6 +605,7 @@ ls_items:
 	ITEM	400, 443, 300, 32, C_WHITE, 2, 0, 1
 s_rear:		.asciz	"@A01D@ "
 s_cc:		.asciz	"Color Creator"
+s_info:		.asciz	"Info @A028@"
 s_quit:		.asciz	"Quit @A025@"
 s_wheel:	.asciz	"Color wheel @A02B@"
 	.balign	4
