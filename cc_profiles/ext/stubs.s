@@ -21,7 +21,7 @@
 
 	.text
 	.global	t_gui, t_img, t_str, t_idx, t_lvcode, t_bar, t_case, t_ctor, t_afmenu
-	.global	t_ring, t_menu, t_substyle, t_subitems, t_act, cf_style
+	.global	t_menu, t_substyle, t_subitems, t_act, cf_style
 t_gui:	GO	0				/* 0x60bb43dc, in the menu task's loop: its state machine exists here */
 	add	-12,sp
 	mov	d0,(4,sp)
@@ -79,12 +79,6 @@ t_afmenu: GO	14				/* 0x60cddb23: the menu's AF Mode record */
 	mov	d1,(16,sp)
 	jmp	AFM_BACK
 
-t_ring:	GO	18				/* 0x60b083a6, the end of the wheel's picture loader (ring.s) */
-	mov	(4,a0),d0
-	mov	(12,sp),a0
-	mov	d0,(a0)
-	jmp	RING_BACK
-
 /* Custom Features (notes/49): the hidden Accessory Port tab (4) becomes ours. Its rows are settings CF_FIRST.. (2287-2292; only
    the stock menu's own Accessory Port rows use those ids). CF_FIRST..+3 are Off/On pickers, +3 on a page of its own (PAGE_ST); what a choice does is in the
    block (t_act), and kept in property 0x919[2] */
@@ -133,7 +127,21 @@ t_get:	GO	6				/* 0x602d6bcd */
 	jmp	GET_BACK
 	.balign	2
 cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
+	.global	t_sym
+t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byte ours covers */
+	mov	(d0,a0),d1
+	mov	d1,(16,sp)
+	jmp	SYM_BACK
 	.section .s1b, "ax"
+	.global	t_want
+/* the test of the UP arrow over the picture mode bar (l6l_arrow.S want, d0 = the slot's picture): is it the one 3440 has now, stock's or Film's? */
+t_want:	mov	d0,d2
+	mov	3440,d0
+	call	IMG_GET,[],0
+	cmp	a0,d2
+	bne	1f
+	jmp	WANT_YES
+1:	jmp	WANT_NO
 t_set:	GO	7				/* 0x602d6c2e */
 	mov	d1,a2
 	mov	d0,d2

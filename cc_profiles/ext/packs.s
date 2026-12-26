@@ -109,7 +109,9 @@ pk_str:
 	add	-1,d3
 	bne	1b
 	bra	.Lps_next
-2:	mov	pk_name,a0
+2:
+.Lps_put:				/* a2 = the name, d3 = its length */
+	mov	pk_name,a0
 	mov	pk_icon,a1
 	mov	6,d1
 	mov	ID_ICON_CC,d0
@@ -146,7 +148,28 @@ pk_str:
 	add	20,sp
 	movm	(sp),[d3,a2,a3]
 	ret	[d2],8
-.Lps_next:
+.Lps_next:					/* looks, but none in this slot: "Film"; else as before (LOOKS.BIN's names, stock's) */
+	mov	(PACK),d0
+	cmp	0,d0
+	beq	1f
+	mov	P_SLOT,d0
+	clr	d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	extbu	d0
+	cmp	0,d0
+	beq	2f
+	mov	d0,a2
+	mov	d3,d0
+	extb	d0
+	call	ls_list,[],0			/* how many there are (list.s) */
+	mov	a2,d1
+	cmp	d0,d1
+	bls	1f
+2:	mov	pk_film,a2
+	mov	4,d3
+	bra	.Lps_put
+1:
 	mov	(16,sp),d0
 	mov	d0,mdr
 	mov	(12,sp),a1
@@ -156,6 +179,7 @@ pk_str:
 	movm	(sp),[d3,a2,a3]
 	jmp	OSD_NEXT
 pk_icon: .ascii	"@A07D@"
+pk_film: .ascii	"Film"
 
 /* pk_sync(d0 = the option, 0 / 1), on each half-press, in the task that reads LOOKS.BIN: the packs on or off. Only while no photo is in
    work, or one photo could get two packs; else at the next half-press */

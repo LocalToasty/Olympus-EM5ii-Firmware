@@ -13,11 +13,9 @@ const set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],re
 const key=async(id,ms=250)=>{for(const action of ['down','up']) await post('/api/input?sync=1',{type:'key',id,action}); await sleep(ms);};
 const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(250);}, slot=n=>dial('sub',-n), vivid=n=>dial('main',n); // the arrows are the panel's
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
-const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+4)-S2.wheel_enter; // the second block, by the enter hook it gave
+const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
-// from the list to the wheel with the panel's switch as it is: with the panel up RIGHT is the panel's there, so it is told that none is showing (as on slot 0)
-const toWheel=async(...a)=>{const b=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter;await dbg({op:'write',addr:hx(b+S2.li_mode),hex:'00000000'});await key('right',...a);};
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0202';k++) await ((await st()).gui==='0x0206'?toWheel(1200):key('exp',1200));};
+const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++) await key('exp',1200);await sleep(400);};
 
 // what the panel should say, from the file alone
 const f=fs.readFileSync(F), s8=v=>v<<24>>24, sg=v=>v?(v>0?'+':'-')+Math.abs(v):'0';
@@ -40,9 +38,9 @@ const text=async i=>{const p=await u32(await w(i)+0x9c), b=await rd(p,80);let t=
 const shown=async i=>!!(await u32(await w(i)+16)&1); // GControl flags, bit 0
 const rect=async i=>{const b=await rd(await w(i)+8,8);return [0,2,4,6].map(o=>b.readInt16LE(o));};
 const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(let i=0;i<rows;i++)t.push(await text(S2.W_VAL+i));const o={text:t};
-  if(bars){o.bars=[];for(let i=0;i<12;i++){const [,y,,h]=await rect(S2.W_BAR+i);o.bars.push(await shown(S2.W_BAR+i)?(y<144?h/5:-h/5):0);}}return o;};
+  if(bars){o.bars=[];const dy=await li('li_dy');for(let i=0;i<12;i++){const [,y,,h]=await rect(S2.W_BAR+i);o.bars.push(await shown(S2.W_BAR+i)?(y<144+dy?h/5:-h/5):0);}}return o;};
 
-if((await st()).gui!=='0x0108'&&(await st()).gui!=='0x0202') throw Error('start from live view');
+if((await st()).gui!=='0x0108'&&(await st()).gui!=='0x0206') throw Error('start from live view');
 await set(0x6f,21);await set(0x31,437);await set(437,6);
 if(await u32(0xa1c18afc)===0){await key('s1',2500);}
 await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid(await get(618)<0?1:-1);
@@ -52,24 +50,22 @@ let ok=0;
 for(let n=1;n<=29;n++){ if(await get(617)!==n) throw Error('slot '+await get(617)+' not '+n);
   const g=await panel(9,1),c=colour(n),wnt={text:c.text,bars:c.bars}; if(JSON.stringify(g)===JSON.stringify(wnt)) ok++; else chk('colour '+n,g,wnt); await slot(1); }
 chk('29 colour looks: names, values, bars',ok,29);
-for(let k=0;k<8&&await get(618)!==-4;k++) await vivid(-1); // on slot 0 now
-await slot(1); ok=0;
+for(let k=0;k<8&&await get(618)!==-4;k++) await vivid(-1);
+for(let k=0;k<12&&await get(617)!==1;k++) await slot(-1);
+ok=0;
 for(let n=1;n<=10;n++){ if(await get(617)!==n) throw Error('slot'); const g=await panel(7,0),c=mono(n); if(JSON.stringify(g)===JSON.stringify(c)) ok++; else chk('B&W '+n,g,c); await slot(1); }
 chk('10 B&W stocks: names, values',ok,10);
-chk('B&W slot 11: nothing shown, no hint',[await li('li_mode'),await li('li_have'),await shown(0),await shown(S2.W_HINT)],[0,0,false,false]);
-await key('info');chk('INFO there does nothing',[(await st()).gui,await li('li_on')],['0x0202',1]);
-await slot(-1);chk('back on slot 10: the panel again',[await li('li_mode'),await shown(0),await shown(S2.W_HINT)],[2,true,true]);
-await key('info');chk('INFO hides it, the hint stays',[(await st()).gui,await li('li_mode'),await shown(0),await shown(S2.W_HINT)],['0x0202',0,false,true]);
+chk('after the last stock comes the first',[await get(617),await li('li_mode'),await shown(0)],[1,2,true]);
+await key('info');chk('INFO hides it',[(await st()).gui,await li('li_mode'),await shown(0)],['0x0206',0,false]);
 await key('info');chk('and shows it again',[await li('li_mode'),await shown(0)],[2,true]);
 // dials as fast as they come
 for(let k=0;k<20;k++) await post('/api/input',{type:'dial',id:k%3?'main':'sub',detents:k%2?3:-5}); await sleep(4000);
-chk('after 20 fast dial turns: running, still the wheel',[(await st()).phase,(await st()).gui],['running','0x0202']);
+chk('after 20 fast dial turns: running, still the list',[(await st()).phase,(await st()).gui],['running','0x0206']);
 // over and over
 const at=new Set(); for(let k=0;k<25;k++){ at.add(await w(0)); at.add(await w(S2.NWID-1)); await key(k%2?'menu':'ok',500); if((await st()).gui!=='0x0108'){chk('closed '+k,(await st()).gui,'0x0108');break;} await open(); if(k%5===4) await key('info'); }
-chk('25 times closed and opened: running, widgets there',[(await st()).phase,(await st()).gui,(await rd(await w(0)+4,4)).readUInt32LE(0)],['running','0x0202',0x03108010]);
+chk('25 times closed and opened: running, widgets there',[(await st()).phase,(await st()).gui,(await rd(await w(0)+4,4)).readUInt32LE(0)],['running','0x0206',0x03108010]);
 console.log('  the first and last widget were at',at.size,'addresses'); chk(`their memory is given back (25 x ${S2.NWID} labels)`,at.size<=8,true);
-await key('s1',1500);chk('a half-press on the wheel',(await st()).phase,'running');
-if((await st()).gui==='0x0202') await key('ok',800);
+await key('s1',1500);chk('a half-press on the list: out',[(await st()).phase,(await st()).gui],['running','0x0108']);
 // another Multifunction screen in the same state: stock
 // function 1 (383, panel 18) is served by the same state: its INFO does nothing in stock firmware (the same run on 1.2.0-alpha.1)
 await set(437,1); await key('exp',1200); const on=await li('li_on'); await key('info',800);

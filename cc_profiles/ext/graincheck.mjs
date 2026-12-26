@@ -1,7 +1,7 @@
 // graincheck.mjs T B LOOKS.BIN : the grain list on the look info panel in om-emu (grain.s, notes/52): its keys, what reaches the records the engine
 // reads, one slot at a time, waiting while a photo is in work (the pool's bits set by hand: om-emu runs no processing), and Default.
 import fs from 'node:fs';
-const G=process.env.LIST?'0x0206':'0x0202'; // the wheel, or the list of looks with the same panel beside it (list*.mjs)
+const G='0x0206'; // the list of looks, with the panel beside it
 const [T,B,F]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
@@ -11,10 +11,8 @@ const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0
 const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}},dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(300);};
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
-// from the list to the wheel with the panel's switch as it is: with the panel up RIGHT is the panel's there, so it is told that none is showing (as on slot 0)
-const toWheel=async(...a)=>{const b=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter;await dbg({op:'write',addr:hx(b+S2.li_mode),hex:'00000000'});await key('right',...a);};
-for(let k=0;k<9&&(await st()).gui!==G;k++){await ((await st()).gui==='0x0206'?toWheel():key('exp'));await sleep(900);}
-const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
+for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
+const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
@@ -43,14 +41,11 @@ await key('ok');await sleep(600);chk('the wheel closed with the choice waiting',
 await w32(U,0xff0);await key('s1');chk('only the effects\' units still in use: it waits',[await pack(),await li('gr_pend')],[want,1]);
 await w32(U,0);await key('s1');want[3]=1;chk('every unit free: written from live view',[await pack(),await li('gr_pend')],[want,0]);
 await w32(U,u0);await w32(K,k0);
-for(let k=0;k<9&&(await st()).gui!==G;k++){await ((await st()).gui==='0x0206'?toWheel():key('exp'));await sleep(900);}
+for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 chk('opened again: Fine, in yellow',[await gv(),await colour(S2.W_VAL+1)],['Fine',1]);
 await key('right');chk('the look\'s own value is Default',await li('gr_pick'),0);await key('ok');want[3]=first[3];chk('Default: the look\'s own value back, no *',[await gv(),await pack()],['Fine',want]);
 await goto(9,-4);await key('right','down','down','down','ok');want[29+8]=2;chk('B&W 09 Sepia Print: Film*, only its byte',[await gv(),await pack()],['Film*',want]);
 await key('right','up','up','up','ok');want[37]=first[37];chk('and Default again: the pack byte for byte as loaded',[await pack(),Buffer.compare(before,await all())],[want,0]);
-if(process.env.LIST){const gui=async()=>(await st()).gui;await goto(0,0);await key('right');await sleep(900);chk('slot 0: RIGHT opens the wheel',[await gui(),await li('gr_open')],['0x0202',0]);await key('ok');await sleep(900);chk('OK: out',await gui(),'0x0108');
-  await key('exp');await sleep(900);await goto(1,0);chk('the list again, the panel up',[await gui(),await li('li_mode')],[G,1]);await key('info');await key('right');await sleep(900);chk('the panel hidden: RIGHT opens the wheel for a look too',[await gui(),await get(617)],['0x0202',1]);await key('info','ok');await sleep(900);await key('exp');await sleep(900);chk('shown there: shown here',[await gui(),await li('li_mode')],[G,1]);}
-else{await goto(0,0);await key('right');chk('no look in the slot: the arrows are the wheel\'s again',[await li('gr_open'),await get(617)],[0,1]);
-await key('info');await key('right');chk('the panel hidden: RIGHT turns the wheel',[await li('li_mode'),await get(617)],[0,2]);await key('info');}
+{const g0=await get(617);await key('info');await key('right');await sleep(900);chk('the panel hidden: RIGHT does nothing',[(await st()).gui,await li('gr_open'),await get(617)],[G,0,g0]);await key('info');chk('and up again',await li('li_mode')>0,true);}
 await key('right','down');await key('ok');await key('ok');chk('OK once for the row, once more for the screen',(await st()).gui,'0x0108');
 console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

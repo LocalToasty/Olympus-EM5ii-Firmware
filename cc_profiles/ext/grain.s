@@ -102,6 +102,11 @@ gr_apply:
 /* the first block calls this on every GUI message, in the task that handles the keys */
 	.global	b2_ev
 b2_ev:
+	add	-4,sp
+	call	film_live,[],0
+	call	b2_ev1,[],0
+	ret	[],4
+b2_ev1:
 	mov	(sv_msg),d0			/* a message's time is up (save.s; a3 = the GUI message) */
 	cmp	0,d0
 	beq	1f

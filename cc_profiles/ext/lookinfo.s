@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0
- * lookinfo.s — the look info panel on the Color Creator wheel (GUI state 0x0202, panel 129; notes/51).
+ * lookinfo.s — the settings of a look, beside the list of looks (list.s; notes/51, 57). It was made for the Color Creator wheel, which
+ * no longer opens while looks are loaded (notes/59): places are still counted from there, and what "the wheel" does below is history.
  *
- * INFO shows and hides the settings of the look the wheel is on, from its LOOKS.BIN record. Stock INFO there only closes
- * the wheel, as OK does. Everything on it is a stock label (class 0x8010): the box, the divider lines and the colour bars
+ * INFO shows and hides the settings of the look the list is on, from its record. Everything on it is a stock label (class 0x8010): the box, the divider lines and the colour bars
  * are labels without text and with a fill colour (descriptor +0x34 = 0, +0x38 = palette index; widget +0xa6, +0xa8).
  *
- * Child 2 of parent 2 serves every Multifunction screen: wheel_enter and wheel_key do the stock thing first, and ours only
- * when the function is Color Creator (5032) and a pack is loaded. All run in the menu task, as the stock handlers.
+ * All of it runs in the menu task, as the stock handlers.
  * Frames: (0,sp) is always the callees' return slot.
  */
 	.am33_2
@@ -14,8 +13,6 @@
 	.equ	FN_CC,		5032
 	.equ	PANEL_NO,	0x615f7be0		/* u16: the panel showing */
 	.equ	SET_RECT,	0x60bb4896		/* GControl +0x2c: a1 = {s16 left, top, right, bottom}, inclusive */
-	.equ	WHEEL_KEY,	0x60ccd287		/* stock handler 5 */
-	.equ	WHEEL_ENTER,	0x60ccd05a		/* stock enter hook of child 2 */
 	.equ	WHEEL_CTL,	0x615f7724		/* the wheel's controller: +4 its model, which has a list of functions (+4, 3 of them) that fill the
 							   message to the panel (+32: the swatch's, sign's and figure's picture + 1, 0 = hide; ..) */
 	.equ	WHEEL_MSG2,	0x60c77436		/* the second of the list */
@@ -119,117 +116,14 @@ strs_end:
 	.endif
 	.balign	2
 
-/* enter hook of state 0x0202 */
-	.global	wheel_enter
-wheel_enter:
-	add	-12,sp
-	mov	WHEEL_ENTER,a1
-	calls	(a1)
-	mov	d0,(4,sp)
-	clr	d0
-	mov	d0,(li_panel)			/* a new panel: its widgets are to make */
-	mov	d0,(gr_open)
-	mov	d0,(gr_eat)
-	call	li_update,[],0
-	call	li_stay,[],0
-	mov	(4,sp),d0
-	ret	[],12
-
-/* every key and event stock handler 5 gets in state 0x0202: d0 = the code, a0 = the machine, d1 / a1 = its arguments */
-	.global	wheel_key
-wheel_key:
-	movm	[d2,d3,a2,a3],(sp)
-	add	-16,sp
-	mov	d0,d2
-	mov	a0,(4,sp)
-	mov	a1,(8,sp)
-	mov	d1,(12,sp)
-	call	li_ours,[],0
-	cmp	0,d0
-	beq	1f
-	mov	d2,d0
-	call	gr_key,[],0			/* the panel's own keys (grain.s) */
-	cmp	0,d0
-	bne	2f
-1:	cmp	0x9014,d2			/* INFO, and its release */
-	beq	1f
-	cmp	0x9015,d2
-	bne	3f
-1:	call	li_ours,[],0
-	cmp	0,d0
-	beq	3f				/* another function, or no pack: as stock */
-	cmp	0x9014,d2
-	bne	2f
-	mov	(li_have),d0			/* no look in this slot: nothing to show or hide */
-	cmp	0,d0
-	beq	2f
-	mov	(li_on),d0
-	xor	1,d0
-	mov	d0,(li_on)
-	call	li_update,[],0
-2:	mov	d2,d0
-	call	li_hold,[],0
-	clr	d0
-	bra	9f
-3:	mov	d2,d0
-	mov	(12,sp),d1
-	mov	(4,sp),a0
-	mov	(8,sp),a1
-	mov	WHEEL_KEY,a2
-	calls	(a2)
-	mov	d0,d3
-	exthu	d0
-	cmp	0,d0				/* a new state: the wheel is going */
-	bne	4f
-	call	li_update,[],0
-	mov	d2,d0
-	call	li_hold,[],0
-4:	mov	d3,d0
-9:	ret	[d2,d3,a2,a3],32
-
-/* the wheel's own closing time again after the key or dial d0: the long one while the panel shows; the stock one when INFO hides it (the other
- * keys are then stock's, which does that itself). li_stay: the same without a key, as the wheel opens. Uses d0, d1, a0, a1 */
-li_hold:
-	cmp	EV_SHOWN,d0
-	beq	li_stay
-	mov	d0,d1
-	lsr	8,d1
-	cmp	0x90,d1
-	bne	9f
-	cmp	EV_INFO,d0
-	bne	li_stay
-	mov	(li_mode),d0
-	cmp	0,d0
-	bne	li_stay
-	mov	TM_STOCK,d1
-	bra	1f
-li_stay:
-	mov	(li_mode),d0
-	cmp	0,d0
-	beq	9f
-	mov	TM_PANEL,d1
-1:	add	-8,sp
-	mov	d1,(4,sp)
-	call	li_ours,[],0			/* li_mode is only ours on this screen */
-	cmp	0,d0
-	beq	8f
-	mov	TM_WHEEL,d0
-	mov	(4,sp),d1
-	call	TIMER_START,[d2,d3],12
-8:	ret	[],8
-9:	retf	[],0
-
-/* d0 = 1 on the Color Creator wheel or the list of looks (list.s) with a pack loaded (then a0 = the pack). Uses d1 */
+/* d0 = 1 on the list of looks (list.s) with a pack loaded (then a0 = the pack). Uses d1 */
 li_ours:
 	movhu	(FN_SEL),d1
 	cmp	FN_CC,d1
 	bne	8f
 	movhu	(PANEL_NO),d1
 	cmp	LS_PANEL,d1
-	beq	1f
-	cmp	129,d1
 	bne	8f
-1:
 	mov	(PACK),a0			/* set once the loader has checked the file */
 	cmp	0,a0
 	beq	8f
@@ -1254,6 +1148,7 @@ li_build:
 	.include	"grain.s"
 	.include	"edit.s"
 	.include	"save.s"
+	.include	"film.s"
 	.text
 	.balign	4
 kinds:	.long	k_sat, k_grain, k_glow, k_wb, k_tone, k_tint, k_filter

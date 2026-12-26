@@ -21,6 +21,15 @@ premf_img:                       # d0 = image id; returns a0 = &table entry (cal
 	beq 4f
 	cmp CF_ICON+1,d1
 	beq 5f
+	cmp IMG_CC,d1            # Color Creator's two (equal) icons: Film's while there are looks
+	beq 8f
+	cmp IMG_CC2,d1
+	beq 8f
+	cmp IMG_CCB,d1           # its icon where the picture mode bar is, and the menu row's (ext/film.s)
+	beq 10f
+	cmp IMG_CCM,d1
+	beq 11f
+9:
 	.endif
 	mov (0x615f553c),a0
 	exthu d0
@@ -43,6 +52,22 @@ premf_img:                       # d0 = image id; returns a0 = &table entry (cal
 	add 40,a0
 	add d0,a0
 7:	retf [],0
+8:	mov (LOOKS_AT),a0
+	cmp 0,a0
+	beq 9b
+	mov film_entry,a0
+	retf [],0
+10:	clr d1
+	bra 12f
+11:	mov 4,d1
+12:	mov (LOOKS_AT),a0
+	cmp 0,a0
+	beq 9b
+	mov (film_at),a0
+	cmp 0,a0
+	beq 9b
+	add d1,a0
+	retf [],0
 	.endif
 premf_idx:                       # image item set-index 0x60cd8fa0 (call [d2,a2],12; a0 = item, d0 = index): the SCP's
 	mov d0,d2                # AF cell (premf_scpl) and the bar screen's AF icon (premf_lvl) show entry 5, P-MF, while PreMF is set
@@ -313,6 +338,18 @@ premf_ev:                        # the GUI event filter's hook site (jmp, a3 = t
 	cmp 0,a0
 	beq 1f
 	calls (a0)
+	mov (LOOKS_AT),d0        # with looks: Film's two other pictures, once
+	cmp 0,d0
+	beq 1f
+	mov (film_at),d0
+	cmp 0,d0
+	bne 1f
+	mov (big_ptr),a0
+	add 0x40000000 + B_FILM,a0
+	mov film_bits,a1
+	mov (b2_film),a2
+	calls (a2)
+	mov a0,(film_at)
 1:
 	.endif
 	jmp PREMF_HOOK
@@ -724,6 +761,20 @@ str_cell:  .string16 "P-MF"
 	.balign 4
 premf_entry: .long premf_rec + 0x40000000      # the uncached alias, as the stock entries
 premf_entry2: .long premf_rec2 + 0x40000000
+	.ifdef EXT_BLOCK
+	.equ IMG_CC, 3021
+	.equ IMG_CC2, 3422
+	.equ IMG_CCB, 3440
+	.equ IMG_CCM, 3463
+	.equ LOOKS_AT, 0xa1c18afc       # LOOKS.BIN in memory, 0 = none
+film_entry: .long film_rec + 0x40000000
+film_rec:                        # tools/make_film_icon.py
+	.short 0x0e, 50, 38, 8
+	.long 0, FILM_SIZE, film_bits + 0x40000000
+film_bits:
+	.incbin "../ext/film_icon.rle"
+	.balign 4
+	.endif
 	.ifndef EXT_BLOCK
 premf_scpl: .space 96            # the SCP AF cell's image list: the 5 stock entries (copied at load) + P-MF
 premf_lvl: .space 96             # the bar screen's AF icon list (stock 0x60f02608): the same, + P-MF (image PMF_ID)

@@ -16,7 +16,7 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/save-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 await dbg({op:'write',addr:'0x0',hex:'70563412'.repeat(16)});
 await set(0x6f,9);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
-const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),b2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,C=n=>{if(S2[n]===undefined)throw Error('no symbol '+n);return S2[n];};
+const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),b2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,C=n=>{if(S2[n]===undefined)throw Error('no symbol '+n);return S2[n];};
 const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),w=i=>u32(b2+C('li_w')+4*i),shown=async i=>!!(await u32(await w(i)+16)&1);
 const text=async i=>{const b=await rd(await u32(await w(i)+0x9c),80);let t='';for(let k=0;k<40;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t.trimEnd();},col=async i=>u32(await w(i)+0x84);
 const slots=async()=>{const b=await rd(0xa1c15c3c,8);let n=0;for(const x of b)for(let k=0;k<8;k++)n+=x>>k&1;return n;};
@@ -58,9 +58,9 @@ const r0=await own(0);await change(6,['up','up']);await change(1,['down']);const
 chk('  with the OK sign, no arrow',[await text(C('W_SAVE')),await shown(C('W_ARW'))],['Save to My Looks @A026@',false]);await key('right');chk('  RIGHT does nothing there',[await gui(),await li('li_sel'),await li('sv_msg'),await card('MYLOOKS.BIN')],['0x0206',9,0,null]);const s0=await stage(1,0),h0=await slots();await key('ok',1200);await shot('saved');chk('  the bar and its arrow on the row above, the sign gone',[await li('li_sel'),await shown(C('W_ARW')),await text(C('W_SAVE'))],[8,true,'Save']);
 
 L.push({rec:named(mono(e0),v2(n1)),ext:extF(0)});
-chk('RIGHT saves: the message',await msg(),[true,'Saved to My Looks',`01: ${v2(n1)}`]);chk('  there: +3, slot 1, no edits left',[await get(618),await get(617),(await want(0)).equals(r0),await text(C('LW_HEAD')),await text(C('LW_NAM')+1),(await text(C('W_HEAD')))],[3,1,true,'@A01D@ My Looks',v2(n1),`01: ${v2(n1)}`]);
+chk('RIGHT saves: the message',await msg(),[true,'Saved to My Looks',`01: ${v2(n1)}`]);chk('  there: +3, slot 1, no edits left',[await get(618),await get(617),(await want(0)).equals(r0),await text(C('LW_HEAD')),await text(C('LW_NAM')),(await text(C('W_HEAD')))],[3,1,true,'@A01D@ My Looks',v2(n1),`01: ${v2(n1)}`]);
 await same('first save',L);chk('  LOOKS.BIN on the card untouched',(await card('LOOKS.BIN')).equals(file),true);chk('  the rear dial is switched on, the other bits stay',await opt(),0x5009);chk('  the photo stages: the saved look = the changed one',await stage(1,3)===s0,true);chk('  memory: the packs\' slot and its two copies stay, the save\'s went back',await slots(),h0+3);
-await sleep(2500);await dial('sub',-1);chk('a dial: slot 2 does not exist',[await msg(),await get(617)],[[false,null,null],0]);
+await sleep(2500);await dial('sub',-1);chk('a dial: slot 2 does not exist, round to 1',[await msg(),await get(617)],[[false,null,null],1]);
 await go(3,1);await go(0,1);chk('the original again',[await text(C('W_HEAD')),(await rd(P+64,64)).equals(recF(0)),await col(C('W_SAVE'))],[`01: ${n1}`,true,25]);
 // the same look again: v3; then with OK
 await change(4,['up']);const e1=await want(0);await row(9);await key('ok',1500);L.push({rec:named(mono(e1),v2(n1).replace(/2$/,'3')),ext:extF(0)});chk('OK saves as well: the next number',[(await msg())[2],await gui(),await get(617)],[`02: ${nm(L[1].rec)}`,'0x0206',2]);await same('second save',L);
@@ -70,7 +70,7 @@ for(const i of [...new Set([big,long])].filter(i=>i>=0)){await go(0,i+1);await c
 for(const i of [0,1,9]){await go(-4,i+1);if(i===0)await shot('bw');const o=await own(29+i);await change(6,['up']);const e=await want(29+i),s=await stage(i+1,-4);await row(9);if(i===0)await shot('bwrow');await key('ok',1500);const nn=nm(e),k=nn.length+3<=12?nn+' v2':nn.slice(0,10)+'v2';L.push({rec:named(mono(e),k),ext:Buffer.alloc(16)});chk(`B&W ${nn}: saved`,[(await msg())[2],await li('li_mode'),(await want(29+i)).equals(o)],[`${String(L.length).padStart(2,'0')}: ${k}`,2,true]);chk('  the photo stages as at -4',await stage(L.length,3)===s,true);if(i===0)await shot('bwsaved');}
 await same('with B&W looks',L);
 // on the wheel: no row Save, nothing hangs
-await go(0,1);await change(6,['up']);await row(9);await key('info');await key('right',1500);await key('info',700);chk('the wheel: its panel without Save, the bar on the last row',[await gui(),await shown(C('W_SAVE')),await li('li_sel')],['0x0202',false,8]);await key('down');await key('up');await key('ok',1200);await open();await sleep(400);
+await go(0,1);await change(6,['up']);await row(9);await key('info');await key('right',900);chk('settings hidden: RIGHT does nothing',[await gui(),await li('li_mode'),await li('sv_msg')],['0x0206',0,0]);await key('info',700);await key('ok',1200);await open();await sleep(400);
 }else if(PART===2){
 await call(0x60076c9d,[0x80,28],{d0:0x9192,d1:2,a0:0,a1:0x5009});L.push({rec:named(recF(3),'Mine 1'),ext:extF(3)},{rec:mono(am),ext:Buffer.alloc(16)});await put('MYLOOKS.BIN',pack(L));await put('MYLOOKS.BAK',pack(L));
 await open();await sleep(500);await go(0,1);await change(6,['up']);await row(9);
@@ -103,7 +103,7 @@ const K=[...Array(10).keys()].map(i=>({rec:named(recF(i),i?`${n1.toUpperCase()} 
 }
 else{
 // ---- changing looks in My Looks and the other packs (notes/58)
-const Q=async()=>[await li('sv_ask'),await li('sv_pick'),...await Promise.all([0,1,2,3].map(async k=>await shown(C('W_MT')+k)?text(C('W_MT')+k):null))],hd=()=>text(C('LW_HEAD')),names=async()=>{const a=[];for(let k=0;k<9;k++)a.push(await text(C('LW_NAM')+k));return a.filter(x=>x).slice(1);};
+const Q=async()=>[await li('sv_ask'),await li('sv_pick'),...await Promise.all([0,1,2,3].map(async k=>await shown(C('W_MT')+k)?text(C('W_MT')+k):null))],hd=()=>text(C('LW_HEAD')),names=async()=>{const a=[];for(let k=0;k<9;k++)a.push(await text(C('LW_NAM')+k));return a.filter(x=>x);};
 const DP=async f=>fs.readFileSync(`${process.argv[5]}/LOOKS_${f}.BIN`),m1=await DP('M1'),nM=m1.readUInt16LE(24),mr=i=>Buffer.from(m1.subarray(64+64*i,128+64*i)),me=i=>m1.readUInt16LE(4)===4?Buffer.from(m1.subarray(64+64*nM+16*i,80+64*nM+16*i)):Buffer.alloc(16);
 const px=(await rd(b2+C('ed_pw'),4)).readUInt32LE(0),pwant=async(p,i)=>rd(await u32(b2+C('ed_pw'))+2624*p+64+64*i,64),pown=async(p,i)=>rd(await u32(b2+C('ed_po'))+2624*p+64+64*i,64),live=async(v,i)=>rd(await u32(b2+C('pk_tab')+0x40000000+4*(v&7))+64+64*i,64);
 await call(0x60076c9d,[0x80,28],{d0:0x9192,d1:2,a0:0,a1:0x5009});L.push({rec:named(recF(3),'Mine 1'),ext:extF(3)},{rec:mono(am),ext:Buffer.alloc(16)},{rec:named(recF(0),'Velvia v2'),ext:extF(0)});await put('MYLOOKS.BIN',pack(L));await put('MYLOOKS.BAK',pack(L));await reload();
@@ -129,7 +129,7 @@ await key('delete');await key('down',200);await key('down',200);chk('  DOWN: Del
 {const w=pack(L);chk('  the files are right, no MYLOOKS.NEW',[(await card('MYLOOKS.BIN')).equals(w),(await card('MYLOOKS.BAK')).equals(w),await card('MYLOOKS.NEW')],[true,true,null]);chk('  the other changes went with their looks',[(await pwant(5,0)).equals(w1),(await pwant(5,1)).equals(w3b),(await live(3,1)).equals(w3b),await slots()-h1],[true,true,true,0]);}
 await key('info');chk('INFO closes the message and no more',[await li('sv_msg'),await shown(C('W_BOX')),await gui()],[0,false,'0x0206']);await key('info');await change(0,['down']);chk('  and go on from where they were: one step back is its own',(await pwant(5,1)).equals(await pown(5,1)),true);await change(0,['up']);chk('  and forth',(await pwant(5,1)).equals(w3b),true);
 // an open row: the bin does nothing; slot 0 neither
-await row(6);await key('right');await key('delete');chk('an open row: the bin does nothing',[(await Q())[0],await li('gr_open')],[0,2]);await key('left');await go(3,0);await key('delete');chk('slot 0: nor there',[(await Q())[0],await shown(C('LW_DEL'))],[0,false]);
+await row(6);await key('right');await key('delete');chk('an open row: the bin does nothing',[(await Q())[0],await li('gr_open')],[0,2]);await key('left');await go(0,1);await key('delete');chk('LOOKS.BIN\'s looks: nor there',[(await Q())[0],await shown(C('LW_DEL'))],[0,false]);
 // another card
 const O=[{rec:named(recF(7),'Other'),ext:extF(7)},{rec:named(recF(8),'Other 2'),ext:extF(8)}];await put('MYLOOKS.BIN',pack(O));await go(3,1);await row(9);await key('ok');await key('ok',1500);chk('another file on the card: no Update',[await msg(),(await card('MYLOOKS.BIN')).equals(pack(O))],[[true,'Not saved','Another MYLOOKS.BIN'],true]);await key('delete');await key('down');await key('ok',1500);chk('  no Delete',[await msg(),(await card('MYLOOKS.BIN')).equals(pack(O)),(await pwant(5,0)).equals(w1)],[[true,'Not saved','Another MYLOOKS.BIN'],true,true]);await shot('other');
 // a delete cut off between the two files; and MYLOOKS.BIN deleted on a computer

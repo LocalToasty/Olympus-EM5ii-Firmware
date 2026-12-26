@@ -322,11 +322,11 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   // the tables that moved to the second block: stock bytes, our additions, and every pointer to them
   const own = (a, sym, n) => { for (let i = 0; i < n; i++) if (M.ld8(a + i) !== M.ld8(B + S[sym] + i)) return false; return true; };
   const E2 = (SL[2] - 0x40000000) >>> 0, p = a => M.ld32(a) - B2, T = S.B_AFM_TBL, L4 = o => [0, 1, 2, 3].map(k => o + k), afm = [12, 16, 28, 32, 84, 88, 100, 104];
-  let col = true; // [code][child]: four stock columns (the wheel's handler 5 -> wheel_key, 24) and ours, then our three codes
-  for (let i = 0; i < 35; i++) for (let c = 0; c < 6; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 6 * i + c) === (i === 22 && c === 0 ? 26 : c === 1 && real[at(0x60f87118) + 4 * i + 1] === 5 ? 24 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + (c === 4 ? S.ss_col5 : S.ss_col6) + i));
+  let col = true; // [code][child]: four stock columns and ours, then our three codes
+  for (let i = 0; i < 35; i++) for (let c = 0; c < 6; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 6 * i + c) === (i === 22 && c === 0 ? 26 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + (c === 4 ? S.ss_col5 : S.ss_col6) + i));
   for (let i = 0; i < 18; i++) col &&= M.ld8(B2 + S.B_SS_IDX + 210 + i) === (i % 6 < 4 ? 1 : i % 6 === 4 ? 20 : 25);
   check('feature block: moved tables: the GUI state 0x02xx', p(B + S.w_ss + 8) === S.B_SS_IDX && p(B + S.w_ss + 12) === S.B_SS_HND && p(B + S.w_ss + 16) === S.B_SS_CODES && p(B + S.w_ss + 20) === S.B_SS_ENT && M.ld32(B + S.w_ss + 24) === B + S.ss_exit
-    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === E2 + S2.wheel_key && M.ld32(B2 + S.B_SS_HND + 100) === E2 + S2.ls_key && M.ld32(B2 + S.B_SS_HND + 104) === E2 + S2.ls_direct && M.ld32(B2 + S.B_SS_ENT + 20) === E2 + S2.ls_enter && M.ld32(B + S.b2_list) === E2 + S2.ls_build && M.ld32(B2 + S.B_SS_ENT + 4) === E2 + S2.wheel_enter && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === 27 && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
+    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === 0 && M.ld32(B2 + S.B_SS_HND + 100) === E2 + S2.ls_key && M.ld32(B2 + S.B_SS_HND + 104) === E2 + S2.ls_direct && M.ld32(B2 + S.B_SS_ENT + 20) === E2 + S2.ls_enter && M.ld32(B + S.b2_list) === E2 + S2.ls_build && M.ld32(B2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === 27 && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
   check('feature block: moved tables: the setting bar\'s handlers', p(B + S.w_p4 + 12) === S.B_P4_HND && same(B2 + S.B_P4_HND, 0x60f805ec, 472) && M.ld32(B2 + S.B_P4_HND + 472) === B + S.premf_info);
   check('feature block: moved tables: the AF group', p(B + S.w_afdesc + 4) === S.B_AFREC && p(B + S.w_afdesc2 + 4) === S.B_AFREC && same(B2 + S.B_AFREC, 0x6039fa20, 320) && [...Array(16).keys()].every(i => M.ld32(B2 + S.B_AFREC + 320 + 4 * i) === (i === 3 ? 1 : 0)));
   check('feature block: moved tables: the bar\'s AF lists', [572, 624].every(r => p(B2 + r + 4) === S.B_TA && p(B2 + r + 8) === S.B_TB && p(B2 + r + 36) === S.B_TS && M.ld32(B2 + r + 40) === 6)
@@ -339,6 +339,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   check('feature block: moved tables: the AF icon lists and our panel', same(B2 + S.B_SCPL, 0x60ec0b7c, 80) && own(B2 + S.B_SCPL + 80, 'ent_scp', 16) && same(B2 + S.B_LVL, 0x60f02608, 80) && own(B2 + S.B_LVL + 80, 'ent_lv', 16)
     && same(B2 + S.B_PDESC, 0x60df33c0, 44, [0, 1]) && M.ld8(B2 + S.B_PDESC) === 0xf0 && M.ld8(B2 + S.B_PDESC + 1) === 0x60);
   check('feature block: the tables share no 64 B with the uncached tab icon', S.B_TABS % 64 === 0 && S.B_TABS >= S.B_ICON + 64 + 2 * S.ICON_BITS && S.BIG_SIZE <= 16384);
+  check('feature block: Film\'s two pictures: past the tables, in 64-B lines of their own, not made yet', S.B_FILM >= S.B_TABS_END && S.B_FILM % 64 === 0 && S.B_FILM + 64 + 2048 + 1024 <= S.BIG_SIZE && M.ld32(B + S.film_at) === 0 && M.ld32(B + S.b2_film) === E2 + S2.film_make && M.ld32(B + S.b2_sym) >>> 0 === ((E2 + S2.film_sym + 0x40000000) >>> 0));
   { // the second block: its bytes, its relocations, its cleared .work
     const raw = real.subarray(B2OFF, B2OFF + 32768), used = raw.readUInt32LE(4), ro = raw.readUInt16LE(8), n = raw.readUInt16LE(10), moved = new Map();
     for (let i = 0; i < n; i++) { const e = raw.readUInt16LE(ro + 2 * i); moved.set(e & 0x7fff, e >> 15); }
@@ -355,8 +356,8 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   check('feature block: no heap for the second block: declined, the camera stays stock', !r4.fault && r4.regsOk && r4.d0 === HALF && M.ld32(BSS_EXT_BASE) === EXT_TRIED && l4.size === 1, r4.fault || '');
   // The second block refused or not found: the first loads as ever, state 0x0202 stays stock, nothing is kept
   const second = (img, o) => { setupMem(img); gui(img, 0x0108); const l = new Set(), x = go(img, { live: l, ...o }), b = M.ld32(BSS_EXT_BASE), T2 = M.ld32(b + S.big_ptr);
-    let ours = 0; for (let i = 0; i < 35; i++) ours += (M.ld8(T2 + S.B_SS_IDX + 6 * i + 1) === 24) + (M.ld8(T2 + S.B_SS_IDX + 6 * i) > 23);
-    return { x, l, b, first: !x.fault && x.regsOk && x.d0 === HALF && b > 1, stock: ours === 0 && M.ld32(T2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld8(b + S.w_ss + 4) === 24, at: M.ld32(T2 + S.B_SS_ENT + 4) - S2.wheel_enter }; };
+    let ours = 0; for (let i = 0; i < 35; i++) ours += M.ld8(T2 + S.B_SS_IDX + 6 * i) > 23;
+    return { x, l, b, first: !x.fault && x.regsOk && x.d0 === HALF && b > 1, stock: ours === 0 && M.ld32(T2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld8(b + S.w_ss + 4) === 24, at: M.ld32(T2 + S.B_SS_ENT + 20) - S2.ls_enter }; };
   const refused = (name, img, o) => { const q = second(img, o); check(`second block: ${name}: refused, both slots back, the first block and a stock wheel`, q.first && q.stock && q.l.size === 2, q.x.fault || `kept ${q.l.size}`); };
   const flip = at => { const b = Buffer.from(real); b[B2OFF + at] ^= 1; return b; }, u2 = real.readUInt32LE(B2OFF + 4);
   refused('not in flash (blank)', (() => { const b = Buffer.from(real); b.fill(255, B2OFF, B2OFF + 32768); return b; })());
@@ -366,37 +367,6 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const heap = (name, order, low) => { const q = second(real, { slots: [SL[0], SL[1], ...order.map(i => SL[i])] });
     check(`second block: ${name}`, q.first && (low === null ? q.stock && q.l.size === 2 : q.l.size === 4 && q.l.has(SL[low]) && q.l.has(SL[low + 1]) && q.at === (SL[low] - 0x40000000) >>> 0), q.x.fault || `kept ${q.l.size}`); };
   heap('neighbours only at the third try: the odd one given back', [2, 5, 6], 5); heap('the upper one first', [6, 5], 5); heap('neighbours, not one after the other', [4, 9, 7, 5], 4);
-  // The wheel without its colours on a look (ring.s, notes/54): the hook at the end of the picture sheet's loader, on Olympus's own sheet
-  const RES = path.join(ROOT, 'em5ii_4.1/02_0106_43160020.decoded.bin');
-  if (sy.image.t_ring && fs.existsSync(RES)) {
-    const N = 0x100000, SHEET = 0xa1c80000, REC = 0x61a00a00, SIZE = 0x61a00a10, DATA = 0x61a00a14, PK = 0xa1c60000, sheet = Buffer.alloc(N);
-    const fd = fs.openSync(RES); fs.readSync(fd, sheet, 0, N, 0x43b60800 - 0x43160020); fs.closeSync(fd);
-    // what it should be, worked out by pixel: tile and Z order undone, 0xb1's pixel in grey at 0xb2's place
-    const at = (x, y) => { let z = 0; for (let k = 0; k < 3; k++) z |= (x >> k & 1) << 2 * k | (y >> k & 1) << 2 * k + 1; return 4 * (((y >> 3) * 64 + (x >> 3)) * 64 + z); };
-    const want = Buffer.from(sheet);
-    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = at(x, y), o = at(x, y + 256), g = (2 * sheet[i + 3] + 5 * sheet[i + 2] + sheet[i + 1]) >> 3; want[o] = sheet[i]; want[o + 1] = want[o + 2] = want[o + 3] = g; }
-    const off = a => M.DRAM_OFF + (a & 0x1fffffff), get = (a, n) => Buffer.from(M.U8.subarray(off(a), off(a) + n));
-    const ring = (name, img, grey, { type = 2, looks = 29, magic = 0x42375045, pack = PK, size = N, load = true, extra = [] } = {}) => {
-      setupMem(img); if (load) { gui(img, 0x0108); go(img, { live: new Set(), heapState: { n: 0 } }); }
-      // the other processor's view: what only the first one's cache may hold (both blocks' .work) is rubbish
-      const b = M.ld32(BSS_EXT_BASE); if (load) { M.U8.fill(0xc5, off(b + S.work), off(b + S.work_end)); if (!img.b2off) M.U8.fill(0xc5, off(E2 + S2.work2), off(E2 + S2.work2_end)); }
-      M.U8.set(sheet, off(SHEET)); M.markDirty(off(SHEET), N); M.st32(BSS_EXT_BASE + 8, pack); M.st32(PK, magic); M.st16(PK + 24, looks); M.st8(0x61b9ca38, type);
-      if (load && !img.b2off) for (let v = 0; v < 8; v++) M.st32(E2 + S2.pk_tab + 4 * v, extra[v] ? PK + 0x4000 * v : 0); extra.forEach((c, v) => { if (c) M.st16(PK + 0x4000 * v + 24, c); });
-      M.st32(REC, SHEET); M.st32(REC + 4, size); M.st32(SP0 + 8, DATA); M.st32(SP0 + 12, SIZE);
-      const before = get(RAM_BASE, RAM_SIZE), x = runCall(0x60b083a6, { img, argA0: REC, stopPc: 0x60b083ac }), after = get(RAM_BASE, RAM_SIZE);
-      const sh = SHEET - 0x40000000 - RAM_BASE, ok = after.subarray(sh, sh + N).equals(grey ? want : sheet), sp = C.R[C.SP] >>> 0;
-      // nothing else written, but the size word and the stack below the frame
-      for (const m of [before, after]) { m.fill(0, sh, sh + N); m.fill(0, SIZE - RAM_BASE, SIZE - RAM_BASE + 4); m.fill(0, SP0 - 64 - RAM_BASE, SP0 + 4 - RAM_BASE); }
-      check(`wheel: ${name}`, !x.fault && ok && sp === SP0 && M.ld32(SIZE) === size && before.equals(after) && x.calls.length === 0, x.fault || `${x.steps ?? ''}`);
-    };
-    ring('on a look a grey 0xb1 in 0xb2\'s place, every pixel; nothing else written; no .work needed', real, true);
-    ring('Partial Color keeps its colours', real, false, { type: 1 });
-    ring('no LOOKS.BIN: stock', real, false, { pack: 0 }); ring('not a pack: stock', real, false, { magic: 0x5a5a5a5a }); ring('28 looks: stock', real, false, { looks: 28 });
-    ring('another size of sheet: stock', real, false, { size: 0x80000 });
-    ring('extra packs of 29 and 32 looks: grey', real, true, { extra: [0, 32, 0, 0, 0, 0, 29, 29] }); ring('one of them with 28: stock', real, false, { extra: [0, 32, 0, 0, 0, 0, 28, 29] }); ring('extra packs, but LOOKS.BIN with 28: stock', real, false, { looks: 28, extra: [0, 0, 0, 0, 0, 0, 0, 29] });
-    ring('before the blocks have loaded: stock', real, false, { load: false });
-    const no2 = Buffer.from(real); no2.fill(255, B2OFF, B2OFF + 32768); no2.b2off = true; ring('without the second block: stock', no2, false);
-  }
   heap('six slots and no neighbours: all given back', [2, 4, 6, 8, 10, 12], null); heap('one slot left: given back', [2], null); heap('no slot left', [], null);
 }
 

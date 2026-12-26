@@ -14,7 +14,7 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 const option=async on=>{await call(0x60076c9d,[0x80,28],{d0:0x9192,d1:2,a0:0,a1:0x5001|(on?8:0)});},half=async()=>{await key('s1');await sleep(1500);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await half();
-const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),B2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,tab=B2+S2.pk_tab+0x40000000;
+const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),B2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,tab=B2+S2.pk_tab+0x40000000;
 const table=async()=>{const b=await rd(tab,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i));},slots=async()=>{const b=await rd(0xa1c15c3c,8);let n=0;for(const x of b)for(let k=0;k<8;k++)n+=x>>k&1;return n;};
 const file=fs.readFileSync(F),n=file.readUInt16LE(24),pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),POS={'-1':'M1','-2':'M2','1':'P1'};
 const VIV=[-4,-3,-2,-1,0,1,2,3],look=async(h,v)=>{const r=await call(0x603f8304,[0,4],{d0:h,d1:v&255});return [r.a0>>>0,r.a1>>>0,r.d0>>>0];};
@@ -49,9 +49,9 @@ chk('stages: -3 (damaged) as 0; +2 (no file) as 0',[await stage(2,-3)===ref[2],a
 // the names
 for(const [h,v,w] of [[1,-1,'M1 look 1'],[29,-1,'M1 look 29'],[5,-2,'M2 look 5'],[3,1,'P1 look 3'],[3,0,nm(file,3)],[3,-3,nm(file,3)],[3,2,nm(file,3)]]){await live(h,v);chk(`name at ${v} slot ${h}`,[await str(1270),await str(2323)],[w,'@A07D@'+w]);}
 await live(7,-2);const s7=await str(1270);await live(0,0);chk('past the last look of a pack: stock, as slot 0',s7,await str(1270));chk('another string still comes through',(await str(1259)).length>0,true);
-// on the screen: the wheel, turned by the dials
-await live(1,0);for(let i=0;i<9&&(await st()).gui!=='0x0202';i++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(900);}chk('the wheel is open',(await st()).gui,'0x0202');
-for(const v of [0,-1,-2,-3,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('main',await get(618)<v?1:-1);await sleep(400);chk(`the rear dial at ${v}`,await get(618),v);await shot(`wheel${v}`);}
+// on the screen: the list, turned by the dials
+await live(1,0);for(let i=0;i<9&&(await st()).gui!=='0x0206';i++){await key('exp');await sleep(900);}chk('the list is open',(await st()).gui,'0x0206');
+for(const v of [0,-1,-2,-3,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('main',await get(618)<v?1:-1);await sleep(400);chk(`the rear dial at ${v}`,await get(618),v);await shot(`list${v}`);}
 await key('ok');await sleep(500);
 // a photo on an extra pack
 await live(4,-1);await post('/api/input?sync=1',{type:'key',id:'s1',action:'down'});await sleep(400);await key('s2');await post('/api/input?sync=1',{type:'key',id:'s1',action:'up'});await sleep(6000);await shot('after-photo');

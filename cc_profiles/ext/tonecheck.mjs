@@ -1,7 +1,7 @@
 // tonecheck.mjs T B LOOKS.BIN [shots dir] : highlights, midtones and shadows on the look info panel in om-emu (edit.s, notes/53): the rows, the box, what
 // reaches the records at every step, cancelling, waiting while a photo is in work (pool bits set by hand), and the live view key (P + 3084).
 import fs from 'node:fs';
-const G=process.env.LIST?'0x0206':'0x0202'; // the wheel, or the list of looks with the same panel beside it (list*.mjs)
+const G='0x0206'; // the list of looks, with the panel beside it
 const [T,B,F,DIR]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
@@ -11,10 +11,8 @@ const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0
 const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}},dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(300);};
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
-// from the list to the wheel with the panel's switch as it is: with the panel up RIGHT is the panel's there, so it is told that none is showing (as on slot 0)
-const toWheel=async(...a)=>{const b=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter;await dbg({op:'write',addr:hx(b+S2.li_mode),hex:'00000000'});await key('right',...a);};
-for(let k=0;k<9&&(await st()).gui!==G;k++){await ((await st()).gui==='0x0206'?toWheel():key('exp'));await sleep(900);}
-const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
+for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
+const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
@@ -49,7 +47,7 @@ await key('up','up','up','up','up','right');await shot('6-list');chk('the grain 
 const U=0xa1c29170,u0=await u32(U);await key('down','down','down');await w32(U,1);await key('right','up');
 chk('a photo in work: +4 waits (its own value: no *)',[(await val())[1],await tn(3),await li('gr_pend')],['+4',[3,-7,-1],1]);await key('up');chk('+5*, grey',[(await val())[1],await colour(S2.W_VAL+4),await tn(3)],['+5 (+4)',25,[3,-7,-1]]);
 await key('ok');await key('ok');await sleep(600);chk('the wheel closed, still waiting',[await gui(),await li('gr_pend')],['0x0108',1]);await w32(U,0);await key('s1');chk('then written from live view',[await tn(3),await li('gr_pend')],[[5,-7,-1],0]);await w32(U,u0);
-for(let k=0;k<9&&await gui()!==G;k++){await ((await st()).gui==='0x0206'?toWheel():key('exp'));await sleep(900);}
+for(let k=0;k<9&&await gui()!==G;k++){await key('exp');await sleep(900);}
 chk('opened again: the row kept, +5* in yellow',[await li('li_sel'),await row(0,0),await colour(S2.W_VAL+4)],[4,'+5*',1]);
 // B&W
 await goto(9,-4);const bw=await tn(37);await key('right','up');chk('B&W 09: highlights up by one',[(await tn(37))[0],(await val())[1],await li('li_gy')],[bw[0]+1,`${sg(bw[0]+1)} (${sg(bw[0])})`,151]);await shot('5-bw');await key('left');chk('and back',await tn(37),bw);
@@ -58,6 +56,5 @@ await goto(4,0);
 await key('right','down','ok','down','right');for(let k=0;k<8;k++)await key('up');await key('ok','down','right','down','ok','up','up','up','up','up','right','up','up','up','ok');chk('every value its own again: the pack byte for byte as loaded',[await tn(3),await diff()],[own,[]]);
 // a record without tones
 const o=B2+S2.want_rec+64*4+32;await dbg({op:'write',addr:hx(o),hex:'00'});await goto(5,0);await key('down','down','down','right');chk('an old record without tones: RIGHT does nothing',[await li('gr_open'),await gui()],[0,G]);await dbg({op:'write',addr:hx(o),hex:'01'});
-if(!process.env.LIST){await goto(0,0);await key('right');chk('no look: the arrows are the wheel\'s',[await get(617),await li('gr_open')],[1,0]);}
 chk('running',(await st()).phase,'running');
 console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

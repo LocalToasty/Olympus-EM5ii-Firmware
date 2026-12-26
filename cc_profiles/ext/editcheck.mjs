@@ -1,7 +1,7 @@
 // editcheck.mjs T B LOOKS.BIN [shots dir] : saturation, glow, WB shift, the tints and the B&W filter on the look info panel in om-emu (edit.s, notes/55):
 // what each step writes, against a model of the records; the two parts; cancelling; every arrow; and all of it back to the file's bytes.
 import fs from 'node:fs';
-const G=process.env.LIST?'0x0206':'0x0202'; // the wheel, or the list of looks with the same panel beside it (list*.mjs)
+const G='0x0206'; // the list of looks, with the panel beside it
 const [T,B,F,DIR]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
@@ -11,8 +11,8 @@ const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0
 const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}},dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(300);};
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
-for(let k=0;k<9&&(await st()).gui!==G;k++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(900);}
-const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
+for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
+const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
@@ -26,7 +26,7 @@ const diff=async()=>{const a=await all(),r=[];for(let i=0;i<a.length;i++)if(a[i]
 const plain=t=>t.replace(/@A[0-9A-F]{3}@/g,'>').replace(/[^\x20-\x7e]/g,'>').trimEnd(),box=async()=>plain(await text(S2.W_PT+1)),ownl=async()=>await vis(S2.W_PT+3)?await text(S2.W_PT+3):'',arrows=async()=>[await vis(S2.W_PT),await vis(S2.W_PT+2)],row=async k=>text(S2.W_VAL+k);
 const sat=r=>[...Array(12).keys()].map(k=>r[44]===1?(r[38+(k>>1)]>>(k&1?4:0)&15)<<28>>28:0),clip=v=>Math.max(-5,Math.min(5,v)),avg=s=>{const u=s.reduce((a,b)=>a+b,0),t=Math.floor((10*Math.abs(u)+6)/12);return t?`${u<0?'-':'+'}${(t/10).toFixed(1)}`:'0';};
 const press=async(k,n)=>{for(let i=0;i<n;i++)await key(k);},to=async n=>{for(let k=0;k<10&&await li('li_sel')!==n;k++)await key(await li('li_sel')<n?'down':'up');};
-const bars=async()=>{const r=[];for(let i=0;i<12;i++){const w=await u32(B2+S2.li_w+4*(S2.W_BAR+i)),b=await rd(w+8,8),y=b.readInt16LE(2),h=b.readInt16LE(6);r.push(await vis(S2.W_BAR+i)?(y<(process.env.LIST?104:144)?h/5:-h/5):0);}return r;};
+const bars=async()=>{const r=[];for(let i=0;i<12;i++){const w=await u32(B2+S2.li_w+4*(S2.W_BAR+i)),b=await rd(w+8,8),y=b.readInt16LE(2),h=b.readInt16LE(6);r.push(await vis(S2.W_BAR+i)?(y<(104)?h/5:-h/5):0);}return r;};
 // saturation
 await to(0);const s0=sat(orig(3)),lo=Math.min(...s0),hi=Math.max(...s0);
 await key('right');chk('Saturation: the box, one part',[await box(),await li('tn_two'),await arrows()],[avg(s0),0,[1,1]]);
@@ -56,7 +56,7 @@ const TN=['Yellow','Orange','Vermilion','Red','Magenta','Violet','Blue','Azure',
 await to(7);await key('right');chk('Highlight tint: Magenta',[await box(),await li('li_gy'),await li('tn_top')<=300],['Magenta >',356,true]);
 {const seen=[];for(let k=0;k<13;k++){await key('up');seen.push((await box()).replace(' >',''));}chk('UP: the 12 colours and Off, round',seen,[...TN.slice(5),'Off',...TN.slice(0,5)]);}chk('its own again after a round',await diff(),[]);
 await key('up','right');chk('Violet, its strength',[await box(),await ti(3,62)],['Violet +1',[5,1]]);await shot('14-tint');await press('down',1);chk('0 is left out',await ti(3,62),[5,-1]);await press('down',5);chk('-5 the least',[await ti(3,62),await arrows()],[[5,-5],[1,0]]);await press('up',9);chk('+5 the most',[await ti(3,62),await arrows(),await ownl()],[[5,5],[0,1],'(Magenta +1)']);
-await key('ok');chk('kept',await row(7),'Violet +5*');await to(8);chk('Shadow tint is the last row',[await li('li_sel'),await li('li_gy')],[8,384]);await key('down');chk(process.env.LIST?'DOWN: Save':'DOWN stays',await li('li_sel'),process.env.LIST?9:8);if(process.env.LIST)await key('up');
+await key('ok');chk('kept',await row(7),'Violet +5*');await to(8);chk('Shadow tint is the last row',[await li('li_sel'),await li('li_gy')],[8,384]);await key('down');chk('DOWN: Save',await li('li_sel'),9);if(process.env.LIST)await key('up');
 await key('right','down');chk('Shadow tint',[await ti(3,61),await box()],[[8,1],'Cyan >']);await shot('15-shadow');await key('info');chk('INFO puts it back, the panel stays',[await ti(3,61),await li('li_mode')],[[9,1],1]);
 await goto(2,0);await key('right');chk('a look without a tint',[await box(),await arrows()],['Off',[1,1]]);await key('up');chk('the first: strength 1',await ti(1,61),[0,await li('tn_st')]);await key('left');
 await goto(4,0);await to(7);await key('right','right');await press('down',4);await key('left','down','ok');chk('all its own again',await diff(),[]);

@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_ext as X             # noqa: E402
 import flash_ladder as F         # noqa: E402
 ROOT, OUT = X.ROOT, X.ROOT / "build" / X.STEP
-PREV = "L11b"                    # the step on the camera now
+PREV = "L13c"                    # the step on the camera now
 repack, sha = X.l6j.repack, X.sha
 bad = 0
 
@@ -56,7 +56,10 @@ def main():
         [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
     d = [i for i in d if not any(a <= base + i < b for a, b in ours)]
     d = [i for i in d if not ((0x60F4DF4C <= base + i < 0x60F4DFDC or 0x60F510B8 <= base + i < 0x60F510C0) and img[i] == stock[i])]   # the tab's old action list: Olympus's own again
+    d = [i for i in d if not (0x60B083A6 <= base + i < 0x60B083AC and img[i] == stock[i])]   # the grey wheel's hook, gone with L14a
     chk(f"against {PREV}, outside the two blocks only the stubs and the jumps to them differ", not d, str([hex(base + i) for i in d[:8]]))
+
+    chk("the grey wheel's hook site is Olympus's own again", img[off(0x60B083A6):off(0x60B083AC)] == stock[off(0x60B083A6):off(0x60B083AC)])
 
     # every changed byte is one we mean to change
     t = X.EXT_FLASH - X.FLASH_BASE

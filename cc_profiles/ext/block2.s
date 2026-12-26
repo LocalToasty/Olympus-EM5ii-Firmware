@@ -5,16 +5,16 @@
  * here. As in the first block, everything written at run time is in .work and goes through the cached alias.
  */
 	.am33_2
+	.equ	UNC,	0x40000000
 	.section .header, "ax"
 	.ascii	"E11Y"
 	.long	0				/* used size, reloc table, crc: the packer */
 	.hword	0, 0
 	.long	0
 	.long	b2_init				/* +16 */
-	.long	wheel_enter			/* +20 the look info panel (lookinfo.s): enter hook of the state 0x0202 */
-	.long	wheel_key			/* +24 and its handler for what stock handler 5 gets */
+	.long	0, 0				/* +20 free */
 	.long	b2_ev				/* +28 on every GUI message (grain.s) */
-	.long	wheel_grey			/* +32 the wheel's pictures without colours (ring.s); on the other processor */
+	.long	0				/* +32 free */
 	.long	pk_look				/* +36 which pack (packs.s): find_look's entry; on the other processor too */
 	.long	pk_sync				/* +40 on a half-press: the extra packs on or off */
 	.long	pk_str				/* +44 GetString for the look's name */
@@ -24,6 +24,8 @@
 	.long	ls_direct			/* +60 where Color Creator opens: the list or the wheel */
 	.long	ls_build			/* +64 the widgets of panel 226 */
 	.long	ls_exit				/* +68 exit hook of the state 0x0206 */
+	.long	film_sym + UNC			/* +72 Film's icon as a symbol in a text */
+	.long	film_make			/* +76 and two more pictures of it (film.s) */
 
 	.text
 /* every byte of .work is written here first: no stale line can show */
@@ -64,3 +66,11 @@ lab_tmpl:
 	.long	0x8010, 0, 9, key_zero2, 2, 0, 0, 0xf, 0xf, 0x100, 0, 0, 1, 0xffff, 7, 1, 0, 0, 0, 100, 1, 0
 	.long	0, 0, 0, 0
 key_zero2:	.long	0, 0
+film_sym:					/* as the records of the camera's table: w, h, bitmap. tools/make_film_icon.py */
+	.hword	44, 32
+	.long	film_symb + UNC, 0
+film_symb:
+	.incbin	"ext/film_sym.rle"
+	.global	film_symb, film_symn
+	.equ	film_symn,	. - film_symb - 4
+	.balign	4

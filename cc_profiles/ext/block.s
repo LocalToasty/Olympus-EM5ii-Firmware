@@ -34,9 +34,12 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	BIG_SIZE,	B_LVL + 96
+	.equ	B_TABS_END,	B_LVL + 96
+	.equ	B_FILM,		(B_TABS_END + 63) / 64 * 64	/* Film's pictures (film.s): uncached, so from a 64-B line of their own, as the icon */
+	.equ	BIG_SIZE,	B_FILM + 64 + 2048 + 1024
+	.global	B_FILM, film_at, b2_film
 	.global	B_PDESC, B_SCPL, B_LVL, big_ptr, s_off
-	.equ	TABS_WORDS,	(BIG_SIZE - B_TABS) / 4
+	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
 	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49) */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16, "P" + bits */
 
@@ -80,29 +83,32 @@ ext_entries:
 	ENTRY	ext_menu			/* 15 the main menu's tabs: Custom Features */
 	ENTRY	ext_stack			/* 16 focus stacking: Olympus's lens list */
 	ENTRY	ext_rec				/* 17 a movie's time limit */
-	ENTRY	ext_ring			/* 18 the Color Creator wheel's pictures: the second block's (ring.s) */
+	ENTRY	ext_sym				/* 18 a symbol in a text, "@A0xx@" */
 	ENTRY	ext_find			/* 19 find_look: the second block's (packs.s) */
 	PLAIN	ext_hls				/* 20 an event of the half-press task */
 	ENTRY	ext_act				/* 21 the menu's list of actions */
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
 
 	.text
-/* the second block's wheel_grey, or what the site did. On the other processor: the word is written and read uncached */
-ext_ring:
-	mov	ring_at + 0x40000000,a1
-	mov	(a1),a1
-	cmp	0,a1
-	beq	1f
-	jmp	(a1)
-1:	mov	(4,a0),d0
-	mov	(12,sp),a0
-	mov	d0,(a0)
-	jmp	RING_BACK
 	.balign	4
-ring_at:	.long	0
 find_at:	.long	0
 
-/* the second block's pk_look, or what the site did. On the other processor too: as ext_ring. a0 and a1 are free here */
+/* 0x60bb09b4, a symbol's picture: d0 = 4 x its number, a0 = the table; its record to (16,sp). Color Creator's (0x7d) is Film's while there are looks */
+ext_sym:
+	mov	(d0,a0),d1
+	mov	d1,(16,sp)
+	cmp	4 * 0x7d,d0
+	bne	1f
+	mov	(0xa1c18afc),d0
+	cmp	0,d0
+	beq	1f
+	mov	(b2_sym),d0
+	cmp	0,d0
+	beq	1f
+	mov	d0,(16,sp)
+1:	jmp	SYM_BACK
+
+/* the second block's pk_look, or what the site did. On the other processor too: the word is written and read uncached. a0 and a1 are free here */
 ext_find:
 	mov	find_at + 0x40000000,a1
 	mov	(a1),a1
@@ -356,19 +362,12 @@ ext_init:
 	mov	0x60f6faec,d0
 	mov	d0,(B_M_MASTER+16,a3)
 
-	/* the second block, if it loads: state 0x0202 (the Multifunction screens; child 2) gets its enter hook, and what stock
-	   handler 5 gets there goes to its wheel_key, handler 24. Without it that state is stock */
+	/* the second block, if it loads. State 0x0202, the Multifunction screens, stays stock */
 	call	b2_load,[],0
 	cmp	0,a0
 	beq	9f
-	mov	(20,a0),d0
-	mov	d0,(B_SS_ENT + 4,a3)
-	mov	(24,a0),d0
-	mov	d0,(B_SS_HND + 96,a3)
 	mov	(28,a0),d0
 	mov	d0,(b2_msg)
-	mov	(32,a0),d0
-	mov	d0,(ring_at + 0x40000000)
 	mov	(36,a0),d0
 	mov	d0,(find_at + 0x40000000)
 	mov	(40,a0),d0
@@ -387,21 +386,14 @@ ext_init:
 	mov	d0,(b2_list)
 	mov	(68,a0),d0
 	mov	d0,(ss_exit + 20)
+	mov	(72,a0),d0
+	mov	d0,(b2_sym)
+	mov	(76,a0),d0
+	mov	d0,(b2_film)
 	mov	26,d0
 	movbu	d0,(B_SS_IDX + 22 * 6,a3)	/* EVT_DIRECT in state 0x0201 */
 	mov	27,d0
 	movhu	d0,(w_ss+4)
-	mov	a3,a0
-	add	B_SS_IDX + 1,a0
-	mov	35,d2
-4:	movbu	(a0),d0
-	cmp	5,d0
-	bne	5f
-	mov	24,d0
-	movbu	d0,(a0)
-5:	add	6,a0
-	add	-1,d2
-	bne	4b
 9:	clr	d0
 	ret	[d2,d3,a2,a3],20
 
@@ -1047,6 +1039,9 @@ w_hud:		.space	160			/* hud_dof's state + Preset MF's fields (premf_screen.s) */
 	.global	b2_msg, b2_str
 b2_sync:	.space	4			/* the same: the extra packs on or off, and the look's name */
 b2_str:		.space	4
+b2_sym:		.space	4			/* Film's symbol, 0 = none */
+b2_film:	.space	4			/* film_make */
+film_at:	.space	4			/* what it made: two handle words, 0 = not yet */
 	.global	b2_list
 b2_list:	.space	4			/* the widgets of the list of looks */
 b2_page:	.space	4			/* the page Extra Look Packs (packpage.s) */

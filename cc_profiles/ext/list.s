@@ -3,9 +3,9 @@
  * whose label helpers it shares: its widgets follow the info panel's in li_w.
  *
  * It opens where the Color Creator wheel would (Fn2's Multi Function and UP in the picture mode bar both come through state 0x0201, whose
- * enter hook has set the picture mode by then): ls_direct. Front dial, UP, DOWN: the look; rear dial: the pack; RIGHT: the wheel, for slot 0's
- * colour and strength (and the other looks, while the settings are hidden); OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
- * writes it: settings 617 (slot) and 618 (Vivid). The first entry is slot 0, stock Color Creator.
+ * enter hook has set the picture mode by then): ls_direct. Front dial, UP, DOWN: the look; rear dial: the pack; OK: out; MENU: out, with the picture mode it was opened from. The choice is written as the wheel
+ * writes it: settings 617 (slot) and 618 (Vivid). Slot 0, stock Color Creator, is not in it:
+ * with looks loaded the mode is Film (its icon: premf_img, its name: pk_str).
  */
 	.equ	LS_STATE,	0x0206
 	.equ	SAVED_MODE,	1512			/* where state 0x0201 keeps the picture mode it found */
@@ -32,7 +32,7 @@
 
 	.text
 /* state 0x0201's handler for EVT_DIRECT (0xa309), stock's only says 0x0202: the list if it is Color Creator and there are looks */
-	.global	ls_direct, ls_enter, ls_key, ls_build, ls_exit
+	.global	ls_list, ls_direct, ls_enter, ls_key, ls_build, ls_exit
 ls_direct:
 	movhu	(FN_SEL),d0
 	cmp	FN_CC,d0
@@ -108,7 +108,7 @@ ls_list:
 	mov	NCOL,d0				/* the camera has 29 slots */
 9:	ret	[d2],8
 
-/* ls_fit: the slot := the one last chosen, or the pack's last look if it has fewer. d0 = the slot */
+/* ls_fit: the slot := the one last chosen (the first, if none), or the pack's last look if it has fewer. d0 = the slot */
 ls_fit:
 	movm	[d2],(sp)
 	add	-4,sp
@@ -120,6 +120,9 @@ ls_fit:
 	cmp	d0,d2
 	bls	1f
 	mov	d0,d2
+1:	cmp	0,d2				/* slot 0 is not in the list */
+	bne	1f
+	inc	d2
 1:	mov	617,d0
 	call	GETTER_W,[],4
 	cmp	d2,d0
@@ -150,8 +153,6 @@ ls_key:
 	mov	1,d3
 	cmp	EV_DOWN,d2
 	beq	.Lk_look
-	cmp	EV_RIGHT,d2
-	beq	.Lk_wheel
 	cmp	EV_INFO,d2
 	beq	.Lk_info
 	cmp	EV_DEL,d2
@@ -191,15 +192,13 @@ ls_key:
 	mov	617,d0
 	call	GETTER_W,[],4
 	add	d3,d0
-	cmp	0,d0				/* round, as the wheel */
+	cmp	1,d0				/* round, as the wheel; 1..d2 */
 	bge	2f
 	add	d2,d0
-	inc	d0
 	bra	3f
 2:	cmp	d2,d0
 	ble	3f
 	sub	d2,d0
-	add	-1,d0
 3:	mov	d0,(ls_want)
 	bra	5f
 .Lk_pack:
@@ -237,12 +236,6 @@ ls_key:
 .Lk_del:	
 	call	sv_del,[],0
 	bra	.Lk_stay
-.Lk_wheel:					/* the event that comes a moment after Color Creator opens came to the list: stock starts the */
-	mov	EV_SHOWN,d0			/* wheel's closing time on it, so once more for the wheel, which gets it after its enter hook */
-	clr	d1
-	call	POST_EVT,[a2],64
-	mov	0x0202,d0
-	ret	[d2,d3,a2,a3],28
 .Lk_menu:					/* the picture mode from before, as the wheel's MENU does it (0x60ccd2bf): the saved one is */
 	call	MODE_OBJ,[],4			/* the menu's number, not the stored one, so through the menu's own settings object */
 	mov	(a0),a1
@@ -282,13 +275,9 @@ ls_key:
 	mov	0x0104,d0
 	ret	[d2,d3,a2,a3],28
 
-/* the bottom line's right end: what INFO does on a look; on slot 0 the way to its wheel */
+/* the bottom line's right end: what INFO does */
 ls_foot:
 	add	-4,sp
-	mov	s_wheel,a1
-	mov	(li_have),d0
-	cmp	0,d0
-	beq	1f
 	mov	s_info,a1
 	mov	(li_on),d0
 	cmp	0,d0
@@ -364,9 +353,9 @@ ls_show:
 	cmp	d0,d2
 	ble	1f
 	mov	d0,d2
-1:	cmp	0,d2
+1:	cmp	1,d2
 	bge	1f
-	clr	d2
+	mov	1,d2
 1:	mov	d2,(ls_top)
 
 	mov	(8,sp),d0			/* the bar on the look's row, under the words */
@@ -393,8 +382,6 @@ ls_show:
 	movbu	d1,(a3)
 	cmp	d0,d2
 	bgt	4f				/* past the last: empty */
-	cmp	0,d2
-	beq	4f				/* slot 0 has no number */
 	mov	d2,d0
 	call	ls_two,[],0
 4:	mov	d3,d0
@@ -405,9 +392,6 @@ ls_show:
 	mov	(12,sp),d0
 	cmp	d0,d2
 	bgt	5f
-	mov	s_cc,a1
-	cmp	0,d2
-	beq	6f
 	mov	d2,d0
 	add	-1,d0
 	asl	6,d0
@@ -466,9 +450,9 @@ ls_show:
 	cmp	LROW,d3
 	bne	3b
 
-	mov	(12,sp),d2			/* the scroll bar: d2 = how many entries */
-	inc	d2
+	mov	(12,sp),d2			/* the scroll bar: d2 = how many entries, d3 = those above */
 	mov	(ls_top),d3
+	add	-1,d3
 	mov	d2,d0
 	asl	8,d0
 	or	d3,d0
@@ -740,14 +724,12 @@ ls_items:
 	ITEM	400, 443, 300, 32, C_WHITE, 2, 0, 1
 	ITEM	240, 443, 200, 32, C_WHITE, 1, 0, 1
 s_rear:		.asciz	"@A01D@ "
-s_cc:		.asciz	"Color Creator"
 s_info:		.asciz	"Info @A028@"
 	/* each character of the camera's font with the space behind it, pixels; the same in all its languages. cc_profiles/gui_font.py */
 ls_wids:	.byte	11,7,12,19,17,23,19,7,10,10,13,16,7,12,7,13,19,12,18,18,19,18,19,18,19,19,7,7,15,16,15,16,22,20,17,18,19,16,15,19,17,6,12,18,15,21,17,20
 	.byte	17,20,17,17,18,17,18,25,18,18,17,9,13,9,16,15,8,16,16,15,16,16,11,16,16,6,9,15,6,20,14,16,15,15,11,14,11,14,16,22,16,16,15,10,5,10,25
 s_quit:		.asciz	"Quit @A025@"
 s_del:		.asciz	"Delete @A051@"
-s_wheel:	.asciz	"Color wheel @A02B@"
 	.balign	4
 
 	.section .work, "aw", @nobits

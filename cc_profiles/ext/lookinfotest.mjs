@@ -1,4 +1,4 @@
-// lookinfotest.mjs T B DIR step... : the look info panel in om-emu with the feature block (notes/51). Opens the Color Creator wheel, then
+// lookinfotest.mjs T B DIR step... : the look info panel in om-emu with the feature block (notes/51). Opens the list of looks, then
 // each step is a key (info, ok, menu, up ...), cc:HUE:VIVID (by the dials), shot:NAME, or open.
 import fs from 'node:fs';
 const [T,B,DIR,...steps]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
@@ -14,7 +14,7 @@ const u32=async a=>Buffer.from((await dbg({op:'read',addr:hx(a),size:4})).hex,'h
 for(let i=0;i<90;i++){const s=await st();if(s.phase==='running'&&s.gui==='0x0108')break;await sleep(1000);}
 if(await u32(0xa1c18afc)===0){await sleep(3000);await key('s1');await sleep(2500);}
 if(await get(437)!==6||await get(0x6f)!==21){await set(0x6f,21);await set(0x31,437);await set(437,6);}
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0202';k++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(1000);}};
+const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++){await key('exp');await sleep(1000);}};
 const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(350);};
 const goto=async(hue,viv)=>{ // with the dials: the arrows belong to the panel while it shows
   for(let k=0;k<12&&await get(618)!==viv;k++) await dial('main',await get(618)<viv?1:-1);
