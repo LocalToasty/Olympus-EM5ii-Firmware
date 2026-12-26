@@ -23,6 +23,7 @@
 	.long	ls_key				/* +56 its keys and dials */
 	.long	ls_direct			/* +60 where Color Creator opens: the list or the wheel */
 	.long	ls_build			/* +64 the widgets of panel 226 */
+	.long	ls_exit				/* +68 exit hook of the state 0x0206 */
 
 	.text
 /* every byte of .work is written here first: no stale line can show */

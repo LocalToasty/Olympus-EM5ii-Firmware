@@ -15,6 +15,8 @@ const key=async(id,ms=400)=>{for(const action of ['down','up']) await post('/api
 const dial=async(id,n)=>{await post("/api/input?sync=1",{type:"dial",id,detents:n});await sleep(200);}, look=n=>dial('sub',-n), pack=n=>dial('main',n);
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/list-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
+// what lies at address 0 is not zeros on the camera: a pointer that is not there must not be used (the half-press on the list, notes/57)
+await dbg({op:'write',addr:'0x0',hex:'70563412'.repeat(16)});
 await set(0x6f,9);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
 const b2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter, W=S2.li_w, C=n=>S2[n];
 const w=i=>u32(b2+W+4*i), shown=async i=>!!(await u32(await w(i)+16)&1), rect=async i=>{const b=await rd(await w(i)+8,8);return [0,2,4,6].map(o=>b.readInt16LE(o));};
@@ -58,6 +60,10 @@ await key('ok',1200);chk('OK: out',await gui(),'0x0108');await open();await slee
 // the same on the wheel, there and back
 await key('info');await key('right',1500);await key('info',700);chk('the wheel shows the same',[await gui(),(await panel()).slice(1)],['0x0202',e.slice(1)]);await key('right');await key('down');await key('ok');chk('  undone there',(await panel()).slice(1),A['0 1'].slice(1));await shot('wheel3');
 await key('ok',1200);await open();await sleep(500);chk('and on the list',await panel(),A['0 1']);
+// a half-press, with the settings hidden and showing: out, nothing of ours left on
+for(const on of [0,1])for(const mf of [0,2]){await set(290,mf);await open();await sleep(400);if(await li('li_on')!==on)await key('info');await post('/api/input?sync=1',{type:'key',id:'s1',action:'down'});await sleep(500);const g=await gui();await post('/api/input?sync=1',{type:'key',id:'s1',action:'up'});await sleep(800);
+  chk(`half-press, settings ${on?'showing':'hidden'}, 290 = ${mf}`,[g,(await st()).phase,await gui(),await li('li_panel'),await li('li_mode'),await li('ls_ok')],['0x0108','running','0x0108',0,0,0]);}
+await set(290,0);await open();await sleep(400);
 // left with a row open
 await key('right');await post('/api/input?sync=1',{type:'key',id:'s1',action:'down'});await sleep(1200);await post('/api/input?sync=1',{type:'key',id:'s1',action:'up'});await sleep(1200);chk('half-press with a row open: out',await gui(),'0x0108');await open();await sleep(500);chk('  open again: no row open, all as it was',[await li('gr_open'),await panel()],[0,A['0 1']]);await key('ok',900);
 for(let k=0;k<12;k++){await open();await look(1);await key('ok',900);}chk('12 more times with the panel',[(await st()).phase,await gui()],['running','0x0108']);await open();await key('info');await key('ok',900);

@@ -52,3 +52,19 @@ The panel of notes/52 and 55 as it is, 264 px to the right and 40 px up (`li_dx`
 
 Checked: `listpacks3.mjs` (the panel on the list) and the wheel's three editing tests run on the list (`listedit`, `listgrain`, `listtone`).
 All 24 om-emu tests and the 20 pre-flash checks pass. The wheel tests that reopen the wheel clear `li_mode` first (`toWheel`), as RIGHT is the panel's while it shows.
+
+## Camera test 1 (L12b, 2026-12-26; Panasonic 20 mm, RAW + JPEG): a half-press on the list crashed
+The user: the list works. A half-press on it crashed the camera, which restarted: settings showing or hidden, in every focus mode.
+
+**Cause (X, D):** message `0x972b`, which closes the screen on a half-press, went to stock handler 6 (`0x60ccd9ac`), copied from the wheel's column. It passes the wheel's
+controller (`0x615f7724`) to `0x60c61dae` without asking whether there is one. The wheel's enter hook makes it, its exit hook frees it; the list has none, so the routine
+took its pointers from address 0. om-emu has zeros there, which that routine takes for "nothing to call", so 38 half-presses were fine. **With junk at address 0 om-emu stops in
+`0x60c61dae` on the list's half-press; the wheel, OK on the list and the Preset MF screen do not.**
+
+**Fix (L12c):** row 5 of the list's column goes to `ls_key`, which leaves as handler 6 does (`PostEventToCA(16, 3)`, `0x0104`). The Preset MF screen had the same entry (never
+seen to get the message); it leaves as MENU now. New exit hook `ls_exit` for `0x0206`: forgets the panel, so that a late `li_update` cannot touch freed widgets.
+The list's tests put junk at address 0 first. **A stock handler borrowed for a screen of ours: check what its enter hook makes.**
+
+Ruled out on the way: the GUI's memory pools (table `0x60de39a0`; the panels take turns in two of 250,016 B, at most 58 % used, the list with settings 24,896 B).
+
+Checked (L12c): all 24 om-emu tests and the 20 pre-flash checks pass. Not yet on the camera.

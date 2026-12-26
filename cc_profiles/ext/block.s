@@ -377,6 +377,8 @@ ext_init:
 	mov	d0,(B_SS_HND + 104,a3)
 	mov	(64,a0),d0
 	mov	d0,(b2_list)
+	mov	(68,a0),d0
+	mov	d0,(ss_exit + 20)
 	mov	26,d0
 	movbu	d0,(B_SS_IDX + 22 * 6,a3)	/* EVT_DIRECT in state 0x0201 */
 	mov	27,d0
@@ -1020,10 +1022,11 @@ ent_scp:	.hword	0xffff, 0, 7, 0, 7, 0, PMF_ID+1, 0
 ent_lv:		.hword	0xffff, 0, 7, 0, 7, 0, PMF_ID, 0
 /* state 0x0205's handler per code row: Color Creator's, with MENU 20, the main dial 22, OK 23 (premf/state_poke.mjs) */
 ss_col5:
-	.byte	1, 3, 4, 1, 1, 6, 1, 1, 1, 1, 1, 23, 1, 20, 1, 22, 7, 8, 13, 9, 12
+	.byte	1, 3, 4, 1, 1, 20, 1, 1, 1, 1, 1, 23, 1, 20, 1, 22, 7, 8, 13, 9, 12
 	.byte	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
-ss_col6:	/* directly behind it: the list of looks (list.s) */
-	.byte	1, 3, 4, 1, 1, 6, 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 7, 8, 13, 9, 12
+ss_col6:	/* directly behind it: the list of looks (list.s). 0x972b (row 5, a half-press) never to stock handler 6: that uses the wheel's
+		   controller (0x615f7724) unasked, which only the wheel has (notes/57) */
+	.byte	1, 3, 4, 1, 1, 25, 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 7, 8, 13, 9, 12
 	.byte	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 	.balign	4
 	.global	hud_ptr

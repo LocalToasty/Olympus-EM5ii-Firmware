@@ -30,7 +30,7 @@
 
 	.text
 /* state 0x0201's handler for EVT_DIRECT (0xa309), stock's only says 0x0202: the list if it is Color Creator and there are looks */
-	.global	ls_direct, ls_enter, ls_key, ls_build
+	.global	ls_direct, ls_enter, ls_key, ls_build, ls_exit
 ls_direct:
 	movhu	(FN_SEL),d0
 	cmp	FN_CC,d0
@@ -64,6 +64,16 @@ ls_enter:
 	call	SHOWPANEL,[d2,d3,a2,a3],80
 	clr	d0
 	ret	[],8
+
+/* exit hook of state 0x0206, whatever closes it: the panel is going, so none of our widgets may be touched again */
+ls_exit:
+	clr	d0
+	mov	d0,(li_panel)
+	mov	d0,(li_mode)
+	mov	d0,(gr_open)
+	mov	d0,(gr_eat)
+	mov	d0,(ls_ok)
+	retf	[],0
 
 /* ls_list(d0 = Vivid): a0 = the records there, d0 = how many (slots 1..). As the look engine picks them: packs.s */
 ls_list:
@@ -131,6 +141,8 @@ ls_key:
 	cmp	EV_MENU,d2
 	beq	.Lk_menu
 	cmp	EV_OK,d2
+	beq	.Lk_out
+	cmp	0x972b,d2			/* a half-press */
 	beq	.Lk_out
 	cmp	0x9030,d2			/* the mode dial, the power switch (block.s ss_codes_ours) */
 	beq	.Lk_out
