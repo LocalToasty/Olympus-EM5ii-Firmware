@@ -88,3 +88,5 @@ the next key started from the first row (`li_sel` was set to 0 without the bar b
 Timer 500, the wheel's, will not do: it sends `0x972b`, and so does a half-press, word for word the same message.
 
 All 27 emulator tests and the pre-flash checks pass on this image (`62295c0547aa430f`, update file `e8118d4dce7928c8`). 632 B left in block 2.
+
+**L13b, half-press on the list (U, 2026-12-27):** no crash any more; the fix of L12c (notes/57) holds on the camera.
