@@ -323,10 +323,10 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const own = (a, sym, n) => { for (let i = 0; i < n; i++) if (M.ld8(a + i) !== M.ld8(B + S[sym] + i)) return false; return true; };
   const E2 = (SL[2] - 0x40000000) >>> 0, p = a => M.ld32(a) - B2, T = S.B_AFM_TBL, L4 = o => [0, 1, 2, 3].map(k => o + k), afm = [12, 16, 28, 32, 84, 88, 100, 104];
   let col = true; // [code][child]: four stock columns (the wheel's handler 5 -> wheel_key, 24) and ours, then our three codes
-  for (let i = 0; i < 35; i++) for (let c = 0; c < 5; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 5 * i + c) === (c === 1 && real[at(0x60f87118) + 4 * i + 1] === 5 ? 24 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + S.ss_col5 + i));
-  for (let i = 0; i < 15; i++) col &&= M.ld8(B2 + S.B_SS_IDX + 175 + i) === (i % 5 < 4 ? 1 : 20);
+  for (let i = 0; i < 35; i++) for (let c = 0; c < 6; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 6 * i + c) === (i === 22 && c === 0 ? 26 : c === 1 && real[at(0x60f87118) + 4 * i + 1] === 5 ? 24 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + (c === 4 ? S.ss_col5 : S.ss_col6) + i));
+  for (let i = 0; i < 18; i++) col &&= M.ld8(B2 + S.B_SS_IDX + 210 + i) === (i % 6 < 4 ? 1 : i % 6 === 4 ? 20 : 25);
   check('feature block: moved tables: the GUI state 0x02xx', p(B + S.w_ss + 8) === S.B_SS_IDX && p(B + S.w_ss + 12) === S.B_SS_HND && p(B + S.w_ss + 16) === S.B_SS_CODES && p(B + S.w_ss + 20) === S.B_SS_ENT && M.ld32(B + S.w_ss + 24) === B + S.ss_exit
-    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === E2 + S2.wheel_key && M.ld32(B2 + S.B_SS_ENT + 4) === E2 + S2.wheel_enter && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === 25 && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
+    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === E2 + S2.wheel_key && M.ld32(B2 + S.B_SS_HND + 100) === E2 + S2.ls_key && M.ld32(B2 + S.B_SS_HND + 104) === E2 + S2.ls_direct && M.ld32(B2 + S.B_SS_ENT + 20) === E2 + S2.ls_enter && M.ld32(B + S.b2_list) === E2 + S2.ls_build && M.ld32(B2 + S.B_SS_ENT + 4) === E2 + S2.wheel_enter && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === 27 && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
   check('feature block: moved tables: the setting bar\'s handlers', p(B + S.w_p4 + 12) === S.B_P4_HND && same(B2 + S.B_P4_HND, 0x60f805ec, 472) && M.ld32(B2 + S.B_P4_HND + 472) === B + S.premf_info);
   check('feature block: moved tables: the AF group', p(B + S.w_afdesc + 4) === S.B_AFREC && p(B + S.w_afdesc2 + 4) === S.B_AFREC && same(B2 + S.B_AFREC, 0x6039fa20, 320) && [...Array(16).keys()].every(i => M.ld32(B2 + S.B_AFREC + 320 + 4 * i) === (i === 3 ? 1 : 0)));
   check('feature block: moved tables: the bar\'s AF lists', [572, 624].every(r => p(B2 + r + 4) === S.B_TA && p(B2 + r + 8) === S.B_TB && p(B2 + r + 36) === S.B_TS && M.ld32(B2 + r + 40) === 6)
@@ -355,7 +355,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   check('feature block: no heap for the second block: declined, the camera stays stock', !r4.fault && r4.regsOk && r4.d0 === HALF && M.ld32(BSS_EXT_BASE) === EXT_TRIED && l4.size === 1, r4.fault || '');
   // The second block refused or not found: the first loads as ever, state 0x0202 stays stock, nothing is kept
   const second = (img, o) => { setupMem(img); gui(img, 0x0108); const l = new Set(), x = go(img, { live: l, ...o }), b = M.ld32(BSS_EXT_BASE), T2 = M.ld32(b + S.big_ptr);
-    let ours = 0; for (let i = 0; i < 35; i++) ours += M.ld8(T2 + S.B_SS_IDX + 5 * i + 1) === 24;
+    let ours = 0; for (let i = 0; i < 35; i++) ours += (M.ld8(T2 + S.B_SS_IDX + 6 * i + 1) === 24) + (M.ld8(T2 + S.B_SS_IDX + 6 * i) > 23);
     return { x, l, b, first: !x.fault && x.regsOk && x.d0 === HALF && b > 1, stock: ours === 0 && M.ld32(T2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld8(b + S.w_ss + 4) === 24, at: M.ld32(T2 + S.B_SS_ENT + 4) - S2.wheel_enter }; };
   const refused = (name, img, o) => { const q = second(img, o); check(`second block: ${name}: refused, both slots back, the first block and a stock wheel`, q.first && q.stock && q.l.size === 2, q.x.fault || `kept ${q.l.size}`); };
   const flip = at => { const b = Buffer.from(real); b[B2OFF + at] ^= 1; return b; }, u2 = real.readUInt32LE(B2OFF + 4);

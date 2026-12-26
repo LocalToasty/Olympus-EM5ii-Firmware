@@ -50,7 +50,7 @@ chk('stages: -3 (damaged) as 0; +2 (no file) as 0',[await stage(2,-3)===ref[2],a
 for(const [h,v,w] of [[1,-1,'M1 look 1'],[29,-1,'M1 look 29'],[5,-2,'M2 look 5'],[3,1,'P1 look 3'],[3,0,nm(file,3)],[3,-3,nm(file,3)],[3,2,nm(file,3)]]){await live(h,v);chk(`name at ${v} slot ${h}`,[await str(1270),await str(2323)],[w,'@A07D@'+w]);}
 await live(7,-2);const s7=await str(1270);await live(0,0);chk('past the last look of a pack: stock, as slot 0',s7,await str(1270));chk('another string still comes through',(await str(1259)).length>0,true);
 // on the screen: the wheel, turned by the dials
-await live(1,0);for(let i=0;i<4&&(await st()).gui!=='0x0202';i++){await key('exp');await sleep(900);}chk('the wheel is open',(await st()).gui,'0x0202');
+await live(1,0);for(let i=0;i<9&&(await st()).gui!=='0x0202';i++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(900);}chk('the wheel is open',(await st()).gui,'0x0202');
 for(const v of [0,-1,-2,-3,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('main',await get(618)<v?1:-1);await sleep(400);chk(`the rear dial at ${v}`,await get(618),v);await shot(`wheel${v}`);}
 await key('ok');await sleep(500);
 // a photo on an extra pack

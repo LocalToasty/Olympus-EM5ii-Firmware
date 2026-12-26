@@ -19,6 +19,10 @@
 	.long	pk_sync				/* +40 on a half-press: the extra packs on or off */
 	.long	pk_str				/* +44 GetString for the look's name */
 	.long	pk_page				/* +48 the menu page Extra Look Packs (packpage.s) */
+	.long	ls_enter			/* +52 the list of looks (list.s): enter hook of the state 0x0206 */
+	.long	ls_key				/* +56 its keys and dials */
+	.long	ls_direct			/* +60 where Color Creator opens: the list or the wheel */
+	.long	ls_build			/* +64 the widgets of panel 226 */
 
 	.text
 /* every byte of .work is written here first: no stale line can show */

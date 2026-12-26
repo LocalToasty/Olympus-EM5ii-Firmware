@@ -13,6 +13,7 @@ the same code but for the address of one call. Never flashes; build/ is gitignor
 import copy
 import hashlib
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -25,8 +26,8 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(r"C:\msys64\opt\mn10300\bin")
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L11b"
-VERSION = "1.3.0-alpha.2"                     # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L12a"
+VERSION = "1.3.0-list1"                     # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -35,7 +36,7 @@ STATE = 0xA1C18AF4
 S1A, S1B = 0x603B9C69, 0x603B9CD8              # sec1 help texts (110 B each, notes/28)
 S1_KEEP, S1_OFF, S1_LEN = b"api\n\0", 7, 110
 ARROW_POST, HUD_JMP = 0x60644A00, 0x60D94AF0
-HASH, PANEL_SLOT, MEMBERS, MEMBERS2, HLS_EXIT, SHOT_TRY = 0x60DF49C8, 0x60DF5D88, 0x60346726, 0x60346E74, 0x603F8158, 0x6064A5D8
+HASH, PANEL_SLOT, PANEL_SLOT2, MEMBERS, MEMBERS2, HLS_EXIT, SHOT_TRY = 0x60DF49C8, 0x60DF5D88, 0x60DF5D50, 0x60346726, 0x60346E74, 0x603F8158, 0x6064A5D8
 # load order of the sections (notes/23), as in flash_ladder.py
 load_index = lambda a: next(n for n, hi in enumerate((0x601D7000, 0x603F8800, 0x6068F800, 0x60A5F800, 0x60FE2800), 1) if a < hi)
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -56,7 +57,7 @@ FW = dict(
     IS_MFS=0x6076F047, GET_BACK=0x602D6BD2, SET_BACK=0x602D6C35, BAR_BACK=0x60C7DF27, AFM_BACK=0x60CDDB28,
     MENU_CONT=0x60C8D56F, STACK_YES=0x60413AF9, STACK_NO=0x60413AFC, REC_OTHER=0x60555890, REC_DONE=0x605558AC, REC_1740=0x60555885,
     REC_7200=0x6055588B, TIMER_START=0x60CEDBB0, RING_BACK=0x60B083AC,
-    GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
+    POST_EVT=0x60CED764, MODE_OBJ=0x60707036, GUI_SET=0x60744FD7, GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A)
 # constants used as immediates: known to the assembler, so no relocation
 CONST = dict(CF_FIRST=2287, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
@@ -152,7 +153,16 @@ def link(objs, name, script, start, syms):
     return blob.read_bytes(), symbols(elf), used
 
 
+def check_calls():
+    """a call or jmp to an .equ of a stock address gets no relocation and lands elsewhere in the camera: such names belong in FW"""
+    src = {f.name: f.read_text(encoding="utf8") for d in ("ext", "premf") for f in (CC / d).glob("*.s") if f.name != "stubs.s"}
+    equ = {n for t in src.values() for n in re.findall(r"\.equ\s+(\w+),\s*0x[4-9a-f]\w{7}\b", t, re.I)}
+    hit = [(f, m[1]) for f, t in src.items() for m in re.finditer(r"^\s*(?:\w+:)?\s*(?:call|jmp)\s+(\w+)", t, re.M) if m[1] in equ or re.match(r"0x\w{8}$", m[1])]
+    assert not hit, f"call or jmp to an .equ: {hit}"
+
+
 def build_block2():
+    check_calls()
     objs = [asm(CC / "ext" / f, "b2_" + f[:-2], CF_SW=CONST["CF_SW"], PK_ROW=CONST["PK_ROW"]) for f in ("block2.s", "lookinfo.s", "ring.s", "packs.s", "packpage.s")]
     script = ("SECTIONS {\n . = 0;\n .header : { *(.header) }\n .text : { *(.text) *(.rodata*) }\n"
               " .work %#x (NOLOAD) : { work2 = .; *(.work); . = ALIGN(4); work2_end = .; }\n}\n")
@@ -268,6 +278,8 @@ def main():
             slot = (slot + 1) & 511
         put(HASH + 8 * slot, struct.pack("<II", 0x60F0, s["t_ctor"]), bytes(4))
         put(PANEL_SLOT, struct.pack("<I", s["t_case"]), stock[off(PANEL_SLOT):off(PANEL_SLOT) + 4])
+        assert stock[off(PANEL_SLOT2):off(PANEL_SLOT2) + 4] == stock[off(PANEL_SLOT2 - 4):off(PANEL_SLOT2)]    # 226, as 225: no panel of the camera's
+        put(PANEL_SLOT2, struct.pack("<I", s["t_case"]), stock[off(PANEL_SLOT2):off(PANEL_SLOT2) + 4])
         put(MEMBERS, struct.pack("<HH", 2001, 2000), struct.pack("<H", 2000))
         put(MEMBERS2, struct.pack("<HH", 2002, 2000), struct.pack("<HH", 2000, 0))
         r2["edits"] += [{"addr": hex(a), "new": b.hex()} for a, b in new]

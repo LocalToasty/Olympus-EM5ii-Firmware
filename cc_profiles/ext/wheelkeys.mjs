@@ -17,7 +17,7 @@ await key('s1'); await sleep(2500);
 console.log('state word',hx((await rd(0xa1c18af4,4)).readUInt32LE(0)),'pack',hx((await rd(0xa1c18af0,4)).readUInt32LE(0)));
 await set(0x6f,21); await set(0x31,437); await set(437,6); console.log('settings',await get(0x6f),await get(0x31),await get(437));
 const cc=async()=>({hue:(await dbg({op:'call',fn:N(0x60076bc6),frame:[0xc0,12],regs:{d0:59633,d1:0,a0:0}})).regs.d0, viv:(await dbg({op:'call',fn:N(0x60076bc6),frame:[0xc0,12],regs:{d0:59657,d1:0,a0:0}})).regs.d0});
-const open=async()=>{for(let k=0;k<3;k++){const s=await st();if(s.gui==='0x0202')return true;await key('exp');await sleep(1200);} return (await st()).gui==='0x0202';};
+const open=async()=>{for(let k=0;k<9;k++){const s=await st();if(s.gui==='0x0202')return true;await key((await st()).gui==='0x0206'?'right':'exp');await sleep(1200);} return (await st()).gui==='0x0202';};
 console.log('open',await open()); let s=await st();console.log(s.gui,s.gui_name,'panel',s.panel);await shot('open');
 await inp({type:'dial',id:'main',detents:1});await shot('main1');console.log('dial main',JSON.stringify(await cc()));
 await inp({type:'dial',id:'sub',detents:1});await shot('sub1');console.log('dial sub',JSON.stringify(await cc()));

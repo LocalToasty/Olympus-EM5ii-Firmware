@@ -19,15 +19,15 @@
 	.equ	B_P4_HND,	B_TABS			/* 476 */
 	.equ	B_AFREC,	B_P4_HND + 476		/* 384 */
 	.equ	B_SS_CODES,	B_AFREC + 384		/* 304 */
-	.equ	B_SS_IDX,	B_SS_CODES + 304	/* 192 */
-	.equ	B_AFM_TBL,	B_SS_IDX + 192		/* 144 */
-	.equ	B_SS_HND,	B_AFM_TBL + 144		/* 100 */
-	.equ	B_TA,		B_SS_HND + 100		/* 72 each */
+	.equ	B_SS_IDX,	B_SS_CODES + 304	/* 228 */
+	.equ	B_AFM_TBL,	B_SS_IDX + 228		/* 144 */
+	.equ	B_SS_HND,	B_AFM_TBL + 144		/* 108 */
+	.equ	B_TA,		B_SS_HND + 108		/* 72 each */
 	.equ	B_TB,		B_TA + 72
 	.equ	B_TS,		B_TB + 72
 	.equ	B_AFM_LIST,	B_TS + 72
-	.equ	B_SS_ENT,	B_AFM_LIST + 72		/* 20 */
-	.equ	B_M_TABS,	B_SS_ENT + 20		/* 72 */
+	.equ	B_SS_ENT,	B_AFM_LIST + 72		/* 24 */
+	.equ	B_M_TABS,	B_SS_ENT + 24		/* 72 */
 	.equ	B_M_HELP,	B_M_TABS + 72		/* 72 */
 	.equ	B_M_ITEMS,	B_M_HELP + 72		/* 168 */
 	.equ	B_M_MASTER,	B_M_ITEMS + 168		/* 20 */
@@ -200,7 +200,7 @@ ext_init:
 	PUT	w_ss, w_mach+4
 	PUT	w_p4, w_mach+12
 
-	/* parent 2 with a fifth child, state 0x0205: stock handlers 0..19 + ours, 35 codes + the power switch's and the
+	/* parent 2 with two more children, 0x0205 and the second block's 0x0206 (list.s): stock handlers 0..19 + ours, 35 codes + the power switch's and the
 	   mode dial's, [code][child] with our column */
 	COPY	w_ss, ss_desc, 32
 	BPUT	B_SS_IDX, w_ss+8
@@ -209,7 +209,7 @@ ext_init:
 	BCOPY	B_SS_HND, 0x60f870c8, 80
 	MORE	ss_hnd_ours, 16
 	BPUT	B_SS_ENT, w_ss+20
-	BCOPY	B_SS_ENT, ss_enter, 20
+	BCOPY	B_SS_ENT, ss_enter, 24
 	BCOPY	B_SS_CODES, 0x60f86fb0, 280
 	MORE	ss_codes_ours, 24
 	mov	a3,a0
@@ -223,10 +223,13 @@ ext_init:
 	inc	a2
 	movbu	d1,(a0)
 	inc	a0
+	movbu	(34,a2),d1			/* ss_col6 */
+	movbu	d1,(a0)
+	inc	a0
 	add	-1,d2
 	bne	2b
 	mov	a3,a0
-	add	B_SS_IDX + 175,a0
+	add	B_SS_IDX + 35 * 6,a0
 	mov	3,d2				/* our three codes: ignored (1) by the stock children, MENU (20) by ours */
 3:	mov	0x01010101,d0
 	movbu	d0,(a0)
@@ -235,7 +238,9 @@ ext_init:
 	movbu	d0,(3,a0)
 	mov	20,d0
 	movbu	d0,(4,a0)
-	add	5,a0
+	mov	25,d0				/* the list of looks */
+	movbu	d0,(5,a0)
+	add	6,a0
 	add	-1,d2
 	bne	3b
 
@@ -364,7 +369,17 @@ ext_init:
 	mov	d0,(b2_str)
 	mov	(48,a0),d0
 	mov	d0,(b2_page)
-	mov	25,d0
+	mov	(52,a0),d0			/* the list of looks: state 0x0206, and what opens it */
+	mov	d0,(B_SS_ENT + 20,a3)
+	mov	(56,a0),d0
+	mov	d0,(B_SS_HND + 100,a3)
+	mov	(60,a0),d0
+	mov	d0,(B_SS_HND + 104,a3)
+	mov	(64,a0),d0
+	mov	d0,(b2_list)
+	mov	26,d0
+	movbu	d0,(B_SS_IDX + 22 * 6,a3)	/* EVT_DIRECT in state 0x0201 */
+	mov	27,d0
 	movhu	d0,(w_ss+4)
 	mov	a3,a0
 	add	B_SS_IDX + 1,a0
@@ -374,7 +389,7 @@ ext_init:
 	bne	5f
 	mov	24,d0
 	movbu	d0,(a0)
-5:	add	5,a0
+5:	add	6,a0
 	add	-1,d2
 	bne	4b
 9:	clr	d0
@@ -976,14 +991,14 @@ s_notloaded:	.asciz	"Not loaded"
 
 	.balign	4
 ss_desc:
-	.byte	5, 0
+	.byte	6, 0
 	.hword	38, 24, 38
 	.long	0, 0, 0, 0, ss_exit		/* the index, handlers, codes and enter hooks: ext_init */
 	.long	0, 0
 ss_enter:
-	.long	0x60ccd78b, 0x60ccd05a, 0x60ccd40c, 0x60ccd60c, premf_enter
+	.long	0x60ccd78b, 0x60ccd05a, 0x60ccd40c, 0x60ccd60c, premf_enter, 0
 ss_exit:
-	.long	0x60ccd9cf, 0x60ccd456, 0, 0x60ccd6c0, premf_exit
+	.long	0x60ccd9cf, 0x60ccd456, 0, 0x60ccd6c0, premf_exit, 0
 ss_hnd_ours:
 	.long	premf_menu, premf_goto, premf_dial, premf_ok	/* 20 .. 23; 24 is the second block's */
 ss_codes_ours:
@@ -1007,6 +1022,9 @@ ent_lv:		.hword	0xffff, 0, 7, 0, 7, 0, PMF_ID, 0
 ss_col5:
 	.byte	1, 3, 4, 1, 1, 6, 1, 1, 1, 1, 1, 23, 1, 20, 1, 22, 7, 8, 13, 9, 12
 	.byte	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+ss_col6:	/* directly behind it: the list of looks (list.s) */
+	.byte	1, 3, 4, 1, 1, 6, 1, 25, 25, 25, 25, 25, 1, 25, 25, 25, 7, 8, 13, 9, 12
+	.byte	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 	.balign	4
 	.global	hud_ptr
 hud_ptr:	.long	w_hud - 7360		/* the bar's BSS_PACK_PTR: its state no longer sits in LOOKS.BIN's block */
@@ -1018,6 +1036,8 @@ w_hud:		.space	160			/* hud_dof's state + Preset MF's fields (premf_screen.s) */
 	.global	b2_msg, b2_str
 b2_sync:	.space	4			/* the same: the extra packs on or off, and the look's name */
 b2_str:		.space	4
+	.global	b2_list
+b2_list:	.space	4			/* the widgets of the list of looks */
 b2_page:	.space	4			/* the page Extra Look Packs (packpage.s) */
 b2_msg:		.space	4			/* the second block's call on every GUI message, 0 = no such block */
 big_ptr:	.space	4				/* the second block, cached: the bar, then B_* */

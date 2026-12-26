@@ -413,6 +413,26 @@ li_dials:
 	mov	s_look,a1
 	call	li_text,[],0
 	mov	li_buf,a3
+	call	li_word,[],0
+	mov	W_DR,d0
+	mov	li_buf,a1
+	call	li_text,[],0
+8:	mov	W_DF,d2
+9:	mov	d2,d0
+	clr	d1
+	mov	(li_slot),d3
+	cmp	0,d3
+	beq	1f
+	inc	d1
+1:	call	li_vis,[],0
+	inc	d2
+	cmp	W_DR + 1,d2
+	bne	9b
+	ret	[d2,d3,a2,a3],24
+
+/* li_word(d3 = Vivid): the rear dial's word at a3: "Color +1", "Pack 0", "Empty -3", "B&W -4". Keeps d2, d3, a2 */
+li_word:
+	add	-4,sp
 	mov	s_colw,a1
 	mov	(pk_num),d0			/* with extra packs on: "Pack 0", "Pack -1".. */
 	cmp	0,d0
@@ -439,21 +459,7 @@ li_dials:
 	call	li_num,[],0			/* (0 without stock's +-: the font has none) */
 	clr	d0
 	movbu	d0,(a3)
-	mov	W_DR,d0
-	mov	li_buf,a1
-	call	li_text,[],0
-8:	mov	W_DF,d2
-9:	mov	d2,d0
-	clr	d1
-	mov	(li_slot),d3
-	cmp	0,d3
-	beq	1f
-	inc	d1
-1:	call	li_vis,[],0
-	inc	d2
-	cmp	W_DR + 1,d2
-	bne	9b
-	ret	[d2,d3,a2,a3],24
+	ret	[],4
 
 /* li_layout(d2 = layout): all but the hint hidden, then that layout's places and row names. Keeps d2, a2 */
 li_layout:
@@ -1205,6 +1211,7 @@ s_down:		.asciz	"@A029@"
 s_show:		.asciz	"Look info @A028@"
 s_hide:		.asciz	"Hide info @A028@"
 	.balign	4
+	.include	"list.s"
 
 	.section .work, "aw", @nobits
 	.balign	4
@@ -1221,6 +1228,6 @@ li_gy:		.space	4			/* the Grain row's y */
 li_sat:		.space	12			/* the bars as drawn */
 li_cur:		.space	12
 li_buf:		.space	32
-li_w:		.space	4 * NWID		/* its widgets */
+li_w:		.space	4 * (NWID + LS_N)	/* its widgets, then the list screen's (list.s) */
 li_u16:		.space	64			/* its text on the way to a label */
 li_desc:	.space	DESC * NWID		/* the labels' descriptors: the camera may keep pointers to them */

@@ -87,6 +87,14 @@ premf_exit:
 
 	.global	premf_build
 premf_build:
+	.ifdef	EXT_BLOCK
+	movhu	(0x615f7be0),d0			/* the panel being made: 226 is the list of looks (the second block's list.s) */
+	cmp	226,d0
+	bne	1f
+	mov	(b2_list),a1
+	jmp	(a1)
+1:
+	.endif
 	movm	[d2,d3,a2,a3],(sp)
 	add	-12,sp
 	mov	a0,a3

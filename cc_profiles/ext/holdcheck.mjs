@@ -13,7 +13,7 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 // the 10 GUI timers: 28 B each: +0 in use, +4 start (64 bit), +20 u16 id, +24 period
 const tm=async()=>{const b=await rd(0x615e833c,280),r=[];for(let i=0;i<10;i++)if(b[28*i]===1&&b.readUInt16LE(28*i+20)===500)r.push([b.readUInt32LE(28*i+24),b.readUInt32LE(28*i+4)]);return r;};
 let last=0;const t=async()=>{const r=await tm();const x=r.length===1?[r[0][0],r[0][1]!==last]:['timers',r.length];last=r[0]?.[1];return x;}; // [period, started again since the last look]
-const gui=async()=>(await st()).gui,open=async()=>{for(let k=0;k<6&&await gui()!=='0x0202';k++)await key('exp',900);};
+const gui=async()=>(await st()).gui,open=async()=>{for(let k=0;k<9&&await gui()!=='0x0202';k++)await key((await st()).gui==='0x0206'?'right':'exp',900);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);await set(617,4);await set(618,0);await key('s1',2500);
 await open();const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 if(await li('li_on'))await key('info');await t();

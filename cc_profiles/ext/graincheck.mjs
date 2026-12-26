@@ -10,7 +10,7 @@ const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0
 const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}},dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(300);};
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
-for(let k=0;k<4&&(await st()).gui!=='0x0202';k++){await key('exp');await sleep(900);}
+for(let k=0;k<9&&(await st()).gui!=='0x0202';k++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+4)-S2.wheel_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('main',await get(618)<v?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('sub',(h-await get(617)+30)%30<=15?-1:1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
@@ -40,7 +40,7 @@ await key('ok');await sleep(600);chk('the wheel closed with the choice waiting',
 await w32(U,0xff0);await key('s1');chk('only the effects\' units still in use: it waits',[await pack(),await li('gr_pend')],[want,1]);
 await w32(U,0);await key('s1');want[3]=1;chk('every unit free: written from live view',[await pack(),await li('gr_pend')],[want,0]);
 await w32(U,u0);await w32(K,k0);
-for(let k=0;k<4&&(await st()).gui!=='0x0202';k++){await key('exp');await sleep(900);}
+for(let k=0;k<9&&(await st()).gui!=='0x0202';k++){await key((await st()).gui==='0x0206'?'right':'exp');await sleep(900);}
 chk('opened again: Fine, in yellow',[await gv(),await colour(S2.W_VAL+1)],['Fine',1]);
 await key('right');chk('the look\'s own value is Default',await li('gr_pick'),0);await key('ok');want[3]=first[3];chk('Default: the look\'s own value back, no *',[await gv(),await pack()],['Fine',want]);
 await goto(9,-4);await key('right','down','down','down','ok');want[29+8]=2;chk('B&W 09 Sepia Print: Film*, only its byte',[await gv(),await pack()],['Film*',want]);
