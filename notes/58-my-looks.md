@@ -90,3 +90,9 @@ Timer 500, the wheel's, will not do: it sends `0x972b`, and so does a half-press
 All 27 emulator tests and the pre-flash checks pass on this image (`62295c0547aa430f`, update file `e8118d4dce7928c8`). 632 B left in block 2.
 
 **L13b, half-press on the list (U, 2026-12-27):** no crash any more; the fix of L12c (notes/57) holds on the camera.
+
+## On the camera: L13c (2026-12-27)
+**The user: "works well"**, without details; the lens was not noted. What the card shows: screenshots SHOT0143..0148 of the list at B&W -4, Empty -3, Pack -2, Pack 0 and My Looks
+(L13b's "Velvia v2", so it outlived the flash and the restart), its settings beside it. Then `MYLOOKS.BIN` and `.BAK` written again, alike, both CRCs right, the Control Panel's reader
+takes it: still the one look, only its grain other (byte 24, 2 -> 1), all else byte for byte, as Update writes it. Not reported one by one: Save as, the bin, a locked card, saving from an
+extra pack, P-MF, whether the camera comes back to the same look.
