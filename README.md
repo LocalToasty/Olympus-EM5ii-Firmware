@@ -12,11 +12,11 @@ from an SD card, and can remove at any time. Looks are files on the card that yo
 with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
 
 <p align="center">
-  <img src="docs/img/color_creator_selection.webp" width="480"
-       alt="Through the E-M5 Mark II viewfinder: the Color Creator dial goes from stock (Quit) to 01 Velvia, 02 Astia, 03 Classic Chrome, 04 Classic Neg and 05 Provia 400; with Vivid at -4 it shows BW 05 T-Max 100 down to BW 01 Acros; then 01 Velvia again, live view, and Velvia named in the Super Control Panel and Live Control">
+  <img src="docs/img/film_looks_alpha.webp" width="480"
+       alt="Screens of the E-M5 Mark II with 1.3.0-alpha.3: Film in the Picture Mode bar with the look Velvia; the list of looks in Slot 1; Slot 2 with the settings of P1 Astia beside the list; its grain changed to Fine, with Save to My Looks selected; the saved look P1 Astia v2 in My Looks">
   <br>
-  <sub>Through the viewfinder: turning the Color Creator dial through the colour looks, then Vivid −4 for the
-  B&W stocks, and the chosen look named in the Super Control Panel and Live Control.</sub>
+  <sub>Screenshots from the camera, <b>with the alpha (test) version 1.3.0-alpha.3</b>: Film in the Picture Mode bar, the list of looks, a look's settings,
+  one of them changed, and the result saved in My Looks. Version 1.2 chooses looks on the Color Creator wheel instead.</sub>
 </p>
 
 > [!WARNING]
