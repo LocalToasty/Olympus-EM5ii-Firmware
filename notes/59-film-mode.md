@@ -70,3 +70,6 @@ rear dial and has a hint. All 32 looks of a file, now that Olympus's wheel no lo
 - Numbers of looks (`gr_idx`): 0..31, B&W 32..41, from 42 on 32 a pack.
 - A table behind three half words lay at an odd place once the menu page had fewer rows, and the page crashed: `.balign 4` before every `.long` that follows shorter data.
 - **The page's row count is in two places:** `ROWS` in `packpage.s` and `PG_N` in `block.s` (`ext_subitems`). With 7 left there, the cursor went on to a blank fifth row (found by `packsmenu.mjs`).
+
+**On the camera (L14b flashed by the user 2026-12-27; lens not stated):** slots and dials work, screenshots of B&W, 1 and 2 as in om-emu, a second look saved to My Looks ("Velvia v3", file valid).
+**L14c (`1.3.0-film3`), user's decision:** slot 2's heading is always "My Looks", never "Slot 2"; its row on the page Extra Look Packs too. Its place among the slots is the same.

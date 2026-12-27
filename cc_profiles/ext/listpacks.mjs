@@ -28,7 +28,7 @@ const pixels=async()=>{const b=Buffer.from(await(await fetch(B+'/api/frame',{hea
 const names=f=>{const n=Math.min(32,f.readUInt16LE(24));return [...Array(n).keys()].map(i=>f.subarray(64+64*i+48,64+64*i+60).toString('latin1').replace(/\0.*$/,''));};
 const src=fs.readFileSync(new URL('../cc_stub.s',import.meta.url),'utf8').split('bw_table:')[1], BW=[...src.matchAll(/\.byte\s+([^\n]+)\n\s*\.ascii\s+"([^"]+)"/g)].slice(0,10).map(m=>m[2]);
 const f=names(fs.readFileSync(F)), P=k=>names(fs.readFileSync(`${D}/LOOKS_${k}.BIN`)), L={'-4':BW,0:f,1:P(3),2:P(4),3:f};
-const WORD={'-4':'Slot B&W','0':'Slot 1','3':'Slot 2','1':'Slot 3','2':'Slot 4'};
+const WORD={'-4':'Slot B&W','0':'Slot 1','3':'My Looks','1':'Slot 3','2':'Slot 4'};
 const p2=n=>String(n).padStart(2,'0');
 // (the stored picture modes: 9 = Color Creator, which the menu's side calls 21)
 // the whole screen against the files: heading, nine rows, the bar and the yellow name on the slot, the scroll bar

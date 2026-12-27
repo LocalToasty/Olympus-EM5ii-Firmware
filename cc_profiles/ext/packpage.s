@@ -12,7 +12,7 @@
 
 	.text
 /* pk_page() -> a0 = the page: its record, at +20 its rows' ids; a1 = a u16 per row: 1 = grey. The texts are made anew. In the menu's task */
-	.global	pk_page
+	.global	pk_page, pp_n0
 pk_page:
 	movm	[d2,d3,a2,a3],(sp)
 	add	-8,sp
@@ -107,7 +107,7 @@ pp_v\k:	.long	0, 5, pp_txt + TXT * \k
 pp_file: .byte	2, 0, 1, 0			/* slots 2, 3, 4 in pk_names */
 pp_s:	.asciz	"Extra Look Packs"
 pp_n:	.asciz	"Use Slots 3 and 4"
-pp_n0:	.asciz	"Slot 2: My Looks"
+pp_n0:	.asciz	"My Looks"
 pp_n1:	.asciz	"Slot 3: LOOKS_3.BIN"
 pp_n2:	.asciz	"Slot 4: LOOKS_4.BIN"
 pp_off:	.asciz	"Off"
