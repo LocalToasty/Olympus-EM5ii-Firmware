@@ -13,7 +13,7 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 <p align="center">
   <img src="docs/img/features_alpha.webp" width="480"
-       alt="Screens of the E-M5 Mark II, one after the other. Marked 1.3 alpha: Film in the Picture Mode bar, the list of looks, a look's settings, one of them changed, the changed look saved in My Looks, and the Extra Look Packs page. In the released versions too: the look's name in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
+       alt="Screens of the E-M5 Mark II, one after the other. Marked 1.3 alpha: live view with the Film icon, Film in the Picture Mode bar, the list of looks, a look's settings, one of them changed, the changed look saved in My Looks, and the Extra Look Packs page. In the released versions too: the look's name in the Super Control Panel and in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
   <br>
   <sub>Screenshots from the camera. <b>Screens marked "1.3 alpha" are from the alpha (test) version 1.3.0-alpha.3;</b> the others are in version 1.2 too.
   In 1.2 you choose looks, and see and change their settings, on the Color Creator wheel.</sub>
