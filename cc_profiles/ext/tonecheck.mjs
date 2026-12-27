@@ -13,7 +13,7 @@ let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
 for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
-const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
+const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
 const vis=async i=>await u32(await u32(B2+S2.li_w+4*i)+16)&1,colour=async i=>u32(await u32(B2+S2.li_w+4*i)+0x84);
 const file=fs.readFileSync(F),pack=async()=>{const c=await rd(P+64,64*32),m=await rd(P+6400,640);return [...Array(32).keys()].map(i=>c[64*i+24]).concat([...Array(10).keys()].map(i=>m[64*i+24]));},all=async()=>Buffer.concat([await rd(P,64+64*32),await rd(P+6400,640)]);

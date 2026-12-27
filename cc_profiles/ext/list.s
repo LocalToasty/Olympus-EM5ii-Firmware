@@ -119,18 +119,18 @@ ls_list:
 	mov	NCOL,d0				/* as many as a file can have: more than the 29 of Olympus's wheel (notes/59) */
 9:	ret	[d2],8
 
-/* ls_ix(d0 = Vivid): d0 = its slot, 0 = B&W, 1..4. Uses a0 */
+/* ls_ix(d0 = Vivid): d0 = its place in the list, 0 = B&W, 1..3, 4 = My Looks, always the last. Uses a0 */
 ls_ix:	and	7,d0
 	mov	d0,a0
 	add	ls_ixs,a0
 	movbu	(a0),d0
 	retf	[],0
-ls_ixs:	.byte	1, 3, 4, 2, 0, 1, 1, 1
-ls_ord:	.byte	-4, 0, 3, 1, 2
+ls_ixs:	.byte	1, 2, 3, 4, 0, 1, 1, 1
+ls_ord:	.byte	-4, 0, 1, 2, 3
 	.balign	2
 
 /* ls_slot(d0 = Vivid, d1 = -1, 0, 1) -> d0 = the Vivid of the next slot that way with looks in it, the same if there is none. B&W and 1 always have some,
-   3 and 4 only while they are on (pk_tabs). d1 = 0: the same, or slot 1 if it has none */
+   2 and 3 only while they are on (pk_tabs). d1 = 0: the same, or slot 1 if it has none */
 ls_slot:
 	movm	[d2,d3,a2],(sp)
 	add	-4,sp

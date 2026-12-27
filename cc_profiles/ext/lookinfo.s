@@ -279,10 +279,10 @@ li_list:
 	cmp	0,d0
 	retf	[],0
 
-/* li_word(d3 = Vivid): the slot's name at a3: "Slot B&W", "Slot 1", and "My Looks" for slot 2. Keeps d2, d3, a2 */
+/* li_word(d3 = Vivid): the slot's name at a3: "Slot B&W", "Slot 1", and "My Looks" for +3. Keeps d2, d3, a2 */
 li_word:
 	add	-4,sp
-	mov	pp_n0,a1			/* (packpage.s) */
+	mov	pp_n2,a1			/* (packpage.s) */
 	mov	d3,d0
 	cmp	3,d0
 	beq	1f

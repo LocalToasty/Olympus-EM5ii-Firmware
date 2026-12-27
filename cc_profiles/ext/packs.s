@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0
- * packs.s — the slots of the list of looks (notes/56, 59). The camera keeps a slot as Color Creator's Vivid: slot 1 = 0, LOOKS.BIN; slot 2 = +3, My Looks,
- * the user's own (save.s); slots 3 and 4 = +1 and +2, extra packs: ordinary LOOKS.BINs of the Control Panel, named LOOKS_3.BIN and LOOKS_4.BIN;
+ * packs.s — the slots of the list of looks (notes/56, 59). The camera keeps a slot as Color Creator's Vivid: slot 1 = 0, LOOKS.BIN; slots 2 and 3 = +1 and +2,
+ * extra packs: ordinary LOOKS.BINs of the Control Panel, named LOOKS_2.BIN and LOOKS_3.BIN; +3 = My Looks, the user's own (save.s), always the last;
  * slot B&W = -4, the built-in stocks. -3..-1 are no slots any more. A position without a valid
- * file is as without this file: the looks of LOOKS.BIN. While the option is off there are only LOOKS.BIN and My Looks: the list (list.s, ls_pos) passes over the rest.
+ * file is as without this file: the looks of LOOKS.BIN. While the option is off there are only LOOKS.BIN and My Looks: the list (list.s, ls_slot) passes over the rest.
  *
  * pk_look takes over the entry of find_look (cc_stub.s), through which every stage of a photo, live view, EXIF and the names on
  * screen find their record. All pass the Vivid of their own request, so a photo still in work keeps the pack it was taken with.
@@ -17,7 +17,7 @@
 	.equ	POOL_USED,	0xa1c29170		/* image buffers in use, a bit each (grain.s) */
 	.equ	TN_KEY,		3084			/* in PACK: the slot and Vivid live view's tone curve was made for */
 	.equ	UC,		0x40000000
-	.equ	NPK,		3			/* slots 3 and 4, and My Looks */
+	.equ	NPK,		3			/* slots 2 and 3, and My Looks */
 	.equ	PK_MAX,		2624			/* 64 + 80 * 32: the largest file, and a whole number of cache lines */
 	.equ	PK_MAGIC,	0x42375045		/* "EP7B" */
 	.equ	P_SLOT,		59633			/* the live Color Creator settings, as osd_name_hook reads them */
@@ -542,8 +542,8 @@ pk_pos:	.byte	1, 2, 3, 0			/* Vivid & 7 of the files below */
 	.byte	0
 	.endm
 pk_names:
+	PNAME	2
 	PNAME	3
-	PNAME	4
 	.asciz	"C:\\E118MOD\\MYLOOKS.BIN"	/* +3 is My Looks (save.s) */
 	.byte	0
 	.if	(. - pk_names) - NPK * PK_NAME_LEN

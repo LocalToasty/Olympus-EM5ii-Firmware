@@ -27,8 +27,8 @@ const pixels=async()=>{const b=Buffer.from(await(await fetch(B+'/api/frame',{hea
   return (x,y)=>[...p.subarray(y*L+1+x*c,y*L+4+x*c)];};
 const names=f=>{const n=Math.min(32,f.readUInt16LE(24));return [...Array(n).keys()].map(i=>f.subarray(64+64*i+48,64+64*i+60).toString('latin1').replace(/\0.*$/,''));};
 const src=fs.readFileSync(new URL('../cc_stub.s',import.meta.url),'utf8').split('bw_table:')[1], BW=[...src.matchAll(/\.byte\s+([^\n]+)\n\s*\.ascii\s+"([^"]+)"/g)].slice(0,10).map(m=>m[2]);
-const f=names(fs.readFileSync(F)), P=k=>names(fs.readFileSync(`${D}/LOOKS_${k}.BIN`)), L={'-4':BW,0:f,1:P(3),2:P(4),3:f};
-const WORD={'-4':'Slot B&W','0':'Slot 1','3':'My Looks','1':'Slot 3','2':'Slot 4'};
+const f=names(fs.readFileSync(F)), P=k=>names(fs.readFileSync(`${D}/LOOKS_${k}.BIN`)), L={'-4':BW,0:f,1:P(2),2:P(3),3:f};
+const WORD={'-4':'Slot B&W','0':'Slot 1','3':'My Looks','1':'Slot 2','2':'Slot 3'};
 const p2=n=>String(n).padStart(2,'0');
 // (the stored picture modes: 9 = Color Creator, which the menu's side calls 21)
 // the whole screen against the files: heading, nine rows, the bar and the yellow name on the slot, the scroll bar
@@ -44,7 +44,7 @@ await packs(1);await set(617,1);await set(618,0);
 const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),NW=C('LW_BOX'),foot=async()=>text(C('LW_WHL'));
 if(process.env.PART==='3'){ // the settings panel
 const panel=async()=>{const m=await li('li_mode');if(!m)return null;const r=[(await text(C('W_HEAD'))).trimEnd()];for(let k=0;k<(m===1?9:7);k++)r.push(await text(C('W_LAB')+k)+'='+await text(C('W_VAL')+k)+':'+await u32(await w(C('W_VAL')+k)+0x84));return r;};
-const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack([-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await look((h-await get(617)+32)%32<=16?1:-1);};
+const go=async(v,h)=>{for(let k=0;k<12&&await get(618)!==v;k++)await pack([-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?1:-1);for(let k=0;k<32&&await get(617)!==h;k++)await look((h-await get(617)+32)%32<=16?1:-1);};
 const seen=async()=>{const r=[];for(let i=0;i<NW;i++)if(await shown(i)){const [x,y,ww,h]=await rect(i);if(x<304||y<12||x+ww>720||y+h>440)r.push([i,x,y,ww,h]);}return r;};
 await packs(1);await set(617,9);await set(618,0);await open();if(await li('li_on'))await key('info');
 chk('hidden: nothing of the panel, the hint',[await li('li_mode'),(await Promise.all([...Array(NW).keys()].map(shown))).filter(Boolean).length,await foot()],[0,0,'Info @A028@']);
@@ -71,8 +71,8 @@ await look(1);await screen('rear dial +1',0,2);await look(1);await key('down');a
 for(let k=0;k<9;k++)await look(1);await screen('look 11: scrolled',0,11);await shot('11');for(let k=0;k<5;k++)await look(-1);await screen('look 6',0,6);
 for(let k=0;k<9&&await get(617)!==1;k++)await look(-1);await screen('the first',0,1);await look(-1);await screen('round to the last',0,32);await shot('32');await look(1);await screen('and to the first again',0,1);
 for(let k=0;k<9&&await get(617)!==9;k++)await key('down');await screen('look 9',0,9);
-await pack(1);await screen('front dial: slot 2 has no looks, so slot 3',1,9);await pack(1);const m2=L[2].length;await screen(`slot 4 (${m2} looks): its last`,2,Math.min(9,m2));await shot('m2');await pack(1);await screen('no further',2,Math.min(9,m2));
-for(let k=0;k<2;k++)await pack(-1);await screen('back at slot 1: look 9 again',0,9);await pack(-1);await screen('slot B&W',-4,9);await shot('bw');await pack(-1);await screen('no further',-4,9);await dial('sub',-2);await screen('two clicks: slot 3',1,9);await dial('sub',1);await screen('one back',0,9);
+await pack(1);await screen('front dial: slot 2',1,9);await pack(1);const m2=L[2].length;await screen(`slot 3 (${m2} looks): its last`,2,Math.min(9,m2));await shot('m2');await pack(1);await screen('no further',2,Math.min(9,m2));
+for(let k=0;k<2;k++)await pack(-1);await screen('back at slot 1: look 9 again',0,9);await pack(-1);await screen('slot B&W',-4,9);await shot('bw');await pack(-1);await screen('no further',-4,9);await dial('sub',-2);await screen('two clicks: slot 2',1,9);await dial('sub',1);await screen('one back',0,9);
 }else{
 await set(617,9);await open();
 chk('LEFT, bin: nothing yet',[await key('left'),await key('trash'),await gui()].at(-1),'0x0206');

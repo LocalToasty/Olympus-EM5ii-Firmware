@@ -17,7 +17,7 @@ if(await get(437)!==6||await get(0x6f)!==21){await set(0x6f,21);await set(0x31,4
 const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++){await key('exp');await sleep(1000);}};
 const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(350);};
 const goto=async(hue,viv)=>{ // with the dials: the arrows belong to the panel while it shows
-  for(let k=0;k<12&&await get(618)!==viv;k++) await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(viv)?-1:1);
+  for(let k=0;k<12&&await get(618)!==viv;k++) await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(viv)?-1:1);
   for(let k=0;k<32&&await get(617)!==hue;k++) await dial('main',(hue-await get(617)+32)%32<=16?1:-1);};
 await open();
 for(const s of steps){const [c,a,b]=s.split(':');

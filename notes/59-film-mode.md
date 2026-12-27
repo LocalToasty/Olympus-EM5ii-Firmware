@@ -73,3 +73,17 @@ rear dial and has a hint. All 32 looks of a file, now that Olympus's wheel no lo
 
 **On the camera (L14b flashed by the user 2026-12-27; lens not stated):** slots and dials work, screenshots of B&W, 1 and 2 as in om-emu, a second look saved to My Looks ("Velvia v3", file valid).
 **L14c (`1.3.0-film3`), user's decision:** slot 2's heading is always "My Looks", never "Slot 2"; its row on the page Extra Look Packs too. Its place among the slots is the same.
+
+### My Looks always the last (L14d, `1.3.0-film4`, 2026-12-27)
+**User's decision:** My Looks is the highest slot whatever else is loaded. This replaces the table above:
+
+| in the list | Vivid | file |
+|---|---|---|
+| Slot B&W | -4 | the 10 built-in stocks |
+| Slot 1 | 0 | `LOOKS.BIN` |
+| Slot 2 | +1 | `LOOKS_2.BIN` |
+| Slot 3 | +2 | `LOOKS_3.BIN` |
+| My Looks | +3 | `MYLOOKS.BIN` |
+
+- The order is now that of the Vivids, so a choice already made stays right. Only `ls_ixs` / `ls_ord`, the names and the menu page's order changed.
+- File names moved down by one: `LOOKS_3.BIN` of L14b / L14c is `LOOKS_2.BIN`, `LOOKS_4.BIN` is `LOOKS_3.BIN`. Rename 3 before 4.

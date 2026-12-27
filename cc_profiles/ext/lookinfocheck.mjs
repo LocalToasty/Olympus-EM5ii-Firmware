@@ -43,7 +43,7 @@ const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(l
 if((await st()).gui!=='0x0108'&&(await st()).gui!=='0x0206') throw Error('start from live view');
 await set(0x6f,21);await set(0x31,437);await set(437,6);
 if(await u32(0xa1c18afc)===0){await key('s1',2500);}
-await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid([-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(0)?1:-1);
+await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid([-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(0)?1:-1);
 for(let k=0;k<31&&await get(617)!==1;k++) await slot(1);
 if(!await li('li_on')) await key('info');
 let ok=0;

@@ -16,7 +16,7 @@ const option=async on=>{await call(0x60076c9d,[0x80,28],{d0:0x9192,d1:2,a0:0,a1:
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await half();
 const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),B2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,tab=B2+S2.pk_tab+0x40000000;
 const table=async()=>{const b=await rd(tab,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i));},slots=async()=>{const b=await rd(0xa1c15c3c,8);let n=0;for(const x of b)for(let k=0;k<8;k++)n+=x>>k&1;return n;};
-const file=fs.readFileSync(F),n=file.readUInt16LE(24),pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),POS={'1':'3','2':'4'};
+const file=fs.readFileSync(F),n=file.readUInt16LE(24),pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),POS={'1':'2','2':'3'};
 const VIV=[-4,-3,-2,-1,0,1,2,3],look=async(h,v)=>{const r=await call(0x603f8304,[0,4],{d0:h,d1:v&255});return [r.a0>>>0,r.a1>>>0,r.d0>>>0];};
 // what find_look must give: [pack, record] ; at[v] = the pack's address there, or none
 const model=(h,v,at)=>{const p=at[v]??P,m=v===-4?10:at[v]?pack(POS[v]).readUInt16LE(24):n;return h===0||h>m?null:[p,(v===-4?P+6400:p+64)+64*(h-1)];};
@@ -38,20 +38,20 @@ await live(2,1);chk('off: the name',await str(1270),nm(file,2));
 await option(true);chk('on: not before a half-press',await table(),Array(8).fill(0));
 const U=0xa1c29170,u0=await u32(U);await w32(U,1);await half();chk('on, a photo in work: it waits',[await table(),await li('pk_on')],[Array(8).fill(0),1]);await w32(U,u0);
 await w32(P+3084,0x1234567);await half();const t=await table(),at={'1':t[1],'2':t[2]};
-chk('the next half-press: slots 3 and 4',t.map(x=>x>0),[false,true,true,false,false,false,false,false]);chk('no more memory: it was there for My Looks',await slots(),c0);
+chk('the next half-press: slots 2 and 3',t.map(x=>x>0),[false,true,true,false,false,false,false,false]);chk('no more memory: it was there for My Looks',await slots(),c0);
 for(const [v,k] of Object.entries(POS))chk(`${v}: ${k} byte for byte`,(await rd(at[v],pack(k).length)).equals(pack(k)),true);
 chk("live view's tone curve is made anew",await u32(P+3084)!==0x1234567,true);
 chk('every position and look, 8 x 34',await every(at),[]);
 // the stages: M1 is LOOKS.BIN in reverse
-let k=0;for(const h of Object.keys(ref).map(Number)){const m=n+1-h;k++;chk(`stages: slot 3 look ${m} = slot 1 look ${h}`,await stage(m,1)===ref[h],true);}
-chk('enough slots compared, and they differ',[k>=11,new Set(Object.values(ref).slice(0,8)).size],[true,8]);chk('stages: slot 4 look 1 is not slot 1 look 1',await stage(1,2)===ref[1],false);
+let k=0;for(const h of Object.keys(ref).map(Number)){const m=n+1-h;k++;chk(`stages: slot 2 look ${m} = slot 1 look ${h}`,await stage(m,1)===ref[h],true);}
+chk('enough slots compared, and they differ',[k>=11,new Set(Object.values(ref).slice(0,8)).size],[true,8]);chk('stages: slot 3 look 1 is not slot 1 look 1',await stage(1,2)===ref[1],false);
 chk('stages: 3 (no My Looks) as 0',await stage(2,3)===ref[2],true);chk('stages: 0 as before',await stage(2,0)===ref[2],true);
 // the names
 for(const [h,v,w] of [[1,1,'M1 look 1'],[29,1,'M1 look 29'],[32,1,'M1 look 32'],[5,2,'M2 look 5'],[3,0,nm(file,3)],[30,0,nm(file,30)],[32,0,nm(file,32)],[3,3,nm(file,3)]]){await live(h,v);chk(`name at ${v} slot ${h}`,[await str(1270),await str(2323)],[w,'@A07D@'+w]);}
 await live(7,2);const s7=await str(1270);await live(0,0);chk('past the last look of a pack: stock, as slot 0',s7,await str(1270));chk('another string still comes through',(await str(1259)).length>0,true);
 // on the screen: the list, turned by the dials
 await live(1,0);for(let i=0;i<9&&(await st()).gui!=='0x0206';i++){await key('exp');await sleep(900);}chk('the list is open',(await st()).gui,'0x0206');
-for(const v of [0,1,2,-4,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('sub',[-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?-1:1);await sleep(400);chk(`the front dial at ${v}`,await get(618),v);await shot(`list${v}`);}
+for(const v of [0,1,2,-4,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);await sleep(400);chk(`the front dial at ${v}`,await get(618),v);await shot(`list${v}`);}
 await key('ok');await sleep(500);
 // a photo on an extra pack
 await live(31,1);await post('/api/input?sync=1',{type:'key',id:'s1',action:'down'});await sleep(400);await key('s2');await post('/api/input?sync=1',{type:'key',id:'s1',action:'up'});await sleep(6000);await shot('after-photo');

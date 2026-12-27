@@ -47,25 +47,25 @@ const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2
 // the heading's word; the panel
 await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0x9192,d1:2,a0:0,a1:0x5009}});await key('s1',2500);chk('the packs',await tab(),'01100000');
 await set(617,2);await set(618,0);await open();if(await li('li_on'))await key('info');
-const goV=async v=>{for(let k=0;k<9&&await get(618)!==v;k++)await vivid([-4,0,3,1,2].indexOf(await get(618))<[-4,0,3,1,2].indexOf(v)?1:-1);},goH=async h=>{for(let k=0;k<31&&await get(617)!==h;k++)await slot(await get(617)<h?1:-1);};
-const W={'-4':'Slot B&W','0':'Slot 1','1':'Slot 3','2':'Slot 4'};
+const goV=async v=>{for(let k=0;k<9&&await get(618)!==v;k++)await vivid([-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?1:-1);},goH=async h=>{for(let k=0;k<31&&await get(617)!==h;k++)await slot(await get(617)<h?1:-1);};
+const W={'-4':'Slot B&W','0':'Slot 1','1':'Slot 2','2':'Slot 3'};
 for(const v of [0,1,2,-4]){await goV(v);chk(`the word at ${v}`,await text(S2.LW_HEAD),'@A07C@ '+W[v]);await shot(`word${v}`);}
 await goV(0);await key('info');// a B&W look in a colour slot (M1's first three): the B&W rows; no weights of its own in this file, so no filter
 const bwl=(n,q)=>{const r=q.subarray(64*n,64*n+64);if(r[0]+r[1]+r[2]===128)throw Error('weights: extend the test');return {text:[`BW ${p2(n)}: ${name(r).trimEnd()}`,'None',grain(r),...tone(r),tint(r[62]),tint(r[61])]};};
 const sig=async()=>JSON.stringify(await li('li_mode')===2?await panel(7,0):await panel(9,1)),want=(n,q)=>{if(q[64*n+45]===1)return JSON.stringify(bwl(n,q));const c=colour(n,q);c.text[0]=c.text[0].trimEnd();return JSON.stringify({text:c.text,bars:c.bars});};
-const FILE={'0':f,'1':pack(3),'2':pack(4)};
+const FILE={'0':f,'1':pack(2),'2':pack(3)};
 for(const [v,hs] of [[0,[2,5,30,32]],[1,[1,3,8,14,20,29,32]],[2,[1,5]],]){await goV(v);for(const h of hs){await goH(h);chk(`the panel at ${v} slot ${h}`,await sig(),want(h,FILE[v]));}
   chk(`  and to change`,[await li('li_ro'),await shown(S2.W_MARK),await shown(S2.W_ARW)],[0,true,true]);await shot(`panel${v}`);}
-await goV(0);await goH(20);await goV(2);{const n=pack(4).readUInt16LE(24);chk('look 20, then the shorter -2: its last look',[await get(617),await sig()],[n,want(n,pack(4))]);}
+await goV(0);await goH(20);await goV(2);{const n=pack(3).readUInt16LE(24);chk('look 20, then the shorter -2: its last look',[await get(617),await sig()],[n,want(n,pack(3))]);}
 // the arrows open and close a row there, and LOOKS.BIN's looks stay as they are
 const recs=async()=>{const r=[];for(let o=0;o<64+64*32;o+=960)r.push(await rd(P+o,Math.min(960,64+64*32-o)));return Buffer.concat(r).toString('hex');},r0=await recs();
 await goV(1);await goH(3);const s0=await sig();for(const k of ['right','up','down','left'])await key(k,400);
 chk('a row opened and left at -1: nothing changed',[await sig()===s0,await recs()===r0,(await st()).gui,await get(617),await get(618),await li('gr_open')],[true,true,'0x0206',3,1,0]);
 // an edit of LOOKS.BIN's look 3 does not show at -1, and is still there at 0
 await goV(0);await key('right',500);await key('down',400);await key('ok',600);const e=await sig();chk('at 0 a change is made',[e!==want(3,f),await recs()!==r0],[true,true]);await shot('edited0');
-const r1=await recs();await goV(1);chk('at -1: its own values',await sig(),want(3,pack(3)));chk('  LOOKS.BIN\'s copy as edited',await recs()===r1,true);await shot('edited-1');await goV(0);chk('back at 0: the change',await sig()===e,true);
+const r1=await recs();await goV(1);chk('at -1: its own values',await sig(),want(3,pack(2)));chk('  LOOKS.BIN\'s copy as edited',await recs()===r1,true);await shot('edited-1');await goV(0);chk('back at 0: the change',await sig()===e,true);
 // an open list, then the rear dial: closed, nothing kept
-await key('right',500);await key('down',400);await goV(1);chk('the dial closes an open list; nothing kept',[await li('gr_open'),await recs()===r1,await sig()===want(3,pack(3))],[0,true,true]);
+await key('right',500);await key('down',400);await goV(1);chk('the dial closes an open list; nothing kept',[await li('gr_open'),await recs()===r1,await sig()===want(3,pack(2))],[0,true,true]);
 await goV(0);await key('info');await key('ok',800);await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0x9192,d1:2,a0:0,a1:0x5001}});await key('s1',2000);
-await open();await goV(1);chk('off: no slot 3',[await get(618),await text(S2.LW_HEAD)],[0,'@A07C@ Slot 1']);
+await open();await goV(1);chk('off: no slot 2',[await get(618),await text(S2.LW_HEAD)],[0,'@A07C@ Slot 1']);
 chk('running',(await st()).phase,'running');console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;
