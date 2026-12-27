@@ -364,6 +364,10 @@ back to how it was.
 </p>
 
 - **Change a saved look** and choose **Save**: the camera asks whether to update it or save it as another version.
+
+  <img src="docs/img/my_looks_update.webp" width="400"
+       alt="My Looks with a changed look: a box says Mine 1 has changed and offers Update, Save as and Cancel">
+
 - **The bin button** deletes a saved look, after asking.
 - My Looks holds up to 32 looks, colour and B&W.
 - **They are kept in `E118MOD/MYLOOKS.BIN`**, an ordinary look pack, with a copy in `MYLOOKS.BAK`. `LOOKS.BIN` and the extra packs are only ever read. To start again, delete both files.
