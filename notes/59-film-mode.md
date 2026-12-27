@@ -90,3 +90,8 @@ rear dial and has a hint. All 32 looks of a file, now that Olympus's wheel no lo
 
 **On the camera (L14d flashed by the user 2026-12-27, Panasonic 20 mm f/1.7):** Extra Look Packs off: B&W, 1, My Looks; on: slot 2 there too. A look of slot 2 changed (P1 Astia,
 grain Fine) and saved as "P1 Astia v2": the first save from an extra pack, both files valid. A photo named Tri-X 400 in its EXIF (slot 1, look 31, says the user): pure grey, so the looks 30..32 work in a photo.
+
+**L14e on the camera (2026-12-27, Panasonic 20 mm): works.** Film's icon on live view and in the bar (SHOT0177, 0181), the page (0178: 32, 29 and 3 looks), "Acros v2" saved from Slot B&W (fourth look, `MYLOOKS.BIN` and
+`.BAK` the same and valid), PC270217 pure grey with that name in EXIF.
+SHOT0179 and 0180 show the Super Control Panel with striped cells; the camera's own screen was fine (the user). The ten stripe colours are entries 68 to 79 of plane 2 in the picture mode bar's palette, which are the
+cells' shades in the panel's own: most likely a screenshot taken while the camera changes from one screen to the other. In om-emu each screen has the right palette before and after the menu page, the list and Film.

@@ -314,7 +314,7 @@ There are two ways, depending on whether you want stock for a moment or for good
   <img src="docs/img/film_mode.webp" width="400"
        alt="Picture Mode bar with a green film cassette icon named Velvia between Underwater and Art 1, and an arrow above it">
   <br>
-  <sub>The list on the camera, and Film in the Picture Mode bar (from the emulator).</sub>
+  <sub>The list, and Film in the Picture Mode bar.</sub>
 </p>
 
 - **Olympus's own Color Creator isn't available while looks are loaded.** To use it, take `LOOKS.BIN` off the card, or use another card.
@@ -381,9 +381,9 @@ Up to two more packs, for softer copies of your looks, a portrait set or a frien
 
 <p align="center">
   <img src="docs/img/look_packs_menu.webp" width="400"
-       alt="Extra Look Packs menu page: Use Slots 2 and 3 On; Slot 2 LOOKS_2.BIN 32 looks; Slot 3 LOOKS_3.BIN 5 looks; My Looks No file">
+       alt="Extra Look Packs menu page: Use Slots 2 and 3 On; Slot 2 LOOKS_2.BIN 32 looks; Slot 3 LOOKS_3.BIN 29 looks; My Looks 3 looks">
   <br>
-  <sub>The menu page with each file's status (from the emulator).</sub>
+  <sub>The menu page with each file's status.</sub>
 </p>
 
 > [!IMPORTANT]
