@@ -28,9 +28,11 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
-**Version 1.3 test version (1.3.0-alpha.2, 26 December 2026)**
-- **Extra look packs:** put up to six more look packs on the card and switch between them with the rear dial on the Color Creator wheel
-  ([how to use it](#extra-look-packs)). Off by default.
+**Version 1.3 test version (1.3.0-alpha.3, 27 December 2026): a major overhaul of how you choose, change and keep looks**
+- **A list of looks instead of the colour wheel:** every look by name over live view, with its settings beside it ([how to use it](#looks)).
+- **My Looks:** change a look on the camera and save it as your own version. It's still there after you turn the camera off ([how](#my-looks)).
+- **Film, a picture mode of its own:** it takes Color Creator's place, with its own icon, while looks are loaded.
+- **Slots:** B&W, your looks, up to two [extra look packs](#extra-look-packs) and My Looks, one click of the front dial apart. All 32 looks of a pack can be used.
 
 **Version 1.2 (26 December 2026)**
 - **See what's in a look:** press **INFO** on the Color Creator wheel for a panel with the selected look's colours, grain, tones and tints
@@ -76,6 +78,9 @@ All versions are in the [changelog](CHANGELOG.md).
     <br>
     <sub>On the camera itself: <em>Setup › Firmware</em> reads <b>Body 4.1 CC</b>, confirming this firmware is installed and running.</sub>
   </p>
+> [!NOTE]
+> The pictures and descriptions of the Color Creator wheel in this section are of version 1.2. The 1.3 test version has [a list of looks](#looks) in its place.
+
 - **Picked with Color Creator:** the E-M5 Mark II has no PEN-F-style colour profile slots, so the looks use
   Color Creator, the camera's own colour control. Its colour dial already has 30 positions, an on-screen
   wheel and a live preview, so no new menus are needed and every other mode is left alone
@@ -213,7 +218,7 @@ The builder checks both files and refuses anything that isn't the exact official
 
 > [!NOTE]
 > **For the 1.3 test version, build on your computer with Python** (below), using the *Source code (zip)* from its own page under
-> [Releases](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases). The online builder makes 1.2.0.
+> [Releases](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases). The online builder still makes 1.2.0.
 
 Open the **[online builder](https://yogihybo.github.io/Olympus-EM5ii-Firmware/)**, choose both files (and your `LOOKS.BIN`, if you have it already) and press
 **Build and download**. Everything happens in your browser: your files are not uploaded.
@@ -284,26 +289,44 @@ There are two ways, depending on whether you want stock for a moment or for good
 
 ### Looks
 
-1. Switch on and **half-press the shutter once**. That loads `LOOKS.BIN` from the card (nothing is read before).
-2. Open **Color Creator**: `Fn2`, or in the Super Control Panel choose Color Creator under Picture Mode and press
-   **UP** (the ▲ above its icon).
-3. Turn the dial to pick a slot: **1–29** are your looks, **0** is stock Color Creator.
-4. For black and white, turn the rear dial (**Color** on the wheel; **Vivid** before 1.2) all the way down (**−4**): slots **1–10** are the B&W stocks. One click up
-   returns to the colour looks.
-5. Press **INFO** on the wheel to show or hide the selected look's settings. The panel stays
-   on until you press INFO again or turn the camera off. A slot without a look has no panel.
+*This section is for 1.3.0-alpha.3, a test version. For 1.2, see [its own README](https://github.com/yogihybo/Olympus-EM5ii-Firmware/tree/v1.2.0#looks).*
+
+1. Switch on and **half-press the shutter once**. That loads the looks from the card (nothing is read before). Color Creator is now called **Film**.
+2. Open the list: `Fn2` where it used to open Color Creator, or in the Super Control Panel choose Film under Picture Mode and press **UP** (the ▲ above its icon).
+3. The **rear dial**, or **UP / DOWN**, picks the look. The **front dial** picks the slot:
+
+   | Slot | Looks |
+   |---|---|
+   | Slot B&W | the 10 built-in B&W stocks |
+   | Slot 1 | `LOOKS.BIN`, up to 32 looks |
+   | Slot 2, Slot 3 | [extra look packs](#extra-look-packs), when they are switched on |
+   | My Looks | the looks [you saved on the camera](#my-looks). Always the last |
+
+   A slot without looks isn't in the list.
+4. **OK** closes the list and keeps the look. **MENU** closes it and goes back to the picture mode you came from.
+5. **INFO** shows or hides the look's settings beside the list.
 6. Set **white balance** as usual (Super Control Panel or the WB button), including A-B / G-M fine-tune. On
    stock firmware it is fixed to Auto in Color Creator; here it works as in every other mode.
 
-- No `LOOKS.BIN` on the card, or a damaged one: no looks, and photos come out as stock.
+<p align="center">
+  <img src="docs/img/looks_list.webp" width="400"
+       alt="The list of looks over live view: Slot 1 with 01 Velvia selected, then Astia, Cl. Chrome, Classic Neg and more; the bottom line reads Quit MENU, rear dial Look, Info INFO">
+  <img src="docs/img/film_mode.webp" width="400"
+       alt="Picture Mode bar with a green film cassette icon named Velvia between Underwater and Art 1, and an arrow above it">
+  <br>
+  <sub>The list on the camera, and Film in the Picture Mode bar (from the emulator).</sub>
+</p>
+
+- **Olympus's own Color Creator isn't available while looks are loaded.** To use it, take `LOOKS.BIN` off the card, or use another card.
+- No `LOOKS.BIN` on the card, or a damaged one: no looks, and Color Creator is Olympus's own.
 - After you tap the screen to focus, the camera ignores `Fn2` while the green focus frame is showing. Unmodified firmware 4.1 does the same in our
   emulator tests. Opening and closing **MENU** should clear it.
 - Grain, bloom and halation need a larger image buffer; the camera switches to it on that first half-press in
-  Color Creator. If you power on in another mode, it switches when you change to Color Creator.
+  Film. If you power on in another mode, it switches when you change to Film.
 
 ### Change a look on the camera
 
-Choose a look on the Color Creator wheel and press **INFO** for its panel. Then:
+Choose a look in the list and press **INFO** for its settings. Then:
 
 1. **UP / DOWN** choose a row, **RIGHT** opens it.
 2. **UP / DOWN** change the value. Glow, WB shift and the tints have a second value: **RIGHT** goes on to it, **LEFT** back.
@@ -318,50 +341,64 @@ Choose a look on the Color Creator wheel and press **INFO** for its panel. Then:
 | WB shift (colour) | A-B, then G-M, −7 to +7 |
 | Highlights, Midtones, Shadows | −7 to +7 |
 | Highlight tint, Shadow tint | Off or one of 12 colours; then strength −5 to +5 |
+| Save to My Looks | saves the changed look as [your own](#my-looks) |
 
-- **Changes last until you turn the camera off**, and belong to that look only. `LOOKS.BIN` on the card is never changed. To keep a change to a colour look, make it
-  in the [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
+- **Changes last until you turn the camera off**, and belong to that look only, unless you save them. This works in every slot.
 - Live view shows a change at once. Grain and glow only show in the photo.
-- A changed value has a `*`. While you edit, the look's own value is shown in brackets.
+- A changed value has a `*`, and so does the look's name in the list. While you edit, the look's own value is shown in brackets.
 - A grey value with a `*` is waiting: the camera is still working on photos, and uses the change when they are done.
 - Don't change a look while recording a movie: that hasn't been checked.
 
+### My Looks
+
+Changed a look and want to keep it? Go down to **Save to My Looks** and press **OK**. Your version gets a name of its own, such as *Velvia v2*, and the camera goes to it. The original goes
+back to how it was.
+
+<p align="center">
+  <img src="docs/img/looks_save.webp" width="400"
+       alt="Slot 2 with P1 Astia changed: its name and Grain Fine have a star, and Save to My Looks is selected with an OK sign">
+  <img src="docs/img/my_looks.webp" width="400"
+       alt="My Looks with 01 Velvia v2, 02 Velvia v3 and 03 P1 Astia v2, the look just saved, and its settings; the bottom line offers Delete with the bin button">
+  <br>
+  <sub>A changed look about to be saved, and My Looks right after.</sub>
+</p>
+
+- **Change a saved look** and choose **Save**: the camera asks whether to update it or save it as another version.
+- **The bin button** deletes a saved look, after asking.
+- My Looks holds up to 32 looks, colour and B&W.
+- **They are kept in `E118MOD/MYLOOKS.BIN`**, an ordinary look pack, with a copy in `MYLOOKS.BAK`. `LOOKS.BIN` and the extra packs are only ever read. To start again, delete both files.
+- You can open `MYLOOKS.BIN` in the [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) to rename or fine-tune looks. The Control Panel has no tones or tints for B&W looks, so B&W looks
+  lose theirs if you export the file there: keep a copy.
+
 ### Extra look packs
 
-*From 1.3.0-alpha.2, a test version.* The rear dial on the Color Creator wheel can switch between look packs: softer copies of your looks, a portrait set, a travel set or a friend's looks.
+Up to two more packs, for softer copies of your looks, a portrait set or a friend's looks.
 
-1. Make each pack in the [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) and export it as usual. Then rename the file and put it in **`E118MOD`**, next to `LOOKS.BIN`:
-
-   | Rear dial | File |
-   |---|---|
-   | +3, +2, +1 | `LOOKS_P3.BIN`, `LOOKS_P2.BIN`, `LOOKS_P1.BIN` |
-   | 0 | `LOOKS.BIN`, your normal looks |
-   | −1, −2, −3 | `LOOKS_M1.BIN`, `LOOKS_M2.BIN`, `LOOKS_M3.BIN` |
-   | −4 | the built-in B&W stocks |
-
-2. In the menu, open **Custom Features › Extra Look Packs** and set **Use Rear Dial** to **On**. Leave the menu and half-press the shutter once: that loads the packs.
-3. On the Color Creator wheel, the front dial picks the look and the rear dial picks the pack.
+1. Make each pack in the [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) and export it as usual. Rename the files to **`LOOKS_2.BIN`** and **`LOOKS_3.BIN`** and put them in
+   **`E118MOD`**, next to `LOOKS.BIN`.
+2. In the menu, open **Custom Features › Extra Look Packs** and set **Use Slots 2 and 3** to **On**. Leave the menu and half-press the shutter once.
+3. In the list, the front dial now goes to Slot 2 and Slot 3 as well.
 
 <p align="center">
   <img src="docs/img/look_packs_menu.webp" width="400"
-       alt="Extra Look Packs menu page: Use Rear Dial On; Pack +3 No file; Pack +2 29 looks; Pack +1, Pack -1 and Pack -2 32 looks; Pack -3 Not valid">
-  <img src="docs/img/look_packs_wheel.webp" width="400"
-       alt="Color Creator with a grey wheel, the rear dial named Pack +2, and the look info panel for 01: P2 Atrophy">
+       alt="Extra Look Packs menu page: Use Slots 2 and 3 On; Slot 2 LOOKS_2.BIN 32 looks; Slot 3 LOOKS_3.BIN 5 looks; My Looks No file">
   <br>
-  <sub>The menu page with each pack's status, and the wheel on Pack +2.</sub>
+  <sub>The menu page with each file's status (from the emulator).</sub>
 </p>
 
-- Use as many as you like. A position without a file, or with a damaged one, shows your normal looks, and the wheel says *Empty*.
-- Tip: keep the same looks in the same slots in each pack, and the rear dial compares versions of one look.
-- **INFO** shows the settings of a look in an extra pack, but they can't be changed there yet.
+> [!IMPORTANT]
+> **Coming from 1.3.0-alpha.2?** The files are named differently now, and there are two instead of six. `LOOKS_M1`, `M2`, `M3`, `P1`, `P2` and `P3` are no longer read: rename the two you want to keep.
+
+- Tip: keep the same looks at the same numbers in each pack, and the front dial compares versions of one look.
 - The files are read once after power-on. If you change them, turn the camera off and on.
+- The switch only concerns slots 2 and 3. My Looks and B&W are always there.
 
 | Status | Meaning |
 |---|---|
-| 29 looks | loaded and ready (the number depends on the file) |
-| No file | there is no file for this position |
+| 32 looks | loaded and ready (the number depends on the file) |
+| No file | there is no such file on the card |
 | Not valid | there is a file, but it is damaged or not a look pack |
-| Not loaded | the packs haven't been read yet: half-press the shutter once with the option on |
+| Not loaded | the files haven't been read yet: half-press the shutter once |
 
 ### Preset MF
 
@@ -423,7 +460,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Distance Bar | On | Off hides the focus distance bar in live view. The Preset MF screen keeps its scale either way |
 | Stacking, Any Lens | Off | On lets any lens that offers Focus BKT do focus stacking (*Shooting Menu 2 › Bracketing › Focus BKT › Focus Stacking*). Off keeps Olympus's list of lenses |
 | Unlock Movie Time Limit | Off | On lets a movie run past 29 minutes. The camera still splits files at 4 GB, stops after 5 files, and can stop when it gets hot |
-| Extra Look Packs | Off | On lets the rear dial on the Color Creator wheel switch between look packs ([how to use it](#extra-look-packs)) |
+| Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Firmware | | This firmware's version |
 

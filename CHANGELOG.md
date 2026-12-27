@@ -11,6 +11,32 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
+## 1.3.0-alpha.3 (2026-12-27, build L14e)
+
+**A major overhaul of how you choose, change and keep looks.** The Color Creator wheel is gone; in its place is a screen made for looks.
+
+**New: a list of looks.** Every look by name over live view, with its settings beside it (**INFO**).
+- The rear dial or UP / DOWN picks the look, the front dial the slot: B&W, 1, 2, 3, My Looks. Slots without looks are left out.
+- All 32 looks of a pack can be used. The wheel stopped at 29.
+
+**New: My Looks.** A look changed on the camera can be saved as your own version, colour or B&W, from any slot.
+- Up to 32 looks in `E118MOD/MYLOOKS.BIN`, an ordinary look pack, with a second copy next to it. `LOOKS.BIN` and the extra packs are never written.
+- Saved looks can be updated, saved as another version, and deleted with the bin button.
+
+**New: Film.** While looks are loaded, this picture mode takes Color Creator's place, with its own icon.
+
+**Changed**
+- **Extra look packs: two instead of six, with new file names,** `LOOKS_2.BIN` and `LOOKS_3.BIN`. The names of alpha 2 are no longer read. Their looks can now be changed too.
+- *Custom Features › Extra Look Packs* has the switch *Use Slots 2 and 3*, and shows My Looks as well.
+- The dials have swapped: rear for the look, front for the slot.
+- Olympus's own Color Creator can't be reached while looks are loaded. Without `LOOKS.BIN` it is as before.
+
+**Known limits**
+- Pack files are read once, at the first half-press. After changing them on a computer, turn the camera off and on.
+- The Control Panel can open `MYLOOKS.BIN`, but B&W looks lose their tones and tints if it is exported there.
+- On the Extra Look Packs page a selected slot shows a small arrow, but there is nothing to open.
+- Changing or saving a look while a movie is recording is not checked.
+
 ## 1.3.0-alpha.2 (2026-12-26, build L11b)
 
 A first test version of 1.3. It includes everything in 1.2.0. (Alpha 1 was only tested on our own camera.)
