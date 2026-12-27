@@ -1888,3 +1888,32 @@ request that doesn't exist (`0x60148ffe`); such a request still gives its packet
 **Tested (X).** `premf/previewtest.mjs` (35 checks: the packet the camera's own code builds, in each state) and the 25 older tests, on om-emu v2026.12.27. An earlier build stopped there on `movhu (abs),a1`; `retfcheck.py` now refuses that form.
 
 **Camera test (open).** As §46, and preview pressed at once after switching from an AF mode to P-MF.
+
+## 48. L15c, and the lens in om-emu (2026-12-28; D, om-emu = X, camera = C, inferred = I)
+
+**The lens in om-emu.** On the local branch `e118-native-lens` (in `build/om-emu-lens`) E118 runs its own lens driver against om-emu's simulated lens, an
+Olympus 12-40: detection, the start's frames, the record (name, zoom, aperture, position) and every command, as bytes. Not there: live view's sync, so in
+`premf/lensreal.mjs` a queued command goes out at once and "live view polls the lens" is set by hand. The commands on the wire (X): `60 80 [action, aperture kind]` + aperture
+u16, u16, two bytes, position u16, one byte (packet + 42); P-MF's distance = `B1 A3 [u16, 5 mm units]`.
+
+**What the simulated lens is told (I).** `0xfe`, "focus as it is", takes it to the last position an action 3 gave it; `B1 A3` doesn't count as one. That is §46's explanation, not something
+read in a lens.
+
+**With that, the camera's behaviour comes out (X).** Autofocus to 300, P-MF at 1 m = 641, preview:
+
+| | preview at once | P-MF settled first |
+|---|---|---|
+| L14e | goes to 300, stays there | not run |
+| L15a | goes to 300; L15a then sends 300 back as if the lens had landed there | stays at 641 |
+| L15b | stays at 641 | stays at 641 |
+| L15c | stays at 641 | stays at 641 |
+
+So L15a's "works in some instances" (C) is how soon preview follows P-MF's move, which fits "the first time after leaving an AF mode".
+
+**L15b's fault (X, D).** Action 3 also sends the byte at packet + 42, which `0x60148f1f` never fills, as `0xfe` doesn't send it. Autofocus puts a setting of its own there and `premf_go`
+0. L15b sent whatever was in that memory (`c0`, `c1`, `00` seen). Not flashed. **L15c** sends 0. `previewtest.mjs` now fills the memory first and refuses anything
+else; L15b fails it.
+
+**Tested (X).** All 26 older tests, `preflash.py`, and `lensreal.mjs` both ways (preview at once, P-MF settled first). Update file `359bd9ee61ca042b…`.
+
+**Camera test (open).** As §47.

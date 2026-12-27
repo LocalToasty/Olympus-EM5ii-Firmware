@@ -42,9 +42,10 @@ const LAND=block+S.premf_land,alloc=async n=>+(await dbg({op:'call',fn:N(0x6016c
 const release=a=>dbg({op:'call',fn:N(0x6016d02c),frame:[0xc0,20],regs:{a0:a}});
 const last=async()=>(await rd(block+S.premf_last,2)).readInt16LE(0);
 // kind 0x21 = preview on (the aperture's code beside it), 1 = off, 0x22, 0x50 = the others: [command, action, aperture, its code, delay, position, flag byte]
-const aper=async(kind=0x21,av=0x880)=>{const arg=await alloc(48);await wr(arg,'00'.repeat(48));await w2s(arg+12,kind,av);await sent();
+const aper=async(kind=0x21,av=0x880)=>{const old=await alloc(148);await wr(old,'c3'.repeat(148));await release(old);const arg=await alloc(48);await wr(arg,'00'.repeat(48));await w2s(arg+12,kind,av);await sent();
   await dbg({op:'call',fn:N(0x60148f1f),frame:[0,0],regs:{a0:arg}});const h=(await dbg({op:'hits',limit:100})).hits;if(h.length!==1) throw Error('packets: '+h.length);
   const a=+h[0].regs.a0,b=await rd(a,148);await release(a);await release(arg);
+  if(b[24]===3&&b[42]) throw Error('the packet carries leftover memory: +42 = '+hx(b[42]));   // autofocus's own setting goes there; the lens gets it with the position
   if(b.readUInt32LE(0)!==arg||b.readUInt32LE(4)!==0x601495b0) throw Error('the packet\'s callback');
   return [b.readUInt16LE(16),b[24],b[25],b.readUInt16LE(28),b.readUInt16LE(26),b[24]===3?b.readInt16LE(40):null];};
 const FE=[0x60,254,2,0x880,0xffff,null],P=p=>[0x60,3,2,0x880,0xffff,p];

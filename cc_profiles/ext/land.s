@@ -11,7 +11,7 @@
  * (-1,a0) = the zoom step, (-5,a0) = the position last seen. -> d0 = 0 nothing, 1 the distance again, 2 give (-5,a0).
  * premf_drive's start sets it to 0, its answer to 3; the answer to the position sets it to 0.
  *
- * land_pv (L15b): the lens command that takes only the aperture somewhere (0x60148f1f: preview, live view's exposure) says
+ * land_pv (L15b, L15c): the lens command that takes only the aperture somewhere (0x60148f1f: preview, live view's exposure) says
  * "focus as it is". In P-MF it says "focus where the lens stands" instead, so it doesn't depend on what the lens remembers. Not while the
  * lens is on its way: then (-1,a0) = 0xff, no zoom step, and land_ev sends the distance again once the lens stands still. The same,
  * beside the position, until the landing is done: the position may still be the one before the move. After it, premf_land = WATCH + messages: if the lens leaves pv_pos all
@@ -51,6 +51,8 @@ land_pv:
 	cmp	0x8000,d1
 	beq	9f
 	movhu	d1,(16,a3)
+	clr	d0
+	movbu	d0,(18,a3)			/* goes out with the position: 0, as premf_go's. The stock code leaves old memory there (L15b sent it) */
 	mov	3,d0				/* LENS_FCS_ACT_MODE_ABS */
 	movbu	d0,(a3)
 	movbu	(a0),d0
