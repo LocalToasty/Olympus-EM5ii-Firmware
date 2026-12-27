@@ -28,7 +28,23 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
-**Version 1.2 (26 December 2026)**
+**Experimental: [1.3.0-alpha.3](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.3.0-alpha.3) (27 December 2026)**, a test version with a major overhaul of how you choose, change and keep looks
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yogihybo/Olympus-EM5ii-Firmware/v1.3.0-alpha.3/docs/img/my_looks.webp" width="480"
+       alt="The new list of looks over live view: the My Looks slot with 01 Velvia v2, 02 Velvia v3 and 03 P1 Astia v2, and the selected look's settings beside it">
+  <br>
+  <sub>The new list, showing looks saved on the camera.</sub>
+</p>
+
+- **A list instead of the colour wheel:** every look by name, with its settings beside it.
+- **My Looks:** change a look on the camera and save it as your own version. It's still there after you turn the camera off.
+- **Slots:** the front dial switches between B&W, your looks, up to two extra look packs and My Looks.
+- **Film:** a picture mode of its own, in place of Color Creator while looks are loaded.
+- **Want to try it?** The [release page](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.3.0-alpha.3) explains how it works and how to install it. It needs Python: the online builder makes 1.2.
+  For everyday use, stay with version 1.2. The rest of this page describes 1.2.
+
+**Version 1.2 (26 December 2026)**, the current version
 - **See what's in a look:** press **INFO** on the Color Creator wheel for a panel with the selected look's colours, grain, tones and tints
   ([how to use it](#looks)). It follows the dial, so you can compare looks.
 - **Change a look on the camera:** every setting on that panel can be changed with the arrow buttons: saturation, grain, glow, white balance shift,
