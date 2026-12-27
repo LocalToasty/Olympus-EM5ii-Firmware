@@ -89,4 +89,4 @@ rear dial and has a hint. All 32 looks of a file, now that Olympus's wheel no lo
 - File names moved down by one: `LOOKS_3.BIN` of L14b / L14c is `LOOKS_2.BIN`, `LOOKS_4.BIN` is `LOOKS_3.BIN`. Rename 3 before 4.
 
 **On the camera (L14d flashed by the user 2026-12-27, Panasonic 20 mm f/1.7):** Extra Look Packs off: B&W, 1, My Looks; on: slot 2 there too. A look of slot 2 changed (P1 Astia,
-grain Fine) and saved as "P1 Astia v2": the first save from an extra pack, both files valid. A photo named Tri-X 400 in its EXIF (from slot 1 or B&W: both have one, not stated).
+grain Fine) and saved as "P1 Astia v2": the first save from an extra pack, both files valid. A photo named Tri-X 400 in its EXIF (slot 1, look 31, says the user): pure grey, so the looks 30..32 work in a photo.
