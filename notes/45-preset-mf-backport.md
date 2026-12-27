@@ -1832,3 +1832,31 @@ subject varies a little between lenses (I: each lens's own distance report). Non
 
 **Open (C).** Whether the 12-32's reported distance is as reliable as its table. If it is coarse, the correction could still miss. clarence-35's bar readings suggest it
 tracks.
+
+## 46. L15a: aperture preview took the lens off the preset (2026-12-28; D, om-emu = X, camera = C, inferred = I)
+
+**The bug (C, L14e).** P-MF at 1 m, the lens there. Aperture preview on: the focus goes to wherever autofocus last took it. Preview off doesn't
+bring it back; C-AF and P-MF again does. Photos are fine.
+
+**What preview sends (D).** On = `0x601489a2`, off = `0x60148a37`, the number of previews = u16 `0x6182d084`. In live view both send one lens command `0x60`
+(`0x60148f1f`, packet built by `0x60161e10`) with focus mode `0xfe`, "as it is", the aperture and no position. P-MF's distance goes out as DST_ABS,
+a packet of another family (`B0`/`B1 A3`). So the lens seems to take "as it is" as "the last position a `0x60` gave you" (I; that part is inside the lens).
+Nothing else in the camera's code moves the lens there with Full-time AF off (D).
+
+**The fix, two parts.**
+
+1. After a DST_ABS move that was answered without an error, and once the lens has been still in one place for 7 GUI messages (about a second), P-MF sends the lens its own
+   position (record + 38) with `premf_go`: `0x60`, action 3, aperture as it is. Once per drive, so AF-ON is still left alone. After a zoom that position is wrong, so once the
+   zoom rests the distance is sent again, and then the new position. Not for adapted lenses, nor without a known position. Lenses P-MF moves by position get a
+   `0x60` anyway. Code: `ext/land.s` (second block), called from `premf_tick`.
+2. Full-time AF (setting 98, `through_af`, off by default) runs an AF job in live view without a half-press. In P-MF the focus task now reads it as off
+   (`premf_ftaf`; the call at `0x6047c960` goes to a stub). On the Preset MF screen it reads as set.
+
+Without the second block, part 1 is absent and P-MF works as in L14e.
+
+**Room.** 36 B left in the first block, 156 B in the second.
+
+**Tested (X).** `premf/landtest.mjs`: what is sent, and when. om-emu has no lens, so whether the lens then stays put is for the camera.
+
+**Camera test (open).** AF on something near, P-MF at 1 m, wait two seconds, preview on and off: the lens stays at 1 m. The same after zooming. Preview pressed within about a second of
+P-MF moving the lens can still take it off (I).

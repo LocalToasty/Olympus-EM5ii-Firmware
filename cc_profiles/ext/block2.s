@@ -12,7 +12,8 @@
 	.hword	0, 0
 	.long	0
 	.long	b2_init				/* +16 */
-	.long	0, 0				/* +20 free */
+	.long	land_ev				/* +20 after P-MF moved the lens by distance (land.s) */
+	.long	0				/* +24 free */
 	.long	b2_ev				/* +28 on every GUI message (grain.s) */
 	.long	0				/* +32 free */
 	.long	pk_look				/* +36 which pack (packs.s): find_look's entry; on the other processor too */
@@ -73,4 +74,5 @@ film_symb:
 	.incbin	"ext/film_sym.rle"
 	.global	film_symb, film_symn
 	.equ	film_symn,	. - film_symb - 4
+	.include	"land.s"
 	.balign	4

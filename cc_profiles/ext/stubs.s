@@ -132,6 +132,13 @@ t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byt
 	mov	(d0,a0),d1
 	mov	d1,(16,sp)
 	jmp	SYM_BACK
+	.global	t_ftaf
+t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property read for Full-time AF, 0x6047c960 (a1 is free there): */
+	cmp	2,a1				/* the jump at +20 in the block's header, which keeps this short */
+	bls	1f
+	add	20,a1
+	jmp	(a1)
+1:	jmp	PROP_READ
 	.section .s1b, "ax"
 	.global	t_want
 /* the test of the UP arrow over the picture mode bar (l6l_arrow.S want, d0 = the slot's picture): is it the one 3440 has now, stock's or Film's? */

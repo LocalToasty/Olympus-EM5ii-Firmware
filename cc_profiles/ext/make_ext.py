@@ -26,8 +26,8 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(r"C:\msys64\opt\mn10300\bin")
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L14e"
-VERSION = "1.3.0-alpha.3"                     # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L15a"
+VERSION = "1.3.0-L15a"                     # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -65,7 +65,7 @@ CONST = dict(CF_FIRST=2287, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x2
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
              SET_VIS_ALL="set_vis_all", HUD_ITEMS="hud_items", HUD_HOOK="hud_hook", PREMF_HOOK="premf_hook",
              GOTO="premf_goto", BUILD="premf_build")
-IMG_FW = dict(STATE=STATE, GETTER_W=0x602D6BC4, EVENT_FILTER=0x60CEC1D1, ARROW_POST=ARROW_POST, IMG_BACK=0x60BC57A9, IMG_ID=0x60BC57AD, OSD_NEXT=0x605F6440,
+IMG_FW = dict(STATE=STATE, PROP_READ=0x60076BC6, GETTER_W=0x602D6BC4, EVENT_FILTER=0x60CEC1D1, ARROW_POST=ARROW_POST, IMG_BACK=0x60BC57A9, IMG_ID=0x60BC57AD, OSD_NEXT=0x605F6440,
               IDX_BACK=0x60CD8FA6, IDX_OUT=0x60CD8FC7, LV_BACK=0x60C53A71, BAR_BACK=0x60C7DF27, HLS_NEXT=SHOT_TRY, GET_BACK=0x602D6BD2,
               SET_BACK=0x602D6C35, LOCK_BACK=0x6047D4FA, JUDGE_MF=0x6047E22C, JUDGE_NOT=0x6047E23C, IS_MFS=0x6076F047,
               MFS_BACK=0x6076F667, SCHEAP_PHYALLOC=0x60023452, SCHEAP_PHYFREE=0x60023491, AFM_BACK=0x60CDDB28,
@@ -113,6 +113,7 @@ MENU_EDITS = [
 ]
 REC_AT = 0x60E161B8
 TOUCH = 0x606E80EF                             # getTouchAction: call GETTER_W,[],4 (7 B), sent to t_touch
+FTAF = 0x6047C960                              # the focus task's read of Full-time AF: call PROP_READ,[d2,d3],12 (7 B), sent to t_ftaf
 
 
 def run(*a):
@@ -274,7 +275,8 @@ def main():
             ours = ours(s) if callable(ours) else bytes.fromhex(ours) if isinstance(ours, str) else ours
             put(a, ours, was)
         put(TOUCH + 1, struct.pack("<i", s["t_touch"] - TOUCH), struct.pack("<i", 0x602D6BC4 - TOUCH) + b"\0\4")
-        assert old[off(TOUCH)] == 0xDD
+        put(FTAF + 1, struct.pack("<i", s["t_ftaf"] - FTAF), struct.pack("<i", 0x60076BC6 - FTAF))
+        assert old[off(TOUCH)] == old[off(FTAF)] == 0xDD and load_index(s["t_ftaf"]) <= load_index(FTAF)
         slot = 0x60F0 & 511
         while struct.unpack_from("<I", stock, off(HASH + 8 * slot))[0]:
             slot = (slot + 1) & 511
@@ -378,7 +380,7 @@ def main():
     r2["edits"] += [{"addr": hex(base + t2), "new": blob2[:used2].hex()}, {"addr": hex(base + t), "new": blob[:k].hex()}, {"addr": hex(base + t + k + 80), "new": blob[k + 80:used].hex()}]
     r2["notes"] = (f"{STEP} = L6n with the distance bar moved into a feature block in the flash tail, together with Preset MF (P-MF), an AF mode "
                    "that keeps the lens at a saved distance. The image keeps a loader and guarded hooks; without a valid block they do "
-                   "what the stock code did (notes/31, 45, 46). Against L6o: P-MF follows the Fn lever and is offered in both its positions, each with its own distance; the touch screen neither focuses nor, as a shutter, refocuses (notes/45 §33-35); one lens command at a time, none to a lens that is not ready (§36); the lens is moved to a position from its own table, as autofocus moves it (§37) for lenses that don't answer the distance command (§40); the Preset MF screen takes infinity from a half-press (§38) and shows the lens's focus as it is (§39). Against L6w: P-MF is also offered in the menu's AF Mode list (Custom Menu A), which showed a blank row (notes/45 §44). Against L6y: a lens moved by position whose own distance afterwards is more than 1/16 off the one set is moved again, with its table's nearest focus scaled by the difference (notes/45 §45). Against L7a: INFO on the Color Creator wheel shows and hides the selected look's settings (notes/51); only the feature block differs. Against L7b: a second block of up to 32 KiB, loaded by the first from flash 0x41420000, holds the look info panel (notes/46), where every setting of a look can be changed until power-off (notes/52, 53, 55). One new hook in the image, its code in the second block: on a look the Color Creator wheel is grey (notes/54). Against L11b: a list of looks in the wheel's place, changed looks saved on the card as My Looks, and the picture mode Film (notes/57, 58, 59); the grey wheel's hook is gone.")
+                   "what the stock code did (notes/31, 45, 46). Against L6o: P-MF follows the Fn lever and is offered in both its positions, each with its own distance; the touch screen neither focuses nor, as a shutter, refocuses (notes/45 §33-35); one lens command at a time, none to a lens that is not ready (§36); the lens is moved to a position from its own table, as autofocus moves it (§37) for lenses that don't answer the distance command (§40); the Preset MF screen takes infinity from a half-press (§38) and shows the lens's focus as it is (§39). Against L6w: P-MF is also offered in the menu's AF Mode list (Custom Menu A), which showed a blank row (notes/45 §44). Against L6y: a lens moved by position whose own distance afterwards is more than 1/16 off the one set is moved again, with its table's nearest focus scaled by the difference (notes/45 §45). Against L7a: INFO on the Color Creator wheel shows and hides the selected look's settings (notes/51); only the feature block differs. Against L7b: a second block of up to 32 KiB, loaded by the first from flash 0x41420000, holds the look info panel (notes/46), where every setting of a look can be changed until power-off (notes/52, 53, 55). One new hook in the image, its code in the second block: on a look the Color Creator wheel is grey (notes/54). Against L11b: a list of looks in the wheel's place, changed looks saved on the card as My Looks, and the picture mode Film (notes/57, 58, 59); the grey wheel's hook is gone. Against L14e: after a move by distance P-MF gives the lens its own position back as autofocus's command, so that aperture preview keeps it there, sends the distance again after a zoom, and Full-time AF is off in P-MF (notes/45 §46).")
     update = l6j.repack.reconstruct([l6j.repack.replace_payload(oem, bytes(img))])
     assert l6j.repack.parse(update)[0].payload == bytes(img) == l6j.build(r2, oem, penf)
     r2["patched_main_sha256"], r2["update_sha256"] = sha(img), sha(update)

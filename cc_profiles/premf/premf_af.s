@@ -5,7 +5,7 @@
 # cell / bar-screen icon / INFO hooks.
 	.equ NO_POS, 0x10000
 	.text
-	.global premf_dist, premf_save, premf_touch
+	.global premf_dist, premf_save, premf_touch, premf_ftaf
 	.global premf_ev, premf_tick, premf_drive, premf_get, premf_set, premf_lock, premf_judge, premf_mfs, premf_img, premf_on, premf_rec, premf_str, premf_idx, premf_scpl, premf_lvl, premf_info, premf_lvcode
 premf_img:                       # d0 = image id; returns a0 = &table entry (callers load the record from it)
 	mov d0,d1
@@ -142,6 +142,16 @@ premf_touch:                     # getTouchAction's read of the AF mode in use (
 	ret [],4
 1:	mov 25,d0
 	jmp GETTER_W
+premf_ftaf:                      # the focus task's read of Full-time AF (setting 98; 0x6047c960, a call PROP_READ,[d2,d3],12), whose
+	call premf_still,[],4    # AF job runs in live view without a half-press: off in P-MF
+	cmp 0,d0
+	beq 1f
+	clr d0
+	ret [d2,d3],12
+1:	mov (0xa1c1d054),a0      # as at the site
+	mov 0x8a21,d0
+	clr d1
+	jmp PROP_READ
 premf_on:                        # d0 = the side whose AF mode is in use and is PreMF (1 or 2), else 0; call [],4. Uses d0, d1, a0, a1
 	add -4,sp                # (the getter keeps d2, d3, a2, a3). Setting 536: 0 = 290 is in use, 1 = 537
 	mov 536,d0
@@ -419,7 +429,7 @@ premf_tick:                      # Step 6, the drive (notes/45 §6): on every GU
 	movbu d0,(premf_fixn)    # (0) a new drive: the correction may look again
 	bra 2f
 5:	cmp NO_POS,a3            # driven: again only when the position has changed, as it does with the zoom. 3 steps or
-	beq 9f                   # less don't count. Without a table the lens keeps the distance itself
+	beq 10f                  # less don't count. Driven by distance: premf_land's part
 	call premf_fix,[d2,d3,a2,a3],24
 	cmp 0,d0                 # the lens says it landed elsewhere: the position again, with the corrected table
 	beq 5f
@@ -434,7 +444,9 @@ premf_tick:                      # Step 6, the drive (notes/45 §6): on every GU
 	add 3,d1
 	cmp 6,d1
 	bls 9f
-2:	mov d2,d0
+2:	movbu (8,a2),d0
+	movhu d0,(premf_kz)      # and premf_land = 0: the answer to this drive sets it
+	mov d2,d0
 	mov a3,d1
 	call premf_drive,[d2,d3,a2,a3],24
 	cmp 0,d0                 # no request free: the next message tries again
@@ -445,6 +457,18 @@ premf_tick:                      # Step 6, the drive (notes/45 §6): on every GU
 	mov PMF_FL,a0
 	bset d3,(a0)
 	bra 9f
+10:	mov (b2_land),a1         # by distance: has the lens landed (ext/land.s, in the second block)? 1 = the zoom moved, the
+	cmp 0,a1                 # distance again; 2 = its position, now in premf_last, goes back to it by autofocus's command
+	beq 9f
+	mov premf_land,a0
+	calls (a1)
+	cmp 0,d0
+	beq 9f
+	btst 1,d0
+	bne 2b                   # (a3 is NO_POS)
+	movhu (premf_last),d1
+	call premf_go,[d2,d3,a2,a3],24
+	bra 9f                   # (not sent: premf_land stays, the next message tries again)
 7:	btst 9,(PMF_FL)          # the lens has gone after a drive: count it
 	beq 9f
 	movbu (premf_lost),d0
@@ -662,15 +686,19 @@ premf_drive:                     # d1 = motor position: premf_go. NO_POS: by dis
 premf_done:                      # the request's callback (the done-handler calls it with calls, a0 = the request, also for a
 	add -8,sp                # refused or failed command): free it
 	exthu d0
+	movbu (premf_busy),d1
+	cmp 3,d1
+	bne 1f
+	cmp 0,d0                 # done by distance: premf_land = 3, ext/land.s's start
+	beq 2f
 	cmp 0x6c20,d0            # the lens never answered DST_ABS: by position from here on, and at the next message
 	bne 1f
-	movbu (premf_busy),d0
-	cmp 3,d0
-	bne 1f
-	movbu d0,(premf_by)
+	movbu d1,(premf_by)
 	mov 0x8000,d0
 	movhu d0,(premf_last)
-1:	clr d0
+1:	clr d1
+2:	movbu d1,(premf_land)
+	clr d0
 	movbu d0,(premf_busy)
 	call LENS_FREE,[d2,d3],20
 	add 8,sp
@@ -681,7 +709,9 @@ premf_busy: .byte 0              # a drive is unanswered. Read with premf_lost a
 premf_last: .short 0             # the position last driven to
 premf_by: .byte 0                # this lens is driven by position: it didn't answer DST_ABS
 premf_fixn: .byte 0              # corrections since the last drive or zoom step (premf_fix)
-premf_kz: .byte 0                # the zoom step they were for
+	.balign 2                # premf_last, premf_kz and premf_land: ext/land.s reads them at -5, -1 and 0 from premf_land
+premf_kz: .byte 0                # the zoom step they, or the last drive, were for
+premf_land: .byte 0              # after a drive by distance: ext/land.s's count
 	.balign 2
 premf_k: .short 0                # the correction to the nearest focus, x 1/1024 (0 = none)
 	.balign 2

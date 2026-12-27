@@ -49,7 +49,8 @@
 	.hword	0, 0
 	.long	0
 	.long	ext_init
-	.long	0, 0, 0
+	jmp	premf_ftaf			/* +20 the focus task's read of Full-time AF (t_ftaf) */
+	.space	7
 
 /* entry table: 16 B each, at 32 + 16 n (stubs.s has the same order). A guarded stub has pushed 8 B and kept a0 at
    (4,sp): undo that, then the handler runs with every register and the stack as at the hook site. */
@@ -366,6 +367,8 @@ ext_init:
 	call	b2_load,[],0
 	cmp	0,a0
 	beq	9f
+	mov	(20,a0),d0
+	mov	d0,(b2_land)
 	mov	(28,a0),d0
 	mov	d0,(b2_msg)
 	mov	(36,a0),d0
@@ -1037,7 +1040,8 @@ hud_ptr:	.long	w_hud - 7360		/* the bar's BSS_PACK_PTR: its state no longer sits
 	.balign	4
 work:
 w_hud:		.space	160			/* hud_dof's state + Preset MF's fields (premf_screen.s) */
-	.global	b2_msg, b2_str
+	.global	b2_msg, b2_str, b2_land
+b2_land:	.space	4			/* where the lens landed (land.s), 0 = no such block */
 b2_sync:	.space	4			/* the same: the extra packs on or off, and the look's name */
 b2_str:		.space	4
 b2_sym:		.space	4			/* Film's symbol, 0 = none */
