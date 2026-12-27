@@ -24,5 +24,7 @@ for f in ("block.elf", "block2.elf"):
             if t: q.append(int(t[1], 16))
             if o not in ("bra", "jmp"): q.append(nxt.get(x))
     print(f, len(order), "instructions:", " ".join(f"{a:x}->{b:x}" for a, b in sorted(hits)) or "none")
-    bad += len(hits)
+    odd = [f"{a:x}" for a in order if re.match(r"mov[bh]u$", ins[a][0]) and re.search(r",a[0-3]$|^a[0-3],", ins[a][1])]     # om-emu faults on these; Olympus's CPU not tried
+    print("   bytes or halfwords to or from an address register:", " ".join(odd) or "none")
+    bad += len(hits) + len(odd)
 sys.exit(bad > 0)

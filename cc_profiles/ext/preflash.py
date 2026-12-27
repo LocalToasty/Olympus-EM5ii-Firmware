@@ -53,7 +53,7 @@ def main():
     t2 = X.EXT2_FLASH - X.FLASH_BASE
     d = [i for i in (j + tail for j in d) if not (tail <= i < tail + X.EXT_SIZE or t2 <= i < t2 + X.EXT2_SIZE)]
     ours = [(X.HUD_JMP, X.hud.CAVE1_STR + X.hud.CAVE1_LEN), (X.S1A, X.S1A + X.S1_LEN), (X.S1B, X.S1B + X.S1_LEN)] + [(a, a + X.SITE_LEN[a]) for a, _, _ in X.SITES] + \
-        [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
+        [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), *[(a, a + len(w) // 2) for a, w, _ in X.PV_EDITS], (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
     d = [i for i in d if not any(a <= base + i < b for a, b in ours)]
     d = [i for i in d if not ((0x60F4DF4C <= base + i < 0x60F4DFDC or 0x60F510B8 <= base + i < 0x60F510C0) and img[i] == stock[i])]   # the tab's old action list: Olympus's own again
     d = [i for i in d if not (0x60B083A6 <= base + i < 0x60B083AC and img[i] == stock[i])]   # the grey wheel's hook, gone with L14a
@@ -66,7 +66,7 @@ def main():
     spans = [(off(a), off(a) + n) for a, n in [(getattr(X.hud, f"CAVE{i}_STR"), getattr(X.hud, f"CAVE{i}_LEN")) for i in range(1, 8)]]
     spans += [(off(a), off(a) + X.S1_LEN) for a in (X.S1A, X.S1B)] + [(off(a), off(a) + 7) for a, _, _ in X.SITES]
     spans += [(off(a), off(a) + (len(bytes.fromhex(w)) if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS]
-    spans += [(off(X.PANEL_SLOT), off(X.PANEL_SLOT) + 4), (off(X.PANEL_SLOT2), off(X.PANEL_SLOT2) + 4), (off(X.MEMBERS), off(X.MEMBERS) + 4), (off(X.MEMBERS2), off(X.MEMBERS2) + 4), (off(X.TOUCH), off(X.TOUCH) + 5), (off(X.FTAF), off(X.FTAF) + 5), (off(0x60DF5210), off(0x60DF5210) + 8), (t, t + X.EXT_SIZE), (t2, t2 + X.EXT2_SIZE)]
+    spans += [(off(X.PANEL_SLOT), off(X.PANEL_SLOT) + 4), (off(X.PANEL_SLOT2), off(X.PANEL_SLOT2) + 4), (off(X.MEMBERS), off(X.MEMBERS) + 4), (off(X.MEMBERS2), off(X.MEMBERS2) + 4), (off(X.TOUCH), off(X.TOUCH) + 5), (off(X.FTAF), off(X.FTAF) + 5), *[(off(a), off(a) + len(w) // 2) for a, w, _ in X.PV_EDITS], (off(0x60DF5210), off(0x60DF5210) + 8), (t, t + X.EXT_SIZE), (t2, t2 + X.EXT2_SIZE)]
     diff = [i for i in range(len(img)) if img[i] != old[i]]
     stray = [hex(base + i) for i in diff if not any(a <= i < b for a, b in spans)]
     chk("only the caves, the hook sites, five table slots, the menu edits and the two blocks in the flash tail differ from L6n", not stray, f"{len(diff)} bytes {stray[:5]}")

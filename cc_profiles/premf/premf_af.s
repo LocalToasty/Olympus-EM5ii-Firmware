@@ -5,7 +5,7 @@
 # cell / bar-screen icon / INFO hooks.
 	.equ NO_POS, 0x10000
 	.text
-	.global premf_dist, premf_save, premf_touch, premf_ftaf
+	.global premf_dist, premf_save, premf_touch, premf_ftaf, premf_pv
 	.global premf_ev, premf_tick, premf_drive, premf_get, premf_set, premf_lock, premf_judge, premf_mfs, premf_img, premf_on, premf_rec, premf_str, premf_idx, premf_scpl, premf_lvl, premf_info, premf_lvcode
 premf_img:                       # d0 = image id; returns a0 = &table entry (callers load the record from it)
 	mov d0,d1
@@ -612,6 +612,16 @@ premf_fix:                       # d2 = distance (5 mm units), a2 = the lens rec
 	ret [d2,d3,a2,a3],24
 9:	clr d0
 	ret [d2,d3,a2,a3],24
+	.ifdef EXT_BLOCK
+premf_pv:                        # from 0x60148f82 (d3 = the lens record, a3 = the packet + 24): land_pv in ext/land.s, 2 bytes before land_ev
+	mov (b2_land),a1
+	cmp 0,a1
+	beq 1f
+	mov premf_land,a0
+	add -2,a1
+	calls (a1)
+1:	jmp PV_BACK
+	.endif
 premf_go:                        # d1 = the position: autofocus's own move (0x60452680; notes/45 §37), command 0x60 with action 3. d0
 	mov d1,d3                # and the frame as premf_drive, which jumps here
 	call LENS_POLL,[d2],8    # only while live view polls the lens, as the camera's own senders check: otherwise nothing

@@ -50,7 +50,8 @@
 	.long	0
 	.long	ext_init
 	jmp	premf_ftaf			/* +20 the focus task's read of Full-time AF (t_ftaf) */
-	.space	7
+	jmp	premf_pv			/* +25 a lens command for the aperture only (0x60148f1f; land.s) */
+	.space	2
 
 /* entry table: 16 B each, at 32 + 16 n (stubs.s has the same order). A guarded stub has pushed 8 B and kept a0 at
    (4,sp): undo that, then the handler runs with every register and the stack as at the hook site. */

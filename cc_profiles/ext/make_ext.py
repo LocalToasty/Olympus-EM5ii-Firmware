@@ -26,8 +26,8 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(r"C:\msys64\opt\mn10300\bin")
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L15a"
-VERSION = "1.3.0-L15a"                     # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L15b"
+VERSION = "L15b"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -51,7 +51,7 @@ FW = dict(
     OBJ_SETDESC=0x60BB95D7, SET_PALETTE=0x60CD9A9B, DRAWCTRL=0x60BCA3F8, DRAW_MODE=0x60BCA57A,
     PMF_FL=0xA1C18AFA, AF_START=0x60B939C5, AF_END=0x60B93C2C, AF_W=0x602A6050, SHOWPANEL=0x60CED92C,
     SET_STRID=0x60BF3968, STRIP_DESC=0x60E161B0, POST_CA=0x60CED7B6, LENS_INFO=0x6014FF1B, LENS_STAT=0x6014D7B2, LENS_ALLOC=0x6016CF69,
-    LENS_POST=0x6016A696, LENS_FREE=0x6016D02C, LENS_NATIVE=0x6014D6A3, LENS_ACT=0x6014E751, LENS_POLL=0x60174071, PROP_READ=0x60076BC6, PROP_WRITE=0x60076C9D, GETTER_W=0x602D6BC4,
+    LENS_POST=0x6016A696, LENS_FREE=0x6016D02C, LENS_NATIVE=0x6014D6A3, LENS_ACT=0x6014E751, LENS_POLL=0x60174071, PV_BACK=0x60148F82, PROP_READ=0x60076BC6, PROP_WRITE=0x60076C9D, GETTER_W=0x602D6BC4,
     INFO_STOCK=0x60CB7DDD, IDX_BACK=0x60CD8FA6, IDX_OUT=0x60CD8FC7, LV_SHOW=0x60C53A73, LV_HIDE=0x60C53A94,
     OSD_NEXT=0x605F6440, LOCK_BACK=0x6047D4FA, JUDGE_MF=0x6047E22C, JUDGE_NOT=0x6047E23C, MFS_BACK=0x6076F667,
     IS_MFS=0x6076F047, GET_BACK=0x602D6BD2, SET_BACK=0x602D6C35, BAR_BACK=0x60C7DF27, AFM_BACK=0x60CDDB28,
@@ -114,6 +114,13 @@ MENU_EDITS = [
 REC_AT = 0x60E161B8
 TOUCH = 0x606E80EF                             # getTouchAction: call GETTER_W,[],4 (7 B), sent to t_touch
 FTAF = 0x6047C960                              # the focus task's read of Full-time AF: call PROP_READ,[d2,d3],12 (7 B), sent to t_ftaf
+# the lens command for the aperture only (0x60148f1f), "focus as it is": P-MF gives it the lens's position (land.s). This code is in sec1 and may run
+# before anything of ours is loaded, so the test of STATE is in it too, where it logged a kind of request that doesn't exist (it still gives that one's packet back)
+PV_EDITS = [(0x60148F79, "fcccffff0000f87302", "80fff87302cc8000cb"),       # mov 0xffff,d0 / movhu d0,(2,a3), shorter; bra 0x60148ffe
+            # mov (STATE),a1 / cmp 2,a1 / bhi +5 / bra 0x60148f82 / add 25,a1 / jmp (a1): the block's header + 25
+            (0x60148FFE, "80014204f0604208fccc06200014dda2b1edfff02c", "fca1" + struct.pack("<I", STATE).hex() + "b502c505cc7aff2119f0f5cbcbcbcb"),
+            (0x60148FB9, "ca45", "ca5a")]               # that other kind of request: to 0x60149013, which gives the packet back
+assert all(len(a) == len(b) for _, a, b in PV_EDITS)
 
 
 def run(*a):
@@ -174,6 +181,8 @@ def build_block2():
         blob, s, used = link(objs, "block2", script, 0x5000, {**FW, "work2_words": size // 4})
         size = s["work2_end"] - s["work2"]
     assert s["work2_end"] <= EXT2_SIZE and s["work2"] >= used
+    at = s["land_ev"] - 2                      # premf_pv calls it there
+    assert blob[at] == 0xCA and at + struct.unpack_from("<b", blob, at + 1)[0] == s["land_pv"]
     print(f"block 2: {used} B stored + {size} B at run time; {EXT2_SIZE - s['work2_end']} B left of {EXT2_SIZE}")
     return blob, s, used
 
@@ -276,6 +285,8 @@ def main():
             put(a, ours, was)
         put(TOUCH + 1, struct.pack("<i", s["t_touch"] - TOUCH), struct.pack("<i", 0x602D6BC4 - TOUCH) + b"\0\4")
         put(FTAF + 1, struct.pack("<i", s["t_ftaf"] - FTAF), struct.pack("<i", 0x60076BC6 - FTAF))
+        for a, was, ours in PV_EDITS:
+            put(a, bytes.fromhex(ours), bytes.fromhex(was))
         assert old[off(TOUCH)] == old[off(FTAF)] == 0xDD and load_index(s["t_ftaf"]) <= load_index(FTAF)
         slot = 0x60F0 & 511
         while struct.unpack_from("<I", stock, off(HASH + 8 * slot))[0]:

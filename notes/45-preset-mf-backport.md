@@ -1860,3 +1860,31 @@ Without the second block, part 1 is absent and P-MF works as in L14e.
 
 **Camera test (open).** AF on something near, P-MF at 1 m, wait two seconds, preview on and off: the lens stays at 1 m. The same after zooming. Preview pressed within about a second of
 P-MF moving the lens can still take it off (I).
+
+## 47. L15b: the command itself carries the position (2026-12-28; D, om-emu = X, camera = C, inferred = I)
+
+**L15a on the camera (C).** The fix of §46 works only sometimes; the user saw no pattern, perhaps the first time after leaving an AF mode.
+
+**What it could miss (D).** Its position goes out once, about a second after the lens stands still, counted in GUI messages; how often those come with the camera idle was never measured, so it may be much longer. Preview before that finds the lens
+with autofocus's position. If the lens then goes there and stands still, L15a sends it *that* position, as if it had landed. A refused command isn't repeated.
+And `0x60148f1f` ("focus as it is", `0xfe`) isn't preview's alone: `0x60148e7c` sends it too, called from the exposure code (`0x605ca731`, `0x605ca84a`, `0x605caad7`)
+and from autofocus. Which of these happened on the camera isn't known (I).
+
+**L15b.**
+
+1. In P-MF, `0x60148f1f`'s packet says action 3 with the lens's position now (record + 38) instead of `0xfe`: no memory of the lens's is involved. Aperture and the rest are
+   stock's. Where AF-ON has moved the lens, it stays there. `land_pv` in `ext/land.s`.
+2. While a drive is unanswered or the lens moves, the packet stays stock's, and the distance is sent again once the lens stands still, after 2 messages instead of 7. The
+   same, beside the position, while the landing of §46 is still pending.
+3. For 12 messages after the command P-MF watches the position. If the lens leaves it by more than 3 steps, the distance is sent again.
+4. §46's landing stays as it was.
+
+**The hook.** `0x60148f1f` is in sec1 and may run before sec2 is loaded, so a stub elsewhere isn't safe. The test of STATE is in the function itself, in place of the error log for a kind of
+request that doesn't exist (`0x60148ffe`); such a request still gives its packet back. It runs with interrupts masked, so `land_pv` reads memory only, no settings
+(`PMF_FL`: P-MF has driven the lens, and the Preset MF screen isn't up).
+
+**Room.** The first block is full to the byte (36 B of its tables' area left); the second has 24 B.
+
+**Tested (X).** `premf/previewtest.mjs` (35 checks: the packet the camera's own code builds, in each state) and the 25 older tests, on om-emu v2026.12.27. An earlier build stopped there on `movhu (abs),a1`; `retfcheck.py` now refuses that form.
+
+**Camera test (open).** As §46, and preview pressed at once after switching from an AF mode to P-MF.
