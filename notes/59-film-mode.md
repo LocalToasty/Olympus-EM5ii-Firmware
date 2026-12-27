@@ -1,6 +1,6 @@
 # 59. Film mode: a picture mode of its own in Color Creator's place (L14a, 1.3.0-film1)
 
-**Status:** 2026-12-27, all 24 om-emu tests and the 21 pre-flash checks pass (image `4ab87f1ecee460ce`, update file `c04f9d942f3ab435`). Not on the camera yet.
+**Status:** 2026-12-27, all 24 om-emu tests and the 21 pre-flash checks pass (L14a: image `4ab87f1ecee460ce`, update file `c04f9d942f3ab435`). **On the camera since L14b, released in 1.3.0-alpha.3 (L14e);** results at the end.
 
 With looks loaded, picture mode 0x6f is **Film**: its own icon and name, and the list of looks (notes/57) without a "Color Creator" entry.
 Without `LOOKS.BIN` it is Color Creator as Olympus made it: wheel, icon and name.

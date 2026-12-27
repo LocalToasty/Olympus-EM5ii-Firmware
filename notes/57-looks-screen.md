@@ -67,4 +67,4 @@ The list's tests put junk at address 0 first. **A stock handler borrowed for a s
 
 Ruled out on the way: the GUI's memory pools (table `0x60de39a0`; the panels take turns in two of 250,016 B, at most 58 % used, the list with settings 24,896 B).
 
-Checked (L12c): all 24 om-emu tests and the 20 pre-flash checks pass. Not yet on the camera.
+Checked (L12c): all 24 om-emu tests and the 20 pre-flash checks pass. On the camera since: the half-press no longer crashes (notes/58).

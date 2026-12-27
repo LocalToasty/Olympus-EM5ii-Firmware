@@ -57,6 +57,9 @@ The E-M5 Mark II (TruePic VII) predates the PEN-F / E-P7 `COLOR 1–4` picture m
 
 ### Why Color Creator Is the Look Selector
 
+*The reasons for the choice, as made for 1.0. Since L14e the wheel has given way to the [list of looks](#list-of-looks-my-looks-and-film-l14e), and the mode is shown as Film while looks are loaded; underneath it is still
+Color Creator with the same two settings, so the first reason holds.*
+
 Upstream Caduceus puts looks in the E-P7's **COLOR 1–4 Color Profile** slots. The E-M5 Mark II has no
 Color Profile modes, so the port needs another control that already exists on the camera
 ([`notes/13`](../notes/13-live-picker-tier2-feasibility.md)). **Color Creator** (picture mode 9) is the
@@ -78,6 +81,9 @@ natural one:
   and Art Filter is left alone.
 
 ### How It Works on the Camera (`Color Creator` Dial: `Fn2` or UP in the Super Control Panel)
+*Up to 1.2, and in the 1.3 alphas before L14e. Since L14e: the picture mode is Film, `Fn2` or UP opens the [list of looks](#list-of-looks-my-looks-and-film-l14e), slot numbers start at 1, there is no stock Color Creator while looks are loaded,
+and a pack can hold 32 looks. What is said of rendering, EXIF and playback still holds.*
+
 - **Colour Mode (`Vivid = -3..+3`, default `0`):**
   - **Slot `0`:** **100% stock Color Creator** (never lost).
   - **Slots `1..29`:** **Caduceus looks `0..28`** from `C:\E118MOD\LOOKS.BIN` — a 1:1 fit for all **29 colour film simulations** in Caduceus Standard 1.3 (`Velvia` on 1, `Astia` on 2, `Cl. Chrome` on 3, `Classic Neg` on 4, …, `Portra 400` on 10, `CineStill800` on 14, `Faux IR` on 16, `Agfa Vista` on 23, `Polaroid` on 27, `Atrophy` on 29). Custom `class == 1` mono looks placed in Slots `1..29` also render as true monochrome.
@@ -677,7 +683,7 @@ all pre-flash checks, then flashed 2026-12-23 (`4f317dd6…`): live view follows
 *With looks loaded the wheel can no longer be opened, so this hook and its code are gone; `0x60b083a6` is stock again.*
 
 The graphics chip draws the wheel from a picture sheet that the camera reads into memory each time the wheel opens. Hook 30, right after that read, writes a grey copy of the plain ring over the
-tinted one, which only slots 1-29 use. Slot 0 and Partial Color keep their colours. It needs a pack with all 29 slots filled. Code: [`ring.s`](../cc_profiles/ext/ring.s); how the wheel is drawn:
+tinted one, which only slots 1-29 use. Slot 0 and Partial Color keep their colours. It needs a pack with all 29 slots filled. Code: [`ring.s`](https://github.com/yogihybo/Olympus-EM5ii-Firmware/blob/v1.3.0-alpha.2/cc_profiles/ext/ring.s); how the wheel is drawn:
 [`notes/54`](../notes/54-wheel-drawing.md). Checked on Olympus's own sheet in `verify_flash_ext.mjs`, then on the camera (2026-12-23).
 
 ### Extra look packs (L11b)
@@ -930,9 +936,9 @@ setting value lists; copied within the user's own E-M5 II file), and two copy in
 the main image, the update file and the restore file equal the camera-tested build.
 
 ### Make Your Own Looks
-1. Open the **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**, choose or edit up to 29 colour looks, and export **`LOOKS.BIN`** (v3 or v4). The Control Panel has an **Olympus OM-D E-M5 Mark II** target in its camera chooser, which exports `E118MOD/LOOKS.BIN` (added upstream in [`cakelesscoder/caduceus-ep7#74`](https://github.com/cakelesscoder/caduceus-ep7/pull/74), merged 2026-12-11).
+1. Open the **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**, choose or edit up to 32 looks (29 up to version 1.2), and export **`LOOKS.BIN`** (v3 or v4). The Control Panel has an **Olympus OM-D E-M5 Mark II** target in its camera chooser, which exports `E118MOD/LOOKS.BIN` (added upstream in [`cakelesscoder/caduceus-ep7#74`](https://github.com/cakelesscoder/caduceus-ep7/pull/74), merged 2026-12-11).
 2. Copy `LOOKS.BIN` to **`E118MOD/LOOKS.BIN`** on your SD card.
-3. Power on, **half-press the shutter once**, open **Color Creator** (`Fn2`, or UP on Color Creator in the Super Control Panel's Picture Mode bar), and spin Slots **1–29** (Slot **0** = stock Color Creator; **Vivid `-4`** = 10 B&W film stocks on Slots **1–10**).
+3. Power on and **half-press the shutter once**. Since L14e: open **Film** (`Fn2`, or UP on Film in the Super Control Panel's Picture Mode bar) and choose a look from the list. Up to 1.2: open **Color Creator** (`Fn2`, or UP on Color Creator in the Super Control Panel's Picture Mode bar), and spin Slots **1–29** (Slot **0** = stock Color Creator; **Vivid `-4`** = 10 B&W film stocks on Slots **1–10**).
 
 ### Zero-Flash RAM Testing Over Wi-Fi (`U_SHELL`)
 See [`notes/16b-staged-ram-test-plan.md`](../notes/16b-staged-ram-test-plan.md) (the original staged plan) and [`cc_profiles/ushell.py`](../cc_profiles/ushell.py) (guarded telnet client that blocks `flash`/`format`/`rm`/`rmdir`/`umount` and handles E-M5 II's CRLF + single-connection `WIFI WSHELL` quirks). Powering off reverts volatile RAM to the flashed firmware. Each power-on allows only one U_SHELL TCP connection, and `file memdump` right after a capture returns `0x0e00` (card busy) for a few seconds.
@@ -1020,10 +1026,11 @@ The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BI
 - **Custom-menu tab: done** as the [Custom Features](#custom-features-menu-tab-l7a) tab (L7a), with the pack's name and the firmware version.
 - **Saving changed looks: done** as [My Looks](#list-of-looks-my-looks-and-film-l14e) (L14e; [issue 7](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/7)).
 - **Extra look packs: done** as [L11b](#extra-look-packs-l11b), as slots of the list since L14e, where their looks can be changed too ([issue 5](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/5)).
+- **The original E-M5** ([issue 9](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/9)): not on the roadmap. What was found, and a one-look trial in an emulator: [`notes/60`](../notes/60-em5-mark-i.md).
 - **Changing a look during a movie** is not checked: whether a movie reads the changed settings while it records is not known.
 - **Boot-region / inter-section free space: closed (2026-12-10).** The 0xFF runs in the boot-loaded head (incl. fenykl's 18,240 B at `0x6005b8c0`) are addressed by the firmware (runtime buffers), and the gaps between sections never load: the updater writes them to flash, but the copy hardware applies its own per-section limits and nothing in block 0 controls them (flash test C1, [`notes/34`](../notes/34-empty-space-load-test-plan.md) §11–12). More space comes from the feature block, which a loader reads from the flash tail.
 - **Wi-Fi upload with a send button** (idea from a photojournalist on Reddit; [`notes/25`](../notes/25-backport-candidates.md) §J): join a phone hotspot or press network as a client and send pictures to a small receiver on a laptop or phone, so two bodies can share one network. The Wi-Fi chip is a Broadcom **BCM43362** (2.4 GHz only, 802.11b/g/n, one antenna); its firmware is built with `apsta` (client mode as well as access point) and `idsup` (WPA2 handled in the chip). The camera has the matching pieces: `wlanapi_connect_infrastructure`, a DHCP client and an HTTP client. Missing: the upload itself (no FTP protocol code; an HTTP POST fits what exists) and a Button Function for "send", set up like Screenshot. First step: a RAM-only test that joins a hotspot (network name and password from a card file) and reports its address.
-- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L11b): 1,336 B in the first block, 12,716 B in the second.
+- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L14e, at run time): 168 B in the first block, 284 B in the second; the next larger feature needs more heap (free slots: [the feature block](#the-feature-block-l6o)).
 
 ---
 

@@ -1,6 +1,6 @@
 # 58: My Looks, a changed look saved on the card (issue 7)
 
-2026-12-27, branch `looks-list`, build L13a (`1.3.0-save1`). om-emu only, not yet on the camera. Code: `cc_profiles/ext/save.s` (block 2), with small changes in `packs.s`,
+2026-12-27, branch `looks-list`, first build L13a (`1.3.0-save1`). **On the camera since L13b, released in 1.3.0-alpha.3 (L14e);** the sections below tell it build by build. Code: `cc_profiles/ext/save.s` (block 2), with small changes in `packs.s`,
 `list.s`, `lookinfo.s`, `edit.s`, `grain.s`, `packpage.s`.
 
 ## What it does
