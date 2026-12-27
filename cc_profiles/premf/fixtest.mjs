@@ -31,7 +31,7 @@ await dbg({op:'probe',pcs:[N(0x6014e751),N(0x6014b295)],mem:[]});
 let msg=[];
 const sent=async()=>{const h=(await dbg({op:'hits',limit:1000})).hits,r=[];for(const e of h){const a=+e.regs.a0;const b=await rd(a,148);msg.push([a,b.readUInt16LE(16)===0x60]);
   r.push(b.readUInt16LE(16)===0x60?b.readInt16LE(40):'dst '+b.readUInt16LE(18)*5);}return r;};
-const answer=async(code=0)=>{for(const [a,pos] of msg.splice(0)) await dbg({op:'call',fn:pos?hx(block+S.premf_done-0x10021020):N(0x6016a6f5),frame:[0,0],regs:{a0:a,d0:code}});};
+const answer=async(code=0)=>{for(const [a,pos] of msg.splice(0)) await dbg({op:'call',...(pos?{fn:hx(block+S.premf_done),space:'runtime'}:{fn:N(0x6016a6f5)}),frame:[0,0],regs:{a0:a,d0:code}});};
 for(const [i,v] of [[536,0],[290,0],[1019,0],[1024,0],[2001,0],[537,0],[538,0],[539,0],[2002,0]]) await set(i,v);
 const ID=REC+576,id=h=>wr(ID,h);
 const k=async()=>(await rd(block+S.premf_k,2)).readUInt16LE(0);
