@@ -158,3 +158,23 @@ rate are made up; no contrast data, so this shows what is planned, not where a s
   20mm runs to 16309 and all the way back.
 - `0x6187fa8c`, `0x6187fa98`, `0x6187fa9c` (the focus task's work areas) are 0 in om-emu until the task runs: a call
   before they are set works on address 0 and gives wrong results without an error.
+
+## Whole sweeps in the emulator (2026-12-29)
+
+`cc_profiles/premf/sweeprun.mjs`: the camera's own plan and frame-by-frame verdict (`0x60459827`, `0x6045b4b4`,
+`0x6045e2c3`) on a lens moved by the test (X for the rules). Assumed: the sharpness curve (Lorentz shape, half width
+0.03-0.1 mm of image shift), its strength, noise, 120 fps, 261 pulses a frame (20mm; from the unit guess above), one area.
+Not modelled: reaching an end stop without a verdict, the final move and its fine correction (`0x60458476`).
+The planner table above was redone with the main loop's flag +0x5e2 = 1 (without it an older path runs): unchanged.
+
+- The camera does check for a wrong-way start (`0x604618d8`): reading against the sweep's first one, a number of frames
+  and a percentage. If the best reading is below 205748 (filter 0) or 75000 (filter 1), two more frames and ten times the percentage.
+- Strong signal: turned round after 2-5 frames in most cases. Weak signal, 20mm, 0.5 -> 3 m and 0.4 -> 1.5 m: often never, and it runs to
+  16309. The user's "whole range and then some". The 14-42 turned round after 2 frames in the cases tried.
+- It then passes the peak by 120-450 pulses (up to 1.7 frames of travel): needed to know it was the peak.
+- Towards infinity first: cures far, breaks near (3 -> 0.5 m runs to 0). Give up after 8 frames without a verdict: cures
+  far, breaks infinity / 1 m -> 0.3 m.
+- **Falling rule: after 8 frames, last 4 readings below the first 4 by 1-3 % = wrong way.** All 7 end-stop cases
+  cured (travel 24843 -> 8853, 22878 -> 9352-10396), no harm in 8 runs inf / 1 m -> 0.3 m with 1 and 3 % noise.
+- With 3 % noise the stock rule took noise for a peak once in four on 0.5 -> 3 m (and on 0.4 -> 1.5 m); the falling rule prevented one of the two.
+- Needed from the camera before building: real readings and noise of a defocused 20mm, pulses per frame, frame rate.

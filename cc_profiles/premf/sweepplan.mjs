@@ -39,7 +39,7 @@ for(const [name,[f,o]] of Object.entries(L)){const b=Buffer.from(fs.readFileSync
   await chunk(req,Buffer.alloc(0x200));await wr(req,'0010');
   const st=(await call(0x6046bb53,[0x20,24],{d0:1})).a0>>>0;if(st<0x1000)throw Error('no work area');const a=Buffer.alloc(4);a.writeUInt32LE(req);await wr(st+4,a.toString('hex'));
   await call(0x6045dffe,[0x30,12],{a0:st}).catch(x=>{throw Error('dffe '+x.message);});await wr(st+0x14,'38c08761');const rp=Buffer.alloc(4);rp.writeUInt32LE(REC);await wr(st+0x1c,rp.toString('hex'));
-  await call(0x60464fca,[0xf0,24],{a0:st});await call(0x6046508b,ALL,{a0:st});await call(0x6046277d,[0xf0,96],{a0:st,d0:0});
+  await call(0x60464fca,[0xf0,24],{a0:st});await call(0x6046508b,ALL,{a0:st});await wr((await u32(st+0xc))+0x5e2,'0100');await call(0x6046277d,[0xf0,96],{a0:st,d0:0});
   const ar=await u32(st+0xc),r=await rd(ar,0xd0),I=o=>r.readInt32LE(o),H=o=>r.readInt16LE(o);const dir=H(0xa);
   console.log(`${String(fps).padStart(4)} fps, from ${u===Infinity?'infinity':u+' mm'} (${p}): limits ${I(0x64)}..${I(0x68)}, pos ${I(0x2c)}, speed ${H(0x16)}, dir ${dir}/${H(0x12)}, run-up to ${I(0x1c)}, step/run ${I(0xbc)}, abs ${H(0x6c)}`);}
 }
