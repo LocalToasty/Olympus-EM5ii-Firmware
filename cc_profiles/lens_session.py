@@ -32,7 +32,7 @@ STEPS = [
     ("Nothing to do: the lens goes to infinity.", "ffffffff", False),
     ("Aperture preview ON (press once). Watch whether the focus jumps.", None, True),
     ("Aperture preview OFF (press again).", None, True),
-    ("Unlock the lens, turn it until the picture goes, then lock it again and wait for the picture.", None, True),
+    ("Take the lens off, put it on again and wait for the picture (the 14-42 has no lock).", None, True),
     ("Take one picture and wait until live view is back.", None, True),
 ]
 

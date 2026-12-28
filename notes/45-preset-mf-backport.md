@@ -1929,6 +1929,18 @@ The dumps of §7 and §35 were held against om-emu running the same shell comman
 - **§7's lens** has the 20 mm F1.7's widest aperture and nearest focus (I): the record says F1.76.
 - **Still different:** the size of the positions, the status word (bit 5 = at infinity on the camera), the focus encoder (+ 9), + 18, + 19, + 40, and 10 zoom steps instead of 32.
 
-**Paired session (prepared, not run).** `cc_profiles/lens_session.py run` walks through 12 steps on the camera (focus commands, zoom, S-AF then MF, aperture preview, lens off and on, a
+**Paired session (run since: §50).** `cc_profiles/lens_session.py run` walks through 12 steps on the camera (focus commands, zoom, S-AF then MF, aperture preview, lens off and on, a
 picture) and dumps the record after each; `show DIR DIR2` prints the camera beside the emulator. Tested against a fake shell only. Steps 9 and 10, preview after a distance command, are the ones
 that can prove or disprove §46's explanation; om-emu can't run them, as it has no live view sync.
+
+## 50. The paired session on the camera (2026-12-28, L15c, Panasonic 14-42; C = camera, X = om-emu, I = inferred)
+
+17 dumps, none failed; kept in `build/lens-session-1228`, compared with `lens_session.py show`.
+
+- **Preview does not recall autofocus's distance here (C).** Plain MF, where L15c sends stock's packet: S-AF at 0.86 m, `lens focus 3 ffffffff` (`b1 a3`, P-MF's own command, X) to infinity, preview on and off.
+  Position 974 = infinity throughout, aperture F14 while on. §46 said a lens goes back to the last position a `0x60` gave it; **this lens in MF does not**. So the explanation is wrong,
+  or holds only for another lens or for P-MF. Which lens showed the bug was never recorded.
+- **L15c in P-MF (C):** the user finds preview fixed. Lens not stated; at once after an AF mode, and after a zoom, still to be confirmed.
+- **The distances match (C = X)** at 1 m, 3 m and infinity, at 14 and 42 mm. After zooming at 3 m the camera's record says 2.855 m.
+- **Read from the record (C):** status bit 5 = at infinity, bit 6 = stopped down for preview, bit 7 = set in MF and clear in S-AF; + 40 = where the last focus command ended. The position goes with 1 / distance.
+- **Not tested:** unlock and lock. The 14-42 has no lock; the step was a mistake in the script.
