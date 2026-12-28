@@ -1,11 +1,11 @@
 // lensreal.mjs ROOT TMP BUILD PORT [soon|settled] : a build (folder with emu.bin, ram.json, ram/) with the camera's own lens driver and om-emu's simulated
-// lens (branch e118-native-lens, in ROOT/build/om-emu-lens; notes/45 §48). Autofocus to 300, P-MF to 1 m, then aperture preview's lens command on and off:
+// lens (branch e118-native-lens plus OM_EMU_LENS_TRACE and OM_EMU_LENS_RECALL, in ROOT/build/om-emu-pmf; notes/45 §48). Autofocus to 300, P-MF to 1 m, then aperture preview's lens command on and off:
 // every message is printed as the lens gets it. The lens takes "focus as it is" as autofocus's last target (OM_EMU_LENS_RECALL), as the user's did (I).
 // Stand-in: live view's sync. om-emu has none, so a queued lens command is sent at once (the call at 0x6014e768), and "live view polls the lens" is set.
 import {spawn} from 'node:child_process';import fs from 'node:fs';
 async function start({R,S,main=null,lens=null,port=8850,env={}}){
  const tok='tokenlens0123456789abcdef'+port,B=`http://127.0.0.1:${port}`,H={'X-Token':tok,'Content-Type':'application/json'},card=`${S}/lens-card-${port}.omsd`;fs.copyFileSync(R+'/build/card-E118.omsd',card);
- const c=spawn(process.execPath,['build/om-emu-lens/emu/bin/play.mjs','--model','E118',...(main?['--main',main]:[]),'--debug-api','--no-browser','--nvram','off','--port',String(port)],{cwd:R,env:{...process.env,...env,OM_EMU_LENS_TRACE:S+'/lens-trace-'+port+'.txt',OM_EMU_CARD:card,OM_EMU_PLAY_TOKEN:tok,...(lens?{OM_EMU_LENS_MODEL:lens}:{})}});
+ const c=spawn(process.execPath,['build/om-emu-pmf/emu/bin/play.mjs','--model','E118',...(main?['--main',main]:[]),'--debug-api','--no-browser','--nvram','off','--port',String(port)],{cwd:R,env:{...process.env,...env,OM_EMU_LENS_TRACE:S+'/lens-trace-'+port+'.txt',OM_EMU_CARD:card,OM_EMU_PLAY_TOKEN:tok,...(lens?{OM_EMU_LENS_MODEL:lens}:{})}});
 fs.rmSync(S+'/lens-trace-'+port+'.txt',{force:true}); process.on('exit',()=>c.kill()); let out='';c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>out+=d);
  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
  for(let i=0;i<120;i++){try{const j=await st();if(j.phase==='running')break;if(j.phase==='error'){console.log(j.error.message);c.kill();process.exit(1);}}catch{}if(c.exitCode!==null){console.log(out);process.exit(1);}await sleep(400);}
@@ -20,7 +20,7 @@ fs.rmSync(S+'/lens-trace-'+port+'.txt',{force:true}); process.on('exit',()=>c.ki
 }
 
 const [R,S,D,PORT]=process.argv.slice(2),NAME=D.split(/[\\/]/).pop();
-const e=await start({R,S,port:+PORT,main:D+'/emu.bin',env:{OM_EMU_LENS_RECALL:'1'}});const {dbg,hx,N,rd,sleep,key}=e;
+const e=await start({R,S,port:+PORT,main:D+'/emu.bin',env:{OM_EMU_LENS_RECALL:process.env.RECALL??'1'}});const {dbg,hx,N,rd,sleep,key}=e;
 const wr=(a,h)=>dbg({op:'write',addr:hx(a),hex:h}),i16=async a=>(await rd(a,2)).readInt16LE(0);
 await sleep(3000);
 for(const f of JSON.parse(fs.readFileSync(D+'/ram.json'))){const b=fs.readFileSync(D+'/ram/'+f.name);for(let o=0;o<b.length;o+=256)await wr(+f.addr+o,b.subarray(o,o+256).toString('hex'));}
@@ -44,5 +44,6 @@ const wait=async n=>{for(let i=0;i<n;i++){await poke();await idle();}};
 await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0xe224,d1:3,a0:0,a1:0x504d0000+200}});await poke();
 await af(300);await say('autofocus to 300');
 await set(2001,1);await poke();const set1=await say('P-MF on, 1 m');
+if(!Number.isFinite(set1)){console.log('RESULT '+NAME+': no lens position, test void');e.stop();process.exit(2);}
 const r=[];for(const [t,w] of process.argv[6]==='settled'?[['settled first',14],['again',3]]:[['at once',0],['after 3',3]]){await wait(w);await say('  waited ('+t+')');await preview(0x21);const on=await say('  preview on');await wait(3);const later=await say('  a little later');await preview(1);const off=await say('  preview off');r.push(`${t}: on ${on}${on===set1?' ok':' MOVED'}, soon after ${later}${later===set1?' ok':' MOVED'}, off ${off}${off===set1?' ok':' MOVED'}`);}
 console.log(`RESULT ${NAME}, preset at ${set1}\n  `+r.join('\n  '));e.stop();process.exit(r.some(x=>x.includes('MOVED'))?1:0);

@@ -26,6 +26,11 @@ They need a running om-emu with the feature block loaded (`../ext/emuload.mjs`):
 | `followtest.mjs`, `taketest.mjs` | The Preset MF screen follows the lens; what a half-press takes as the distance |
 | `levertest.mjs` | P-MF and the Fn lever |
 | `touchtest.mjs`, `touchshoottest.mjs` | A tap doesn't focus; neither do the shutter button and the touch shutter |
+| `landtest.mjs`, `previewtest.mjs` | The lens keeps the preset through aperture preview: what is sent, and when |
+| `lensreal.mjs`, `lensreview.mjs` | P-MF against om-emu's simulated lens: where the lens ends up. They start their own om-emu (see their headers) |
+
+The tests that plant a lens's answers (`postest`, `fixtest`, `taketest`, `levertest`, `lensdroptest`, `landtest`, `previewtest`) need `OM_EMU_LENS=stand-in` on an
+om-emu whose E118 runs its own lens driver.
 
 ## The older RAM-only prototype
 

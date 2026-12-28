@@ -1944,3 +1944,23 @@ that can prove or disprove §46's explanation; om-emu can't run them, as it has 
 - **The distances match (C = X)** at 1 m, 3 m and infinity, at 14 and 42 mm. After zooming at 3 m the camera's record says 2.855 m.
 - **Read from the record (C):** status bit 5 = at infinity, bit 6 = stopped down for preview, bit 7 = set in MF and clear in S-AF; + 40 = where the last focus command ended. The position goes with 1 / distance.
 - **Not tested:** unlock and lock. The 14-42 has no lock; the step was a mistake in the script.
+
+## 51. P-MF reviewed against the simulated lens (2026-12-28, L15c; X = om-emu, I = inferred)
+
+The lens is om-emu's Olympus 12-40, driven by the camera's own lens code; every check is on where it ends up or on what it was sent (`premf/lensreview.mjs`, `lensreal.mjs`).
+
+| Case | Result (X) |
+|---|---|
+| Preview at once after AF, and later | L14e goes to autofocus's 300 and stays there (the bug); L15c stays at the preset's 641 |
+| The same with a lens that takes "as it is" literally | L15c stays |
+| Fn lever: P-MF up only, down only, both with their own distance | 12/12; AF is free on the other side, back at the preset after it |
+| 0.5, 1, 3, 10 m and infinity, each with preview | 28/28; the camera reads the distance set |
+| Zoom to 12, 40, 25 mm at 1 m | 15/15; the distance is sent once per zoom, still 1 m |
+| 8 half-presses, MENU and INFO in and out | nothing moves the lens |
+| P-MF off | preview sends stock's packet; nothing takes the lens back |
+| The lens's message pool | 5 drives: every message given back |
+
+The older tests plant the lens's answers, and a real lens overwrites them, so they run with `OM_EMU_LENS=stand-in`.
+
+**Not shown here (X can't):** live view's own sync (queued commands are sent at once here), a real lens's speed, travel and noise, a lens that is collapsed, adapted
+or silent with the real driver (`lensdroptest.mjs` covers those with planted answers), and autofocus on the Preset MF screen from a real picture.
