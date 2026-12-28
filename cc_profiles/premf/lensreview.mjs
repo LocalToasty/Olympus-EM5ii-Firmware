@@ -5,7 +5,7 @@
 import {spawn} from 'node:child_process';import fs from 'node:fs';
 async function start({R,S,main=null,lens=null,port=8850,env={}}){
  const tok='tokenlens0123456789abcdef'+port,B=`http://127.0.0.1:${port}`,H={'X-Token':tok,'Content-Type':'application/json'},card=`${S}/lens-card-${port}.omsd`;fs.copyFileSync(R+'/build/card-E118.omsd',card);
- const c=spawn(process.execPath,['build/om-emu-pmf/emu/bin/play.mjs','--model','E118',...(main?['--main',main]:[]),'--debug-api','--no-browser','--nvram','off','--port',String(port)],{cwd:R,env:{...process.env,...env,OM_EMU_LENS_TRACE:S+'/lens-trace-'+port+'.txt',OM_EMU_CARD:card,OM_EMU_PLAY_TOKEN:tok,...(lens?{OM_EMU_LENS_MODEL:lens}:{})}});
+ const c=spawn(process.execPath,['build/om-emu-pmf/emu/bin/play.mjs','--model','E118',...(process.env.LENS?['--lens',process.env.LENS]:[]),...(main?['--main',main]:[]),'--debug-api','--no-browser','--nvram','off','--port',String(port)],{cwd:R,env:{...process.env,...env,OM_EMU_LENS_TRACE:S+'/lens-trace-'+port+'.txt',OM_EMU_CARD:card,OM_EMU_PLAY_TOKEN:tok,...(lens?{OM_EMU_LENS_MODEL:lens}:{})}});
 fs.rmSync(S+'/lens-trace-'+port+'.txt',{force:true}); process.on('exit',()=>c.kill()); let out='';c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>out+=d);
  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
  for(let i=0;i<120;i++){try{const j=await st();if(j.phase==='running')break;if(j.phase==='error'){console.log(j.error.message);c.kill();process.exit(1);}}catch{}if(c.exitCode!==null){console.log(out);process.exit(1);}await sleep(400);}
@@ -46,6 +46,7 @@ await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0xe224,d1:3,a0:0,
 // real-lens cases for P-MF: each states where the lens must stand. sc: lever | dist | zoom | keys
 const sc=process.argv[6],R0=[],near=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<=3,chk=(n,ok,x)=>{R0.push(ok);console.log((ok?'PASS ':'FAIL ')+n+(x?' | '+x:''));};
 const saved=async u=>{await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0xe224,d1:3,a0:0,a1:0x504d0000+u}});};
+const wantAt=async u=>{const t=await rd(0xa1c00654,16),z=(await rd(0xa1c00648,1))[0],n=(await rd(0xa1c008ce+16*z,2)).readUInt16LE(0),a=t.readInt16LE(2),b=t.readInt16LE(12);return Math.round(a+(b-a)*(u===Infinity?0:Math.min(1,0.78*n/(u-0.22*n))));};
 const kinds=k0=>e.frames().slice(k0).filter(x=>/ (b1 a3|60 80)/.test(x));
 if(sc==='lever'){
  await af(300);await say('AF 300');await set(2001,1);await poke();const p=await say('P-MF, lever up');chk('P-MF drives the lens',p!==300&&Number.isFinite(p));
@@ -57,6 +58,7 @@ if(sc==='dist'){let last=null;for(const [u,m] of (process.env.INF?[[0xffff,Infin
   await set(536,1);await poke();await saved(u);await af(300);await set(2001,1);await set(536,0);await poke();await wait(4);const p=await say(`preset ${m} m`),mm=(await rd(0xa1c00640+12,2)).readUInt16LE(0);
   const f=e.frames().filter(x=>/ b1 a3/.test(x)).at(-1)||'';const want=u===0xffff?'ff ff':[u&255,u>>8].map(x=>x.toString(16).padStart(2,'0')).join(' ');
   chk(`${m} m: the command says ${want}`,f.includes(`[${want}]`),f.trim().slice(0,60));
+  const w=await wantAt(m*1000);chk(`${m} m: the lens stands where a real one would`,near(p,w),`${p} want ${w}`);
   chk(`${m} m: the camera reads that distance`,u===0xffff?mm===0xffff:Math.abs(mm-u*5)<=u*5*0.08,mm+' mm');
   await preview(0x21);const v=await say('preview');chk(`${m} m: preview keeps it`,near(v,p),`${v} want ${p}`);await preview(1);chk(`${m} m: preview off keeps it`,near(await say('off'),p));
   if(last!==null)chk(`${m} m: farther than the one before`,p!==last,`${last} -> ${p}`);last=p;}}
@@ -71,8 +73,8 @@ if(sc==='lever2'){const sym=JSON.parse(fs.readFileSync(D+'/symbols.json')),A=n=>
  await save(1,600);await save(2,200);await set(2002,1);await lever(1);await af(300);await lever(0);await af(300);chk('P-MF down only, lever up: AF is free',near(lens(),300),lens()+'');
  await lever(1);await say('lever down');chk('P-MF down only, lever down: its 1 m',await mm()===1000,await mm()+' mm');
  await set(2001,1);await lever(0);await say('lever up');chk('both on, lever up: 3 m',await mm()===3000,await mm()+' mm');
- await preview(0x21);chk('preview there',near(lens(),210),lens()+'');await preview(1);
- await lever(1);await say('lever down');chk('both on, lever down: 1 m',await mm()===1000,await mm()+' mm');await preview(0x21);chk('preview there',near(lens(),641),lens()+'');await preview(1);
+ await preview(0x21);chk('preview there',near(lens(),await wantAt(3000)),lens()+'');await preview(1);
+ await lever(1);await say('lever down');chk('both on, lever down: 1 m',await mm()===1000,await mm()+' mm');await preview(0x21);chk('preview there',near(lens(),await wantAt(1000)),lens()+'');await preview(1);
  await lever(0);await say('lever up');chk('both on, lever up again: 3 m',await mm()===3000,await mm()+' mm');}
 if(sc==='pool'){const fr=async()=>(await rd(0x6182dd26,2)).readUInt16LE(0),log=async(n,f,k)=>{const a=await fr();for(let i=0;i<k;i++)await f();await poke();await poke();const b=await fr();console.log(`POOL ${n} x${k}: ${a} -> ${b}`);return a-b;};
  await log('half-press only',poke,4);await log('autofocus, made by the test',()=>af(300),2);await set(2001,1);await poke();

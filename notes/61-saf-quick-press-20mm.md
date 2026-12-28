@@ -1,0 +1,160 @@
+# 61: S-AF, full press in one go: the shutter does not wait for the last focus move (issue 10)
+
+Stock 4.1, run-time addresses, read from decompiled code and two lens-record dumps on 2026-12-29.
+**Nothing here has been run on a camera or in the emulator yet.**
+
+## What happens
+
+1. The contrast scan passes the sharpest point, so the lens still has to be driven back to it.
+2. `result_post` (`0x6047b8e6`) hands over the AF result. If the full press is already known by then
+   (AF state +0x28 = 1, set at `0x6047b87a`) and the result is "in focus", it sets +0xc4 = 1
+   (`0x6047bc29`). With Rls Priority S off it first waits up to 30 ms for that full press.
+3. The AF routine `0x60456493` then picks how to make the last move (`0x604573f0`..`0x6045759e`):
+   - **half-press, or +0xc4 = 0:** `0x60465a1f` drives the lens and waits until it reports that it has
+     stopped (`fcs_lens_mfts_chk_lens_stop2`, `0x60453c99`, up to 4 s);
+   - **quick full press:** `0x6014da31` only queues the move. It goes out with the release aperture command
+     (`0x601625e4`: drive `b8`/`b9`, then aperture `d1`/`d2`).
+4. "AF end" is sent when the routine returns (`0x60455833`). The exposure task waits for that signal
+   (`0x605d7d9d`, `0x605da811`), but on the quick path it no longer means that the lens has stopped.
+5. After the aperture command `0x60163119` waits for `record[4]` ms, counted from the drive command.
+
+| Focus mode | `record[4]` | Set at |
+|---|---|---|
+| C-AF | 25, 40 or 120 ms, by lens (`0x60412d9a`) | `0x604444b1` |
+| S-AF | **0** | `0x604574fa`..`0x604574ff` |
+
+120 ms is for lenses with bit 0x10 in the word at lens record +0x23c. The shutter task's own allowance for the
+lens (`0x6047ec1b`) is also C-AF only (`0x6047d7cf`).
+
+| Lens | +0x23c | bit 0x10 |
+|---|---|---|
+| Panasonic 20mm f/1.7 | `0x00024110` | **set** |
+| Panasonic 14-42 | `0x0002c140` | clear |
+
+With Rls Priority S on, `af_abort` (`0x6047b7f8`) releases without waiting for AF at all, by design. So both
+settings can give a soft picture on a quick full press.
+
+## Not proven
+
+- That this is what the reporter sees. No picture or log yet.
+- That the 20mm takes routine `0x60456493`: the selector (record +0x8559) is outside the dump. The functions that
+  fill the lens's own AF tables also set it, and those tables are filled in the 20mm's dump.
+- That nothing further on (aperture status, shutter charge) happens to take long enough to hide it.
+
+## Optional test, not run (20mm, S-AF, f/1.7, near subject, focus on something far before each shot)
+
+| Series | Setting | Expected if this is the cause |
+|---|---|---|
+| A: 10 full presses in one go | Rls Priority S off | some or all soft |
+| B: 10 half-presses, wait for the square, then press | Rls Priority S off | sharp |
+| C: as A, with the 14-42 | Rls Priority S off | sharp |
+
+## Possible fix (not built)
+
+Leave +0xc4 at 0 when the lens has bit 0x10. A slow lens then uses the half-press path, which waits until the lens
+has stopped. Other lenses keep the stock timing.
+
+# S-AF sweep range and speed (2026-12-29, code reading and lens dumps only)
+
+- Loop in `0x60456493`: plan `0x6046277d`, start `0x6045e237`, watch `0x604592fa`, judge `0x60458476` (done, or
+  sweep again after reaching a limit without a clear peak).
+- Plan: run-up towards the **nearer** limit, then reverse and sweep towards the far limit until a peak is passed.
+  "Nearer" is by motor position, not by distance.
+- Limits: state +0x64 / +0x68, filled only by `0x6046508b` (native lenses: record +0x14 / +0x22). It is called at the
+  start and again before a retry (`0x60458476`).
+- Speed: `0x604637fb`, clamped to the lens's own maximum (record +0x520) and minimum (+0x560).
+- Contrast readings: per area at state +0x85c + n * 0x420, a ring of recent frames; its peak index is at +0x8cc.
+
+| | limits | pulses per unit (+0x4e0) | max speed (+0x520) | travel (est.) | one pass (est.) |
+|---|---|---|---|---|---|
+| 20mm f/1.7 | 0..16309 | 94 | 4 | 2.1 mm | 0.5 s |
+| 14-42 at 14mm | 247..2877 | 47 | 15 | 0.7 mm | 0.04 s |
+
+Estimates assume 12 um of image shift per unit and speeds in mm/s. Not confirmed, but the 20mm's travel then matches
+the 2.2 mm that optics gives for 0.2 m.
+The 20mm's dump has infinity at 1622, so about 10 % of its travel lies past infinity. Estimated positions:
+1 m = 4300, 0.5 m = 7100, 0.3 m = 11100, 0.2 m = 16309.
+
+**Idea A, focus limiter:** clip the limits to infinity..0.5 m for the first sweep, full range on a retry: about a third
+of the travel. **Idea B:** pick the direction from the first contrast readings. Neither is built.
+
+**Panasonic firmware as a DFD reference (web check, 2026-12-29, nothing downloaded):** GM1/GM5 are MN103 AM33-2 but have
+no DFD. GX8, GX9 and GX80 have DFD but are ARM. GH4 (first DFD body) and G7: CPU not established. The GX8, GX9 and GX80
+code partitions are encrypted; the projects that read them took the key from their own camera. GH4 2.7 is on Panasonic's
+support site, behind a licence agreement.
+**GH4 2.7 checked (downloaded 2026-12-29 with the user's OK, gitignored in build/gh4-fw):** UPD container like the GX9's,
+18 parts, every one with flag 3 and looking encrypted, `program` (8 MB) included. No readable code, so the CPU stays
+unknown. No key, and no GH4 body to read one from: dead end for DFD.
+
+# Plan (proposed 2026-12-29, not yet agreed)
+
+0. PC: check which read-only shell commands can capture a focus run (position ring 0x6187edd8, contrast ring state
+   +0x85c), and that they fit one connection and 30 characters.
+1. Camera, no flash: record S-AF runs on the 20mm (far, 1 m, 0.5 m, 0.3 m, low contrast; from near and far starts),
+   14-42 as control. Gate: is the time really spent on travel, and is the 0.5 m motor position right?
+2. Test A: wait for lens stop (slow-flag lenses). Own build, so its effect can be judged alone.
+3. Test B: A + focus limiter on the first sweep, full range on retry; on/off row in Custom Features, default off.
+4. PC: replay the recordings to see how often early contrast readings give the right direction. Gate: only build
+   Test C (direction choice) if they are clearly better than the stock rule.
+5. Release and issue 10 reply after the camera tests. Way back on the card: L15c.
+
+# 45mm comparison (2026-12-29)
+
+- No dump of the Olympus 45mm exists. The two we have (20mm, 14-42) are **both Panasonic**, so a difference from the
+  45mm may be maker or design.
+- Lens flags (+0x23c) tested in the focus code: 0x10 (slow; 20mm only), 0x40000 and 0x80000 (neither Panasonic lens
+  has them). 0x40000 changes thresholds (`0x6046008f`: 300000 instead of 200000/100000) and direction handling
+  (`0x6045bfed`, only when 0x60438e9e is non-zero). Whether the 45mm sets it: unknown.
+- 0x40000 in `0x6014da31` is a debug word at 0x6182d9e0, not the lens flag.
+- Read on the camera: `file memdump V0 a1c00600 1536`, `V1 a1c02200 256`, `V2 a1c08b00 256`, and the position ring of
+  the last AF run, `V3 a187edd8 768` (64 x 12 bytes, cleared when frame counter +0x32 is 0). Not known if the ring
+  survives turning Wi-Fi on.
+- Revised plan: record runs, try a contrast-based jump on the PC, then choose full jump / direction only / limiter.
+
+# Olympus's own nudge = "wobble" (2026-12-29, code reading)
+
+- Lens focus command mode 1 = LENS_FCS_ACT_MODE_WOBBLING. Start `0x6045234c` (scan_lens_wob: amplitude, move), stop
+  `0x604513b4`, control loop `0x60435899` (WOBnotAct, WOB_lens_wait, WOB_NGmax).
+- Reached only from the continuous-AF loop `0x6042c39f`; the S-AF routine `0x60456493` never starts it.
+- Gate `0x604549e0` / `0x60454996`: continuous type (`0x60438e9e`), lens flag 0x10 **clear**, and lens wobble word
+  (+0x1c28) bit 1 set. So the 20mm (0x10 set) never gets it, whatever the lens itself says.
+- Lens wobble block: +0x1c28 word, +0x1c2c amp_max[4], +0x1c34 amp_min[4], +0x1c3c mov_max (print code `0x6015897f`).
+  At 0xa1c02268 on the camera: covered by the V1 dump, not read yet for any lens.
+- For the jump: use ordinary short moves (which S-AF already makes on every lens) and the contrast ring, not wobble.
+  The wobble loop is a model for the direction decision only.
+
+# Correction: the 20mm's real end points (2026-12-29)
+
+The lens's own table (LAF_DIS_M, camera dump, notes/45 section 50) is 0, 1622, 3747, 6071, 8641, 11481, 14683, 16309:
+infinity at 1622 and nearest focus (0.2 m) at **14683**, not 16309. About 10 % of the travel is past infinity and another
+10 % past the nearest focus; S-AF sweeps 0..16309. New estimates (thin lens): 1 m = 4000, 0.5 m = 6500, 0.3 m = 10100.
+A sweep from infinity to 0.5 m is then about 30 % of the full travel.
+
+# The 20mm's distance scale, measured (2026-12-29, replaces every estimate above)
+
+Fraction of the way from infinity (1622) to the nearest focus (14683) = 0.78 n / (u - 0.22 n), n = nearest focus, u = distance
+from the sensor. Fits all readings of the 14-42 (0.855 to 5.755 m, both zoom ends) within 3 % and the 20mm's own table within 1 %.
+The table's middle entries are 1/5..4/5 of 1/n. For the 20mm (n = 0.2 m):
+
+| infinity | 3 m | 2 m | 1 m | 0.5 m | 0.33 m | 0.25 m | 0.2 m |
+|---|---|---|---|---|---|---|---|
+| 1622 | ~2310 | ~2660 | 3747 | 6071 | 8641 | 11481 | 14683 |
+
+Infinity to 0.5 m is 4449 pulses, 27 % of the full mechanical travel (0..16309).
+
+# The sweep planner run in the emulator (2026-12-29)
+
+`cc_profiles/premf/sweepplan.mjs`: the camera's stock routines `0x60464fca`, `0x6046508b` and `0x6046277d`, called in
+om-emu with the lens records read on the camera (X for the plan). The S-AF request (type 0x1000, rest zero) and the frame
+rate are made up; no contrast data, so this shows what is planned, not where a sweep ends.
+
+- Limits: end stop to end stop on both lenses (20mm 0..16309, 14-42 247..2877). Speed: always the lens's maximum, 4 and 15.
+- **Direction: only by which half of the motor range the lens stands in.** Lower half (infinity side): a short run-up
+  towards infinity, then the sweep towards nearest focus. Upper half: the other way round.
+- The middle is 8154 on the 20mm = about 0.36 m, and 1562 on the 14-42 at 14mm = about 0.52 m (0.22 law). So a 20mm
+  that stands anywhere from infinity to 0.36 m sweeps towards nearest focus first, even if the subject is farther away.
+- Run-up: 921 / 313 / 258 at 60 / 120 / 240 fps (20mm); 835 / 283 / 233 (14-42). The frame rate changes nothing else.
+- Open: whether the watch `0x604592fa` turns back early when the contrast only falls. If not, a wrong-way start on the
+  20mm runs to 16309 and all the way back.
+- `0x6187fa8c`, `0x6187fa98`, `0x6187fa9c` (the focus task's work areas) are 0 in om-emu until the task runs: a call
+  before they are set works on address 0 and gives wrong results without an error.
