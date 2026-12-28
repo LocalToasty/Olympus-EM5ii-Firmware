@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""focus_session.py 45|20 [--host H] [--pause S] : reads the last autofocus run from the camera, memory reads only (file memdump to the card).
+
+One connection per power-on. Round 1 at once: the focus run made before Wi-Fi was turned on. Then a pause to half-press again, and
+round 2: if the camera focuses with Wi-Fi on, that run is newer. Decode the 8192-byte files with sweepread.py. Notes: notes/61.
+"""
+import argparse, os, subprocess, sys, time
+
+ap = argparse.ArgumentParser(description=__doc__)
+ap.add_argument('lens', choices=['45', '20'])
+ap.add_argument('--host', default='192.168.0.10')
+ap.add_argument('--port', default='23')
+ap.add_argument('--pause', type=float, default=25)
+a = ap.parse_args()
+p = 'G' + a.lens[0]                                   # files G40.. or G20..
+FOCUS = [('7d866200', 8192),                          # the focus work area, as the camera's own code addresses it (cached)
+         ('bd866200', 8192),                          # the same memory, uncached
+         ('7d882200', 4608),                          # the focus task's state: starts with deadbeef when it is intact
+         ('a187edd8', 1400)]                          # lens position per frame, times
+ONCE = [('a187fa80', 64),                             # the pointers to those areas
+        ('a1c00600', 1536), ('a1c02200', 256), ('a1c08b00', 256)]   # the lens record
+n = 0
+def cmds(rows):
+    global n
+    for addr, size in rows:
+        c = f'file memdump {p}{n:X} {addr} {size}'; n += 1
+        assert len(c) <= 30, c
+        yield c
+
+sh = subprocess.Popen([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ushell.py'),
+                       '--host', a.host, '--port', a.port, '--interactive'], stdin=subprocess.PIPE, text=True)
+def send(rows):
+    for c in cmds(rows):
+        sh.stdin.write(c + '\n')
+    sh.stdin.flush()
+send(FOCUS + ONCE)
+time.sleep(a.pause)
+send(FOCUS)
+sh.stdin.write('quit\n'); sh.stdin.close()
+sys.exit(sh.wait())

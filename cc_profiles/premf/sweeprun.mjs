@@ -65,6 +65,7 @@ async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.r
   if(state!==0x200)break;if(edge&&(s1===0x20||s1===0x30&&c(p,1)<A*0.5)&&++stuck>3)break;  // at the end stop without a verdict: what the camera does next is not modelled
   const nd=S16(r,0xa),nt=S32(r,0x1c);if(nd!==dir||nt!==tgt){turns.push(p);travel+=Math.abs(nt-p);p=nt;dir=nd;tgt=nt;edge=0;prev=null;continue;}
   const q=Math.max(lo,Math.min(hi,p+(dir===1?step:-step)));edge=q===p||q===lo||q===hi?(dir===1?1:2):0;travel+=Math.abs(q-p);p=q;}
+ if(process.env.DUMP){const q=[];for(let i=0;i<0x1100;i+=256)q.push(await rd(ar+i,256));fs.writeFileSync(process.env.DUMP,Buffer.concat(q));}   // the focus area as sweepread.py reads it from the camera
  const peak=(await rd(ar+0x864+8,4)).readInt32LE(0),fin=(await rd(ar+4,2)).readUInt16LE(0),over=Math.abs(p-goal);
  console.log(`${o.flip?'FLIP ':''}${stuck>3?'RAN TO THE END STOP ':''}${JSON.stringify(o)} ${name} ${from===Infinity?'inf':from}->${to} mm A=${A} [${at(from)}->${goal}] step ${step}/frame: ${frames} frames, turned at [${turns}], stopped at ${p} (${over} past), peak ${peak} (off ${peak-goal}), travel ${travel+Math.abs(p-goal)} vs direct ${Math.abs(goal-at(from))}, end ${hx(fin)} | ${ph.slice(0,14).join(' ')}`);
 }

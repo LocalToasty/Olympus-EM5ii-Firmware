@@ -178,3 +178,14 @@ The planner table above was redone with the main loop's flag +0x5e2 = 1 (without
   cured (travel 24843 -> 8853, 22878 -> 9352-10396), no harm in 8 runs inf / 1 m -> 0.3 m with 1 and 3 % noise.
 - With 3 % noise the stock rule took noise for a peak once in four on 0.5 -> 3 m (and on 0.4 -> 1.5 m); the falling rule prevented one of the two.
 - Needed from the camera before building: real readings and noise of a defocused 20mm, pulses per frame, frame rate.
+
+## Recording a real focus run (prepared 2026-12-29, not yet run on the camera)
+
+- The focus task's work areas are fixed (D, `0x6046bc6e`): slots of 0x4000 from 0xbd85e200, used through the cached
+  form 0x7d85e200 (`0x60080917`). Focus area = slot 2, `0x7d866200`; state = slot 9, `0x7d882200` (starts 0xdeadbeef).
+  The state is cleared when the next run starts, not when one ends. Unknown: whether turning Wi-Fi on overwrites them.
+- Kept per focus area: 16 position/sharpness pairs around the peak for each of four filters, and the last 8 frames.
+  Positions per frame: 0x6187edd8, 64 x 12 bytes.
+- `cc_profiles/premf/focus_session.py 45|20`: memory reads only, files G40.. / G20.. on the dev card; round 2 after a
+  pause, in case the camera focuses with Wi-Fi on. Decode with `sweepread.py` (checked on a simulated run: positions
+  and filter 2 exact; in filters 0 and 1 the camera's code itself shifts a few pairs next to the peak).
