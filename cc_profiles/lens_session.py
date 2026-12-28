@@ -36,9 +36,21 @@ STEPS = [
     ("Take one picture and wait until live view is back.", None, True),
 ]
 
+# `run --preview`: does aperture preview move the focus, in plain MF (stock's packet) and in P-MF (L15c's)? Dumps V00..
+_AF = ("Switch to S-AF, half-press on something far away (5 m or more), let go.", None, False)
+_ON, _OFF = ("Aperture preview ON. Type stayed or moved, then Enter.", None, False), ("Aperture preview OFF.", None, False)
+_PMF = ("Switch to P-MF (preset about 1 m) and press aperture preview ON straight away. Type stayed or moved.", None, False)
+PREVIEW = [
+    ("Preset MF set to about 1 m. Now plain MF (not P-MF). Leave the focus ring alone from here on.", None, False),
+    _AF, ("Switch back to plain MF.", None, False), ("Nothing to do: the lens goes to 1 m.", "3e8", False), _ON, _OFF,
+    _AF, _PMF, _OFF, _AF, _PMF, _OFF,
+]
+
 
 def run(a):
-    print("Lens: the Panasonic 14-42. Camera on, Wi-Fi on, dev card in, PC on the camera's Wi-Fi.")
+    steps, rec = (PREVIEW, ("V", *RECORD[1:])) if a.preview else (STEPS, RECORD)
+    print("Lens: the one whose focus moved (the Panasonic 20mm)." if a.preview else "Lens: the Panasonic 14-42.", end=" ")
+    print("Camera on, Wi-Fi on, dev card in, PC on the camera's Wi-Fi.")
     end = time.time() + 300
     while True:                                   # a connect that fails does not use up the camera's one session
         try:
@@ -55,15 +67,15 @@ def run(a):
         u.recv_idle(s, 3, 0.8, 6)
         s.sendall(b"\r\n")
         u.recv_idle(s, 3, 0.8, 6)
-        for n, (what, focus, state) in enumerate(STEPS):
-            print(f"\n[{n + 1}/{len(STEPS)}] {what}")
+        for n, (what, focus, state) in enumerate(steps):
+            print(f"\n[{n + 1}/{len(steps)}] {what}")
             if focus:
                 log.write(u.send_cmd(s, f"lens focus 3 {focus}", 4.0, 0.8))
                 time.sleep(1.5)
             else:
                 note = input("    Done? Press Enter (or type what you saw, then Enter): ")
                 log.write(f"note {n:02d} {note}\n")
-            for part, adr, size in [RECORD] + ([STATE] if state else []):
+            for part, adr, size in [rec] + ([STATE] if state else []):
                 c, ok = f"file memdump {part}{n:02d} {adr:x} {size}", False
                 assert len(c) <= 30, c
                 for _ in range(12):
@@ -89,10 +101,10 @@ def fields(p):
 
 
 def show(a):
-    for n, (what, focus, _) in enumerate(STEPS):
+    for n, (what, focus, _) in enumerate(PREVIEW if a.preview else STEPS):
         print(f"{n:02d} {what}")
         for d in a.dirs:
-            p = d / f"R{n:02d}"
+            p = d / f"{'V' if a.preview else 'R'}{n:02d}"
             print(f"   {d.name[:10]:10} {fields(p) if p.exists() else '-'}")
 
 
@@ -102,9 +114,14 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--host", default="192.168.0.10")
     r.add_argument("--port", type=int, default=23)
-    r.add_argument("--log", type=Path, default=ROOT / "build/lens_session.log")
-    sub.add_parser("show").add_argument("dirs", type=Path, nargs="+")
+    r.add_argument("--log", type=Path, default=None)
+    r.add_argument("--preview", action="store_true", help="the short session about aperture preview")
+    w = sub.add_parser("show")
+    w.add_argument("--preview", action="store_true")
+    w.add_argument("dirs", type=Path, nargs="+")
     a = ap.parse_args()
+    if a.what == "run" and not a.log:
+        a.log = ROOT / f"build/lens_session{'_preview' if a.preview else ''}.log"
     run(a) if a.what == "run" else show(a)
 
 
