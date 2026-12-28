@@ -1917,3 +1917,18 @@ else; L15b fails it.
 **Tested (X).** All 26 older tests, `preflash.py`, and `lensreal.mjs` both ways (preview at once, P-MF settled first). Update file `359bd9ee61ca042b…`.
 
 **Camera test (open).** As §47.
+
+## 49. The simulated lens against the camera (2026-12-28; X = om-emu, C = camera, I = inferred)
+
+The dumps of §7 and §35 were held against om-emu running the same shell commands (`lens focus 3`, handler `0x50134aba`) with the camera's own lens driver.
+
+- **The same (C = X):** the distance in the record after each command (1 m, 3 m, infinity), and where the lens's ID, name, zoom step, focal lengths and apertures are.
+- **Corrected in om-emu:** the position table has travel past infinity first, then infinity, four positions, the nearest focus, travel past it (record + 20 to + 34). The simulated lens began at
+  infinity, so P-MF's drive by position would have read the wrong entry as infinity there. Travel and nearest focus per zoom step (+ 652, + 654) are filled in too.
+- **`ld_max_min` is the whole travel, end to end** (C, D from the numbers): 2877 - 247 = 2630 against 2631 on the 14-42. That is why §35's static formula landed too far.
+- **§7's lens** has the 20 mm F1.7's widest aperture and nearest focus (I): the record says F1.76.
+- **Still different:** the size of the positions, the status word (bit 5 = at infinity on the camera), the focus encoder (+ 9), + 18, + 19, + 40, and 10 zoom steps instead of 32.
+
+**Paired session (prepared, not run).** `cc_profiles/lens_session.py run` walks through 12 steps on the camera (focus commands, zoom, S-AF then MF, aperture preview, lens off and on, a
+picture) and dumps the record after each; `show DIR DIR2` prints the camera beside the emulator. Tested against a fake shell only. Steps 9 and 10, preview after a distance command, are the ones
+that can prove or disprove §46's explanation; om-emu can't run them, as it has no live view sync.
