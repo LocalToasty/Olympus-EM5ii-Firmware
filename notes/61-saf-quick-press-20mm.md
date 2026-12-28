@@ -237,3 +237,20 @@ last sweep only, newest 64 frames. The user took the subjects at about 0.45 m an
 - **Found by these tests before any flash:** a call from a frame with no return slot; a word off its 4-B boundary after the mask moved (make_ext
   now checks that); a wrong jump in the settings getter.
 - Not in it: the quick press that does not wait for the last move (the first part of this note).
+
+## L16a on the camera, and L16b (2026-12-29, 20 mm)
+
+Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unless marked.
+
+- **120 readings a second** (8.3 ms), 192 pulses each. A run from end to end takes about 0.7 s.
+- **Noise** (second differences): 0.3-1 % on good subjects, 2-3 % typically on faint ones. Blur keeps a floor of about 23000.
+- **Our rule turned four sweeps (1/32).** Frame 824: a real fall of 17 %. 128 and 156: falls of 3-6 %, focus was found close by. **301: noise on a blurred
+  subject; it turned away from the side where focus was found later (12680), and the lens then went to both ends.** So 1/32 is too small.
+- **The camera itself turned six sweeps after 3-7 frames.** With a strong subject it needs no help.
+- **L16b: 1/16.** Over the recorded sweeps only frame 824 still turns. On the recorded far curves run backwards every start from 5000 to 7800 loses
+  15-40 % in 8 frames (the stock test sees that too). 1/8 was tried: no gain left in om-emu on any case.
+- **om-emu, L16b:** a recorded curve at 5 % strength, start 7800, two noise seeds: 76 -> 58 and 72 -> 49 frames. The made-up 45 cm -> 3 m scene: turn at 10360, not
+  16309. At 15 % strength about the same as stock. Right-way sweeps on a faint near subject: identical on and off.
+- **"Off did not take effect" (user's impression):** not reproduced. On then off gives the stock sweep, and `packsmenu.mjs` switches it with the keys. The L16a log did not hold
+  the row's state; from L16b each frame has it (0x4000). The camera's own early turns look the same (I).
+- **Checks on L16b (image d66080f6425f7617, update file 430d1c481736cc55):** preflash ALL PASS, packsmenu 25, lensreview keys, sweeps. Not run on it: listpacks, savepacks, film.

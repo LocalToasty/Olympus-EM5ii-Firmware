@@ -4,7 +4,8 @@
  * af_frame stands for the camera's verdict on a frame of the focus sweep (0x60459827(a0 = the focus task's state),
  * [d2,d3,a2,a3],16), which it calls first. The camera's own test of a sweep that goes the wrong way needs a clear signal; far out of focus
  * a slow lens gives none, and the sweep runs to the end stop. Ours, for a focus area still undecided (state 0x20) after 8 frames: the
- * last four readings on average more than 1/32 below the first four = the wrong way (0x22), the camera's own state for it.
+ * last four readings on average more than 1/16 below the first four = the wrong way (0x22), the camera's own state for it. On the camera the
+ * wrong way costs 15 to 40 % in 8 frames, and noise on a blurred subject up to 6 % (notes/61; L16a had 1/32 and took noise for it).
  * What follows (turning round, finding the peak) is the camera's. With Custom Features > Reduce AF Hunting Off nothing is changed.
  */
 	.equ	AR_N,		0x26			/* of the sweep's work area: how many focus areas */
@@ -69,6 +70,17 @@ af_frame:
 	cmp	0,d0
 	bne	2f
 	mov	d1,(a0)
+	cmp	0,d2				/* the row, as this sweep began: only for the log */
+	bne	5f
+	mov	0x9192,d0
+	mov	2,d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	clr	d1
+	btst	CF_AF_BIT,d0
+	beq	6f
+	mov	0x4000,d1
+6:	mov	d1,(af_row)
 	bra	5f
 2:	cmp	4,d0
 	bcc	3f
@@ -98,7 +110,7 @@ af_frame:
 	bne	4b
 	mov	(a0),d0
 	mov	d0,d1
-	lsr	5,d1
+	lsr	4,d1
 	sub	d1,d0
 	mov	a1,d1
 	cmp	d0,d1
@@ -122,8 +134,8 @@ af_frame:
 	add	AREA_LEN,a2
 	bra	1b
 
-/* the log, 32 B a frame: number, {k, since} u16, position, the first area's readings (three filters), {its state | areas << 8, direction | turned
-   here} u16, time in us */
+/* the log, 32 B a frame: number, {k, since} u16, position, the first area's readings (three filters), {its state | areas << 8, direction | row on 0x4000 |
+   turned here 0x8000} u16, time in us */
 7:	mov	(af_mem),a2
 	add	0x40000000 + LOG_AT,a2		/* a2 = its head: "AFLG", frames written, place */
 	mov	(8,a2),d0
@@ -158,6 +170,8 @@ af_frame:
 	movhu	d0,(24,a1)
 	movhu	(0x0a,a3),d0
 	mov	(8,sp),d1
+	or	d1,d0
+	mov	(af_row),d1
 	or	d1,d0
 	movhu	d0,(26,a1)
 	mov	a1,a3
@@ -210,4 +224,5 @@ af_init:
 	.global	af_mem
 af_mem:		.space	4			/* cached: the list's descriptors (ls_build), LOG_AT on the log */
 af_sum:		.space	4 * AF_AREAS
+af_row:		.space	4
 	.text

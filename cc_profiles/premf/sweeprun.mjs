@@ -38,9 +38,11 @@ await wr(0x6044e7ce,'dff0bc');                                   // the focus co
 await wr(0x6187f9b8,'08000000');                                 // debug switch: readings are taken from the work area as they are
 const F4=[0xf0,20],le4=v=>{const b=Buffer.alloc(4);b.writeInt32LE(v|0);return b.toString('hex');},le2=v=>{const b=Buffer.alloc(2);b.writeUInt16LE(v&0xffff);return b.toString('hex');};
 const FR=[[0xf0,108],[0xf0,36]],FP=120;let bad=0;
-async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.readFileSync(f).subarray(off,off+0x5c0)),z=b[8],lo=b.readInt16LE(0x14),hi=b.readInt16LE(0x22),inf=b.readInt16LE(0x16),near=b.readInt16LE(0x20),n=b.readUInt16LE(0x28e+16*z),ppu=b.readUInt16LE(0x4e0+2*z),vmax=b.readUInt16LE(0x520+2*z);
- const at=u=>u===Infinity?inf:Math.round(inf+(near-inf)*Math.min(1,0.78*n/(u-0.22*n)));
- let p=at(from);const goal=at(to),step=o.step??(name==='20mm'?192:Math.round(vmax/0.012*ppu/FP)); /* 192: read on the camera, notes/61 */b.writeInt16LE(p,0x26);b.writeInt16LE(p,0x28);await chunk(REC,b);await wr(FPS,le2(FP));
+async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.row)await call(0x602a6050,[0xc0,12],{d0:2298,d1:v});/* the switch, by the menu's setter */const [f,off]=L[name],b=Buffer.from(fs.readFileSync(f).subarray(off,off+0x5c0)),z=b[8],lo=b.readInt16LE(0x14),hi=b.readInt16LE(0x22),inf=b.readInt16LE(0x16),near=b.readInt16LE(0x20),n=b.readUInt16LE(0x28e+16*z),ppu=b.readUInt16LE(0x4e0+2*z),vmax=b.readUInt16LE(0x520+2*z);
+ const at=u=>o.curve&&u===to?CV.peak:u===Infinity?inf:Math.round(inf+(near-inf)*Math.min(1,0.78*n/(u-0.22*n)));
+ // o.curve: sharpness as a sweep read on the camera had it (build/focus-L16a/curves.json), beyond its ends falling to the floor of 24000
+ const CV=o.curve?(()=>{const q=JSON.parse(fs.readFileSync(R+'/build/wt12/build/focus-L16a/curves.json'))[o.curve],k=q.reduce((a,x)=>x[1]>a[1]?x:a)[0],e=[q[0],q[q.length-1]];return {peak:k,at:(x,ch)=>{if(x<=q[0][0]||x>=q[q.length-1][0]){const t=x<=q[0][0]?e[0]:e[1];return 24000+Math.max(0,t[1+ch]-24000)*Math.min(1,Math.abs(t[0]-k)/Math.max(1,Math.abs(x-k)))**1.5;}const i=q.findIndex(y=>y[0]>=x),a=q[i-1],b=q[i];return a[1+ch]+(b[1+ch]-a[1+ch])*(x-a[0])/(b[0]-a[0]);}};})():null;
+ let p=o.at??at(from);const goal=at(to),step=o.step??(name==='20mm'?192:Math.round(vmax/0.012*ppu/FP)); /* 192: read on the camera, notes/61 */b.writeInt16LE(p,0x26);b.writeInt16LE(p,0x28);await chunk(REC,b);await wr(FPS,le2(FP));
  await chunk(req,Buffer.alloc(0x200));await wr(req,'0010');
  const st=(await call(0x6046bb53,[0x20,24],{d0:1})).a0>>>0;if(st<0x1000)throw Error('no work area');await wr(st+4,le4(req));
  await call(0x6045dffe,[0x30,12],{a0:st});await wr(st+0x14,'38c08761');await wr(st+0x1c,le4(REC));
@@ -57,7 +59,7 @@ async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.r
  for(let i=0;i<220;i++){frames++;const cnt=(await rd(ar+0x30,4)),k=cnt.readUInt16LE(0),since=cnt.readUInt16LE(2);
   await wr(ar+0x640,le4(p));await wr(ar+0x20,le4(p));await wr(ar+0x6dc+(k%8)*0x14,le4(p)+le4(p));if(prev!==null&&since)max=Math.max(max,Math.abs(p-prev));else max=0;prev=p;await wr(ar+0x24,le2(max));
   if(edge)await wr(ar+0xc,le2(edge));await wr(ar+6,le2(0x240));
-  let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(c(p,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(p,m)*(1-0.15*a)):v));}if(!since)hist=[];hist.push(r0);for(let a=0;a<NA;a++)await wr(st+0x2c+3*0x180+4*a,le4(1000000));
+  let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(CV?24000+(CV.at(p,ch)-24000)*(o.scale??1):c(p,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(p,m)*(1-0.15*a)):v));}if(!since)hist=[];hist.push(r0);for(let a=0;a<NA;a++)await wr(st+0x2c+3*0x180+4*a,le4(1000000));
   await call(0x60459827,[0xf0,16],{a0:st});await wr(ar+0x30,le2(k+1)+le2(since+1));
   if(o.giveup&&!turns.length&&since+1>=o.giveup&&(await rd(ar+0x782,2)).readUInt16LE(0)===0x20)await wr(ar+0x782,'2200'); // idea: no verdict after this many frames = wrong way
   if(o.fall&&!turns.length&&hist.length>=8&&avg(hist.slice(-4))<avg(hist.slice(0,4))*(1-o.fall/100)&&(await rd(ar+0x782,2)).readUInt16LE(0)===0x20)await wr(ar+0x782,'2200'); // idea: last 4 below first 4 = wrong way

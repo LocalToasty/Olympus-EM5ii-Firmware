@@ -10,7 +10,7 @@ for i in range(N):
 print(f'{n} frames written, {len(rows)} here')
 prev = None
 for q, k, since, pos, f0, f1, f2, st, d, t in rows:
-    if since == 0 and (prev is None or prev[1]): print('--- a sweep, direction', d & 0xff)
+    if since == 0 and (prev is None or prev[1]): print('--- a sweep, direction', d & 0xff, '| Reduce AF Hunting', 'on' if d & 0x4000 else 'off (or a build before L16b)')
     dt = (t - prev[2]) & 0xffffffff if prev else 0
     print(f'{q:6} {since:4} pos {pos:6} {f0:9} {f1:9} {f2:9}  state {st & 255:#x} of {st >> 8} areas  {dt / 1000:7.2f} ms{"  OURS: turn round" if d & 0x8000 else ""}')
     prev = (q, since, t)
