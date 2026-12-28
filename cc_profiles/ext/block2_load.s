@@ -185,6 +185,8 @@ b2_load:
 
 	mov	(16,a2),a0
 	calls	(a0)				/* its init */
+	cmp	0,d0
+	bne	.Lb2_free
 	mov	d3,a0
 	ret	[d2,d3,a2,a3],60
 

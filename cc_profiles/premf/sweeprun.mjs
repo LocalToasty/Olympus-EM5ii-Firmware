@@ -17,7 +17,7 @@ fs.rmSync(S+'/lens-trace-'+port+'.txt',{force:true}); process.on('exit',()=>c.ki
  const frames=()=>{try{return fs.readFileSync(S+'/lens-trace-'+port+'.txt','utf8').trim().split('\n');}catch{return [];}};
  return {frames,B,H,tok,sleep,st,post,dbg,hx,N,rd,key,shot,err,stop:()=>{c.kill();try{fs.rmSync(card,{force:true});}catch{}}};
 }
-const [R,S,PORT]=process.argv.slice(2),e=await start({R,S,port:+PORT}),{dbg,hx,N,rd}=e;
+const [R,S,PORT]=process.argv.slice(2),e=await start({R,S,port:+PORT,main:process.env.MAIN??null}),{dbg,hx,N,rd}=e;
 const wr=(a,h)=>dbg({op:'write',addr:hx(a),hex:h}),call=async(f,frame,regs={})=>(await dbg({op:'call',fn:N(f),frame,regs})).regs,u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const L={'20mm':[R+'/firmware/hud_test_20261208/O1',0x640],'14-42':[R+'/build/lens1442/QL0',0x40]};
 const FPS=1636284812+0x16,ALL=[0xf0,20];
@@ -27,11 +27,13 @@ await e.sleep(1500);
 console.log('lens info ptr',hx((await call(0x6014b870,[0,4],{d0:0})).a0),'data ok',(await call(0x6014b867,[0,4],{d0:0})).d0,'fps now',(await rd(FPS,2)).readUInt16LE(0));
 const req=(await call(0x6016cf69,[0xe0,28],{d0:0x200})).a0>>>0;console.log('request at',hx(req));
 // the focus task sets its three work areas up only when it runs; here they are made by the test (sizes: 0x1174 and 0x6b0 are cleared by the camera's code)
-// two blocks of the camera's heap (it gives out only a few, and none of 0x2400), split here
-const pools=[];for(let i=0;i<2;i++){const p=(await call(0x6016cf69,[0xe0,28],{d0:0x1400})).a0>>>0;if(!p)throw Error('no memory');for(let o=0;o<0x1400;o+=256)await wr(p+o,'00'.repeat(256));pools.push([p,p+0x1400]);}
-const alloc=async n=>{for(const q of pools)if(q[0]+n<=q[1]){q[0]+=n;return q[0]-n;}throw Error('pool');};
-for(const [g,n] of [[0x6187fa8c,0x1180],[0x6187fa98,0x700],[0x6187fa9c,0x400]]){const v=await u32(g);if(v)throw Error('work area already there '+hx(v));const b=Buffer.alloc(4);b.writeUInt32LE(await alloc(n));await wr(g,b.toString('hex'));}
-const REC=await alloc(0x5c0);
+// at the addresses they have on the camera (notes/61), as large as there: four areas fit
+if(await u32(0x6187fa8c)===0)for(const [g,a] of [[0x6187fa8c,0x7d882200],[0x6187fa98,0x7d866200],[0x6187fa9c,0x7d87e200]]){for(let o=0;o<0x3000;o+=256)await wr(a+o,'00'.repeat(256));const b=Buffer.alloc(4);b.writeUInt32LE(a);await wr(g,b.toString('hex'));}
+// MAIN = our image: its block loaded, Custom Features > Reduce AF Hunting as ROW says (0 / 1)
+const SYM=process.env.MAIN?JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))):null;let LOG=0;
+if(SYM){for(let i=0;i<20&&(await u32(0xa1c18af4))<4;i++)await e.key('s1','down',300),await e.key('s1','up',700);const B1=await u32(0xa1c18af4),big=await u32(B1+SYM.block.big_ptr),b2=await u32(big+SYM.block.B_SS_ENT+20)-SYM.block2.ls_enter;LOG=await u32(b2+SYM.block2.af_mem)+0x40000000+3072;
+ await call(0x602a6050,[0xc0,12],{d0:2298,d1:+(process.env.ROW??0)});console.log('block at',hx(B1),'log at',hx(LOG),(await rd(LOG,4)).toString(),'row',(await call(0x602d6bc4,[0,4],{d0:2298})).d0);}
+const REC=(await call(0x6016cf69,[0xe0,28],{d0:0x600})).a0>>>0;if(!REC)throw Error('no memory');
 await wr(0x6044e7ce,'dff0bc');                                   // the focus command to the lens: not sent (ret [d2,d3,a2,a3],188); the test moves the lens
 await wr(0x6187f9b8,'08000000');                                 // debug switch: readings are taken from the work area as they are
 const F4=[0xf0,20],le4=v=>{const b=Buffer.alloc(4);b.writeInt32LE(v|0);return b.toString('hex');},le2=v=>{const b=Buffer.alloc(2);b.writeUInt16LE(v&0xffff);return b.toString('hex');};
@@ -43,11 +45,11 @@ async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.r
  const st=(await call(0x6046bb53,[0x20,24],{d0:1})).a0>>>0;if(st<0x1000)throw Error('no work area');await wr(st+4,le4(req));
  await call(0x6045dffe,[0x30,12],{a0:st});await wr(st+0x14,'38c08761');await wr(st+0x1c,le4(REC));
  await call(0x60464fca,[0xf0,24],{a0:st});await call(0x6046508b,F4,{a0:st});const ar=await u32(st+0xc);
- await wr(ar+0x26,le2(1));await wr(ar+0x5e2,'0100');await call(0x60465164,FR[0],{a0:st});/* the main loop's flag */await wr(ar+0x26,le2(1));
+ const NA=o.n??1;await wr(ar+0x26,le2(NA));await wr(ar+0x5e2,'0100');await call(0x60465164,FR[0],{a0:st});/* the main loop's flag */await wr(ar+0x26,le2(NA));
  await call(0x6046277d,[0xf0,96],{a0:st,d0:0});
  if(o.flip){const q=await rd(ar,0x20),d=q.readInt16LE(0xa),u=q.readInt32LE(0x1c),g=Math.max(lo,Math.min(hi,2*p-u));await wr(ar+0xa,le2(d?0:1));await wr(ar+0x12,le2(d?2:1));await wr(ar+0x1c,le4(g));await wr(ar+0x8c,le4(g));} // the other way round
  await call(0x6045e0c0,FR[1],{a0:st});await call(0x6045e237,[0x30,12],{a0:st});await wr(ar+4,le2(0x200));
- await wr(ar+0x26,le2(1));await wr(ar+0x780,"00002000");
+ await wr(ar+0x26,le2(NA));for(let a=0;a<NA;a++)await wr(ar+0x780+0x420*a,le2(a)+"2000");
  // sharpness: blur in mm of image shift, w = half width; the f/1.7 lens is narrower than the kit zoom
  const w=o.w??(name==='20mm'?0.05:0.1),base=o.base??0.1,c=(q,k)=>Math.round(A*(base+(1-base)/(1+(((q-goal)/ppu*0.012)/(w*k))**2)));
  let sd=o.seed??1;const rnd=()=>{sd=sd*1103515245+12345&0x7fffffff;return sd/0x7fffffff;},jit=v=>Math.max(1,Math.round(v*(1+(o.noise??0)*Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2831853*rnd()))));let hist=[];const avg=x=>x.reduce((t,v)=>t+v,0)/x.length;
@@ -55,11 +57,11 @@ async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.r
  for(let i=0;i<220;i++){frames++;const cnt=(await rd(ar+0x30,4)),k=cnt.readUInt16LE(0),since=cnt.readUInt16LE(2);
   await wr(ar+0x640,le4(p));await wr(ar+0x20,le4(p));await wr(ar+0x6dc+(k%8)*0x14,le4(p)+le4(p));if(prev!==null&&since)max=Math.max(max,Math.abs(p-prev));else max=0;prev=p;await wr(ar+0x24,le2(max));
   if(edge)await wr(ar+0xc,le2(edge));await wr(ar+6,le2(0x240));
-  let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(c(p,m));if(!ch)r0=v;await wr(st+0x2c+ch*0x180,le4(v));}if(!since)hist=[];hist.push(r0);await wr(st+0x2c+3*0x180,le4(1000000));
+  let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(c(p,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(p,m)*(1-0.15*a)):v));}if(!since)hist=[];hist.push(r0);for(let a=0;a<NA;a++)await wr(st+0x2c+3*0x180+4*a,le4(1000000));
   await call(0x60459827,[0xf0,16],{a0:st});await wr(ar+0x30,le2(k+1)+le2(since+1));
   if(o.giveup&&!turns.length&&since+1>=o.giveup&&(await rd(ar+0x782,2)).readUInt16LE(0)===0x20)await wr(ar+0x782,'2200'); // idea: no verdict after this many frames = wrong way
   if(o.fall&&!turns.length&&hist.length>=8&&avg(hist.slice(-4))<avg(hist.slice(0,4))*(1-o.fall/100)&&(await rd(ar+0x782,2)).readUInt16LE(0)===0x20)await wr(ar+0x782,'2200'); // idea: last 4 below first 4 = wrong way
-  const s0=(await rd(ar+0x782,2)).readUInt16LE(0);await call(0x6045b4b4,[0xf0,56],{a0:st});await call(0x6045e2c3,[0xf0,28],{a0:st});
+  const s0=(await rd(ar+0x782,2)).readUInt16LE(0);if(NA>1)await call(0x6045c868,[0xf0,116],{a0:st});else await call(0x6045b4b4,[0xf0,56],{a0:st});await call(0x6045e2c3,[0xf0,28],{a0:st});
   r=await rd(ar,0xb0);const s1=(await rd(ar+0x782,2)).readUInt16LE(0),state=S16(r,4)&0xffff,lab=hx(s0)+(s1!==s0?'>'+hx(s1):'');if(lab!==seen){ph.push(`${p}:${lab}`);seen=lab;}
   if(process.env.V)console.log(i,p,c(p,1),lab,hx(state),'dir',S16(r,0xa),'tgt',S32(r,0x1c),'n',S16(r,0x32),'edge',S16(r,0xc));
   if(state!==0x200)break;if(edge&&(s1===0x20||s1===0x30&&c(p,1)<A*0.5)&&++stuck>3)break;  // at the end stop without a verdict: what the camera does next is not modelled
@@ -70,4 +72,5 @@ async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.r
  console.log(`${o.flip?'FLIP ':''}${stuck>3?'RAN TO THE END STOP ':''}${JSON.stringify(o)} ${name} ${from===Infinity?'inf':from}->${to} mm A=${A} [${at(from)}->${goal}] step ${step}/frame: ${frames} frames, turned at [${turns}], stopped at ${p} (${over} past), peak ${peak} (off ${peak-goal}), travel ${travel+Math.abs(p-goal)} vs direct ${Math.abs(goal-at(from))}, end ${hx(fin)} | ${ph.slice(0,14).join(' ')}`);
 }
 const C=JSON.parse(process.env.CASES??'[["20mm",1000,3000,1000000]]');for(const [l,a,b2,A,o] of C)await run(l,a??Infinity,b2,A,o??{});
+if(LOG)fs.writeFileSync(S+'/aflog-'+PORT+'.bin',Buffer.concat(await(async()=>{const q=[];for(let o=0;o<0x3400;o+=256)q.push(await rd(LOG+o,256));return q;})()));
 console.log('error',await e.err());e.stop();process.exit(0);

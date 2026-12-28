@@ -295,8 +295,8 @@ const REAL = path.join(ROOT, 'build/ext');
 if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const sy = JSON.parse(fs.readFileSync(path.join(REAL, 'symbols.json'), 'utf8')), real = fs.readFileSync(path.join(REAL, 'image.bin'));
   const { t_hls, t_gui, HLS_NEXT, EVENT_FILTER } = sy.image, GUI = 0x615e9970, GST = 0x615e9000, HALF = 0x02000100;
-  // the heap as the camera has it: slots 16448 B apart. Ours: the first block, the tables' block, then the pair for the second block
-  const SL = [...Array(14).keys()].map(i => 0xa1b00540 + 16448 * i), SLOTS = SL.slice(0, 4), S2 = sy.block2, B2F = 0x41420000, B2OFF = B2F - FLASH_BASE;
+  // the heap as the camera has it: slots 16448 B apart. Ours: the first block, the tables' block, then the pair for the second block and its own slot (focus.s)
+  const SL = [...Array(14).keys()].map(i => 0xa1b00540 + 16448 * i), SLOTS = SL.slice(0, 5), S2 = sy.block2, B2F = 0x41420000, B2OFF = B2F - FLASH_BASE;
   const go = (img, o) => { M.st32(0xa1c18afc, 0); return runCall(t_hls, { img, argD0: HALF, stopPc: HLS_NEXT, slots: SLOTS, ...o }); };   // no LOOKS.BIN: with one the packs would be read from the card (packs.s)
   // the menu task's event hook, up to its call of the stock filter, with the GUI in state v
   const gui = (img, v) => { M.st32(GUI, GST); M.st8(GST, v >> 8); M.st8(GST + 1, v & 255); return runCall(t_gui, { img, argD0: 0x1234, stopPc: EVENT_FILTER }); };
@@ -310,7 +310,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   setupMem(real); const g = gui(real, 0x0108);
   check('feature block: live view marked by the menu task', !g.fault && g.d0 === 0x1234 && M.ld32(BSS_EXT_BASE) === 2, g.fault || '');
   const live = new Set(), heapState = { n: 0 }, r = go(real, { live, heapState }), B = (SL[0] - 0x40000000) >>> 0;
-  check('feature block: next event: read from the flash tail, checked, set up, published', !r.fault && r.regsOk && r.d0 === HALF && M.ld32(BSS_EXT_BASE) === B && live.size === 4 && r.uncachedExec === 0, r.fault || `state 0x${M.ld32(BSS_EXT_BASE).toString(16)}`);
+  check('feature block: next event: read from the flash tail, checked, set up, published', !r.fault && r.regsOk && r.d0 === HALF && M.ld32(BSS_EXT_BASE) === B && live.size === 5 && r.uncachedExec === 0, r.fault || `state 0x${M.ld32(BSS_EXT_BASE).toString(16)}`);
   check('feature block: three flash calls (one for it, two for the second block), all reads', r.calls.filter(c => c.startsWith('BML_READ')).length === 3 && r.bmlCheck?.ok === true);
   const w = B + sy.block.w_mach;
   check('feature block: its tables are built', M.ld32(w) === real.readUInt32LE(0x60f39ab4 - BASE) && M.ld32(w + 4) === B + sy.block.w_ss && M.ld32(w + 12) === B + sy.block.w_p4);
@@ -345,8 +345,12 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
     for (let i = 0; i < n; i++) { const e = raw.readUInt16LE(ro + 2 * i); moved.set(e & 0x7fff, e >> 15); }
     let same2 = true, i = 0; while (i < used) { const w = (raw[i] | raw[i + 1] << 8 | raw[i + 2] << 16 | raw[i + 3] << 24) >>> 0;
       if (moved.has(i)) { same2 &&= [0, 1, 2, 3].reduce((v, k) => v + M.ld8(E2 + i + k) * 2 ** (8 * k), 0) === ((moved.get(i) ? w - E2 : w + E2) >>> 0); i += 4; } else same2 &&= M.ld8(E2 + i) === raw[i++]; }
-    let clear = true; for (let a = S2.work2; a < S2.work2_end; a++) clear &&= M.ld8(E2 + a) === 0;
+    let clear = true; for (let a = S2.work2; a < S2.work2_end; a++) clear &&= a >= S2.af_mem && a < S2.af_mem + 4 || M.ld8(E2 + a) === 0;
     check('second block: two neighbouring slots, every byte and relocation right, its .work cleared', same2 && clear && n === moved.size && live.has(SL[2]) && live.has(SL[3]), `${used} B, ${n} relocations`);
+  }
+  { // focus.s: its slot cleared and marked, the list's descriptors cached, the log after them; the hook's word set, the tab icon's mask found
+    const F = SL[4], c = (F - 0x40000000) >>> 0; let clear = true; for (let i = 0; i < 16384; i++) clear &&= i >= 3072 && i < 3076 || M.ld8(F + i) === 0;
+    check('second block: the slot for the descriptors and the focus log', live.has(F) && M.ld32(E2 + S2.af_mem) === c && M.ld32(F + 3072) === 0x474c4641 && clear && M.ld32(B + S.b2_af) === E2 + S2.af_frame && M.ld32(B + S.b2_mask) === E2 + S2.cf_mask);
   }
   check('feature block: loads once', !r2.fault && r2.regsOk && r2.d0 === HALF && r2.calls.join() === 'PROP_GET(0x9192)'); // only the extra look packs' switch is read (packs.s): off
   const bad = Buffer.from(real); bad[EXT_PAYLOAD_OFF + 5000] ^= 4;
@@ -364,10 +368,10 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   refused('one wrong bit in the code', flip(1000)); refused('one wrong bit in the last byte', flip(u2 - 1)); refused('one wrong bit in the entry table', flip(20));
   refused('a size past 32 KiB', (() => { const b = Buffer.from(real); b.writeUInt32LE(32769, B2OFF + 4); return b; })());
   refused('the first read fails', real, { bmlErrAt: B2F }); refused('the second read fails', real, { bmlErrAt: B2F + 16384 });
-  const heap = (name, order, low) => { const q = second(real, { slots: [SL[0], SL[1], ...order.map(i => SL[i])] });
-    check(`second block: ${name}`, q.first && (low === null ? q.stock && q.l.size === 2 : q.l.size === 4 && q.l.has(SL[low]) && q.l.has(SL[low + 1]) && q.at === (SL[low] - 0x40000000) >>> 0), q.x.fault || `kept ${q.l.size}`); };
+  const heap = (name, order, low) => { const q = second(real, { slots: [SL[0], SL[1], ...order.map(i => SL[i]), ...(low === null ? [] : [SL[13]])] });
+    check(`second block: ${name}`, q.first && (low === null ? q.stock && q.l.size === 2 : q.l.size === 5 && q.l.has(SL[13]) && q.l.has(SL[low]) && q.l.has(SL[low + 1]) && q.at === (SL[low] - 0x40000000) >>> 0), q.x.fault || `kept ${q.l.size}`); };
   heap('neighbours only at the third try: the odd one given back', [2, 5, 6], 5); heap('the upper one first', [6, 5], 5); heap('neighbours, not one after the other', [4, 9, 7, 5], 4);
-  heap('six slots and no neighbours: all given back', [2, 4, 6, 8, 10, 12], null); heap('one slot left: given back', [2], null); heap('no slot left', [], null);
+  heap('six slots and no neighbours: all given back', [2, 4, 6, 8, 10, 12], null); heap('one slot left: given back', [2], null); heap('no slot left', [], null); heap('its two slots but none for the descriptors and the log: given back', [2, 3], null);
 }
 
 const passed = results.filter(Boolean).length;

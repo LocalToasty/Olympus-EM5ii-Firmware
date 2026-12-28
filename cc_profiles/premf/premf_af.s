@@ -233,10 +233,12 @@ premf_get:                       # the getter wrapper 0x602d6bcd (d0 = setting i
 	bcs 5f
 	cmp CF_FIRST+6,d1
 	bcc 6f
-	mov d1,d0
+7:	mov d1,d0
 	call cf_get,[d2,d3],12
 	ret [d2,d3,a2],20
-6:	cmp PK_ROW,d1            # the page Extra Look Packs: rows that only show a text (ext/packpage.s)
+6:	cmp CF_AF,d1
+	beq 7b
+	cmp PK_ROW,d1            # the page Extra Look Packs: rows that only show a text (ext/packpage.s)
 	bcs 5f
 	cmp PK_ROW+3,d1
 	bcs 0f
@@ -271,8 +273,10 @@ premf_set:                       # the setter 0x602d6c2e (d0 = id, d1 = value): 
 	cmp CF_FIRST,d2          # Custom Features' pickers (block.s)
 	bcs 5f
 	cmp CF_FIRST+6,d2
-	bcc 5f
-	mov d2,d0
+	bcs 4f
+	cmp CF_AF,d2
+	bne 5f
+4:	mov d2,d0
 	call cf_set,[d2,d3],12
 	ret [d2,d3,a2],20
 5:	cmp FLAG_ID,d2

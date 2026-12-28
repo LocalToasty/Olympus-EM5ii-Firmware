@@ -12,6 +12,7 @@ ap.add_argument('--host', default='192.168.0.10')
 ap.add_argument('--port', default='23')
 ap.add_argument('--pause', type=float, default=25)
 ap.add_argument('--on-demand', metavar='DIR', help='keep the connection open: a capture for each file DIR/go, end with DIR/stop (or after 25 minutes); files H00.. ')
+ap.add_argument('--log', action='store_true', help='with a test build that keeps a focus log (focus.s): the heap that holds it, 8 files H0..H7 (20) or J0..J7 (45); decode with aflog.py')
 a = ap.parse_args()
 p = 'G' + a.lens[0]                                   # files G40.. or G20..
 if a.on_demand: p = 'H' if a.lens == '20' else 'J'
@@ -31,6 +32,13 @@ def cmds(rows):
 
 sh = subprocess.Popen([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ushell.py'),
                        '--host', a.host, '--port', a.port, '--interactive'], stdin=subprocess.PIPE, text=True)
+if a.log:
+    for i in range(8):                                # 43 slots of 16448 bytes from a140c540, six to a file
+        c = f"file memdump {'H' if a.lens == '20' else 'J'}{i} {0xa140c540 + i * 98688:x} {98688 if i < 7 else 16448}"
+        assert len(c) <= 30, c
+        sh.stdin.write(c + '\n')
+    sh.stdin.write('quit\n'); sh.stdin.close()
+    sys.exit(sh.wait())
 def send(rows):
     for c in cmds(rows):
         sh.stdin.write(c + '\n')

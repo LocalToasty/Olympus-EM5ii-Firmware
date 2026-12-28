@@ -217,3 +217,23 @@ last sweep only, newest 64 frames. The user took the subjects at about 0.45 m an
   readings. To try: capture with the shutter held half-way (`--on-demand`), or a test build that keeps a copy.
 - Simulation redone at 192 a frame, weak signal: 0.45 -> 4.8 m and -> 3 m run to the near end; with the falling rule
   they turn at about 8250 / 7860. 4.8 -> 0.45 m, infinity -> 0.3 m and 1 -> 0.3 m are unchanged by the rule.
+
+## L16a: the falling rule, switchable, and a log of the readings (built 2026-12-29, not flashed)
+
+- **Rule** (`cc_profiles/ext/focus.s`, second block): `af_frame` wraps the camera's verdict on a frame (`0x60459827`; its first two
+  instructions are the hook site). In a sweep (phase 0x200, step 0x240), for each focus area still undecided (0x20) from the 8th frame on: the
+  last four readings on average more than 1/32 below the first four -> state 0x22, the camera's own "wrong way". Everything after is stock.
+- **Switch:** Custom Features > Reduce AF Hunting, Off by default, bit 16 of the property. Its setting is 2298: 2293-2297 are rows of
+  Olympus's menus (`0x60f4e100` and others). With it Off the sweeps are the stock ones, frame for frame (X, om-emu).
+- **Log:** always on, 414 frames of 32 B: positions, the first area's readings in three filters, states, time in us. `focus_session.py 20 --log`
+  reads the heap that holds it (8 files), `aflog.py` decodes. The readings are the camera's, before any change of ours.
+- **Space:** the descriptors of the list of looks and the log share one more heap slot (six of ours now); the tab icon's mask moved to the second block.
+  2284 B left there, 28 B in the first. No slot free: the second block is given back as before (loader suite). Slots start at 0xa140c540.
+- **om-emu, the built image (X for the code; the scene is made up):** wrong-way starts on the 20 mm with 0.5 and 3 % noise, one and four areas: turn at
+  7700-8600 instead of 16309, 40-46 frames instead of 75-78. Near runs and the 14-42 unchanged.
+- **With four areas the stock sweep does turn at the end stop and comes back: 78 frames in all from 0.45 m to 3 m.** With one area the test ends there, as before.
+- **Checks:** loader suite 60/60, preflash ALL PASS, `packsmenu.mjs` (seven rows) and `listpacks.mjs` (98), `savepacks.mjs` (40), lensreview keys and lever ALL PASS.
+  Not run: the other parts of listpacks and savepacks, film, the other P-MF tests.
+- **Found by these tests before any flash:** a call from a frame with no return slot; a word off its 4-B boundary after the mask moved (make_ext
+  now checks that); a wrong jump in the settings getter.
+- Not in it: the quick press that does not wait for the last move (the first part of this note).

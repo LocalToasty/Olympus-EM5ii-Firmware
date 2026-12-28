@@ -672,7 +672,10 @@ ls_build:
 	mov	-1,d0
 	mov	d0,(ls_row)
 	mov	d0,(ls_thm)
-	mov	ls_desc,a2
+	mov	(af_mem),a2			/* DESC * LS_N there (focus.s) */
+	.if	DESC * LS_N > 3072
+	.error	"the descriptors reach the log"
+	.endif
 	clr	d3				/* d3 = the widget */
 	mov	ls_items,a0
 1:	mov	a0,(4,sp)			/* the item: as li_items; more than one: LPITCH apart */
@@ -811,5 +814,4 @@ ls_want:	.space	4			/* the slot chosen; a shorter pack shows its last, a longer 
 ls_top:		.space	4			/* the first entry on the screen */
 ls_row:		.space	4			/* as drawn: the bar's row, the scroll bar (entries << 8 | first) */
 ls_thm:		.space	4
-ls_desc:	.space	DESC * LS_N
 	.text

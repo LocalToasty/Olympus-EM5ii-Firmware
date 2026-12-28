@@ -6,6 +6,7 @@
  */
 	.am33_2
 	.equ	CF_FIRST, 2287			/* Custom Features' first row (block.s, notes/49) */
+	.equ	CF_AF, 2298			/* its focus row: 2293-2297 are Olympus's rows */
 	.equ	PAGE_ST, 0x1f			/* the page Extra Look Packs is GUI state 0x0e1f, which no stock menu opens */
 	.macro	GO n				/* entry n of the block, or fall through with nothing changed */
 	add	-8,sp
@@ -89,8 +90,10 @@ t_substyle:					/* 0x60c8e0e0: a picker row's style. Ours: 1, the stock Off/On s
 	mov	(8,sp),d0
 	add	-CF_FIRST,d0
 	cmp	4,d0
-	bcc	1f
-	mov	1,d0
+	bcs	2f
+	cmp	CF_AF - CF_FIRST,d0
+	bne	1f
+2:	mov	1,d0
 	movhu	d0,(30,sp)
 	mov	(8,sp),d0
 	movhu	d0,(28,sp)
@@ -109,13 +112,18 @@ t_act:	GO	21				/* 0x60c68827, a row's or a choice's action: our tab's list is i
 	jmp	ACT_BACK
 	.balign	4
 cf_style:					/* tab 4's list A, 12 B each (0x60c469b2 steps 12): (3 = a picker row, its id, 0) */
-	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0
+	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0, 3, CF_AF, 0
 	.global	cf_none
 cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, PAGE_ST), the two status rows nothing (0) */
 	.long	1, CF_FIRST+3, 0, 14, PAGE_ST, 0
 	.long	0, CF_FIRST+4, 0, 15, 2, 0
 	.long	0, CF_FIRST+5, 0, 15, 2, 0
 
+	.global	t_sym
+t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byte ours covers */
+	mov	(d0,a0),d1
+	mov	d1,(16,sp)
+	jmp	SYM_BACK
 
 	.section .s1a, "ax"
 	.global	t_get, t_set, cf_ids
@@ -126,12 +134,7 @@ t_get:	GO	6				/* 0x602d6bcd */
 	exthu	d2
 	jmp	GET_BACK
 	.balign	2
-cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
-	.global	t_sym
-t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byte ours covers */
-	mov	(d0,a0),d1
-	mov	d1,(16,sp)
-	jmp	SYM_BACK
+cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_AF, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
 	.global	t_ftaf
 t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property read for Full-time AF, 0x6047c960 (a1 is free there): */
 	cmp	2,a1				/* the jump at +20 in the block's header, which keeps this short */
@@ -139,6 +142,15 @@ t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property re
 	add	20,a1
 	jmp	(a1)
 1:	jmp	PROP_READ
+	.global	t_af
+t_af:	mov	(STATE),a1			/* 0x60459827, the verdict on a frame of the focus sweep, entry 23 of the block (a1 is free there) */
+	cmp	2,a1
+	bls	1f
+	add	32+16*23,a1
+	jmp	(a1)
+1:	add	-368,sp
+	mov	a0,(60,sp)
+	jmp	AF_BACK
 	.section .s1b, "ax"
 	.global	t_want
 /* the test of the UP arrow over the picture mode bar (l6l_arrow.S want, d0 = the slot's picture): is it the one 3440 has now, stock's or Film's? */

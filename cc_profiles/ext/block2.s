@@ -13,9 +13,9 @@
 	.long	0
 	.long	b2_init				/* +16 */
 	.long	land_ev				/* +20 after P-MF moved the lens by distance (land.s) */
-	.long	0				/* +24 free */
+	.long	cf_mask				/* +24 the menu tab's icon (block.s cf_icon) */
 	.long	b2_ev				/* +28 on every GUI message (grain.s) */
-	.long	0				/* +32 free */
+	.long	af_frame			/* +32 a frame of the focus sweep (focus.s) */
 	.long	pk_look				/* +36 which pack (packs.s): find_look's entry; on the other processor too */
 	.long	pk_sync				/* +40 on a half-press: the extra packs on or off */
 	.long	pk_str				/* +44 GetString for the look's name */
@@ -38,7 +38,7 @@ b2_init:
 	inc4	a0
 	add	-1,d1
 	bne	1b
-	retf	[],0
+	jmp	af_init				/* d0 = 0, or 1 = declined */
 
 /* a0 = create_hud_widget(a3 = panel, a1 = descriptor), as hud_dof.s's: made, added to the panel, created */
 	.global	create_hud_widget
@@ -75,4 +75,6 @@ film_symb:
 	.global	film_symb, film_symn
 	.equ	film_symn,	. - film_symb - 4
 	.include	"land.s"
+	.balign	4
+	.include	"focus.s"
 	.balign	4

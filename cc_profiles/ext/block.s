@@ -40,7 +40,7 @@
 	.global	B_FILM, film_at, b2_film
 	.global	B_PDESC, B_SCPL, B_LVL, big_ptr, s_off
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49) */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), and CF_AF: 2293-2297 are Olympus's rows */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16, "P" + bits */
 
 	.section .header, "ax"
@@ -90,6 +90,7 @@ ext_entries:
 	PLAIN	ext_hls				/* 20 an event of the half-press task */
 	ENTRY	ext_act				/* 21 the menu's list of actions */
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
+	PLAIN	ext_af				/* 23 a frame of the focus sweep (a1 is free) */
 
 	.text
 	.balign	4
@@ -119,6 +120,16 @@ ext_find:
 	jmp	(a1)
 1:	mov	(0xa1c18afc),a0
 	jmp	FIND_BACK
+
+/* 0x60459827, the camera's verdict on a frame of the focus sweep: the second block's af_frame, or what the site did */
+ext_af:
+	mov	(b2_af),a1
+	cmp	0,a1
+	beq	1f
+	jmp	(a1)
+1:	add	-368,sp
+	mov	a0,(60,sp)
+	jmp	AF_BACK
 
 /* called on every event (d0) of the half-press task, after LOOKS.BIN's loader: on a half-press, the extra packs on or off */
 ext_hls:
@@ -370,8 +381,12 @@ ext_init:
 	beq	9f
 	mov	(20,a0),d0
 	mov	d0,(b2_land)
+	mov	(24,a0),d0
+	mov	d0,(b2_mask)
 	mov	(28,a0),d0
 	mov	d0,(b2_msg)
+	mov	(32,a0),d0
+	mov	d0,(b2_af)
 	mov	(36,a0),d0
 	mov	d0,(find_at + 0x40000000)
 	mov	(40,a0),d0
@@ -524,7 +539,7 @@ ext_rec:
 	jmp	REC_1740
 3:	jmp	REC_7200
 
-/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs. Not saved
+/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs, 16 less AF hunting (focus.s). Not saved
    yet: 1. call [d2,d3],12 */
 	.global	cf_bits, cf_get, cf_set, cf_area
 cf_bits:
@@ -545,12 +560,15 @@ cf_get:
 	mov	d0,d2
 	call	cf_bits,[d2,d3],12
 	add	-CF_FIRST,d2
+	cmp	CF_AF - CF_FIRST,d2
+	beq	5f
 	cmp	4,d2
 	bcs	1f
 	bne	4f				/* Looks Pack: its text again, as LOOKS.BIN may have loaded since the menu */
 	call	cf_looks,[d2,d3],12		/* was built (the builder runs once: opened before the first half-press, */
 4:	clr	d0				/* the row kept "Not loaded") */
 	ret	[d2,d3],12
+5:	mov	4,d2				/* CF_AF's bit is the fifth */
 1:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
 	ret	[d2,d3],12
@@ -561,8 +579,11 @@ cf_set:
 	call	cf_bits,[d2,d3],12
 	add	-CF_FIRST,d2
 	cmp	4,d2
-	bcc	9f
-	mov	1,d1
+	bcs	1f
+	cmp	CF_AF - CF_FIRST,d2
+	bne	9f
+	mov	4,d2
+1:	mov	1,d1
 	asl	d2,d1
 	mov	d1,a0
 	not	d1
@@ -585,7 +606,7 @@ ext_act:
 	cmp	ACT_STOCK,a1
 	bne	2f
 	mov	cf_acts,a1
-	mov	7,d0
+	mov	9,d0
 	bra	1f
 2:	mov	(72,a0),a2			/* the page's record; a2 is set below */
 	cmp	PAGE_KEY,a2
@@ -607,6 +628,8 @@ ext_subitems:
 	add	-CF_FIRST,d0
 	cmp	4,d0
 	bcs	1f
+	cmp	CF_AF - CF_FIRST,d0
+	beq	1f
 8:	mov	a0,(4,sp)			/* what the jmp replaced */
 	mov	a0,d0
 	add	70,d0
@@ -725,7 +748,9 @@ cf_looks:
    0 until then, is what premf_img hands out. Locals: (12) area, (16) y, (20) the run's colour, (24) its length; (0)
    is the callees' return slot.
    call [d2,d3,a2,a3],44 */
-	.include	"cf_icon.inc"		/* cf_mask, CF_Y0, CF_ROWS */
+	.equ	CF_Y0,		11			/* of cf_mask, in the second block (cf_icon.inc; b2_mask) */
+	.equ	CF_ROWS,	36
+	.balign	4
 cf_zero:	.long	0, 0
 /* the icon's bands {below y, colour, colour 2, rim}: as the stock tab icons, each grey step blends into the next in a
    checkerboard; the rim is one mid grey all round (110: 138 of 255 in the menu's palette; 106, 108, 109 are 122, 38, 182 there,
@@ -738,6 +763,9 @@ cf_bandd:	.byte	255, 80, 80, 107
 	.equ	ES_K, 112
 	.equ	ES_PTR, 116
 cf_icon:
+	mov	(b2_mask),d0
+	cmp	0,d0
+	beq	9f
 	mov	(cf_area),d0
 	cmp	0,d0
 	bne	9f
@@ -905,7 +933,7 @@ cf_row:	add	-CF_Y0,d0
 	cmp	CF_ROWS,d0
 	bcc	1f
 	asl	3,d0
-	mov	cf_mask,a1
+	mov	(b2_mask),a1
 	add	d0,a1
 1:	retf	[],0
 
@@ -951,15 +979,17 @@ scpy:	movbu	(a1),d0
 	.balign	4
 cf_tab:		.long	4, 5, s_title
 cf_tabhelp:	.long	4, 5, s_tabhelp
-cf_items:	.hword	4, 6				/* tab 4, 6 rows */
-	.long	cf_names, cf_helps, 6, cf_pick, 4, cf_pick	/* every row's choices; the 4 pickers shown with their value */
-cf_names:	.long	CF_FIRST+0, 5, s_r0, CF_FIRST+1, 5, s_r1, CF_FIRST+2, 5, s_r2, CF_FIRST+4, 5, s_r4, CF_FIRST+3, 5, s_r3, CF_FIRST+5, 5, s_r5
-cf_helps:	.long	CF_FIRST+0, 5, s_h0, CF_FIRST+1, 5, s_h1, CF_FIRST+2, 5, s_h2, CF_FIRST+4, 5, s_h4, CF_FIRST+3, 5, s_h3, CF_FIRST+5, 5, s_h5
+cf_items:	.hword	4, 7				/* tab 4, 7 rows */
+	.long	cf_names, cf_helps, 7, cf_pick, 5, cf_pick	/* every row's choices; the 5 pickers shown with their value */
+cf_names:	.long	CF_FIRST+0, 5, s_r0, CF_FIRST+1, 5, s_r1, CF_FIRST+2, 5, s_r2, CF_AF, 5, s_r6, CF_FIRST+4, 5, s_r4, CF_FIRST+3, 5, s_r3, CF_FIRST+5, 5, s_r5
+cf_helps:	.long	CF_FIRST+0, 5, s_h0, CF_FIRST+1, 5, s_h1, CF_FIRST+2, 5, s_h2, CF_AF, 5, s_h6, CF_FIRST+4, 5, s_h4, CF_FIRST+3, 5, s_h3, CF_FIRST+5, 5, s_h5
 cf_pick:
 	.irp	k, 0, 1, 2, 3
 	.hword	CF_FIRST+\k, 2
 	.long	cf_offon
 	.endr
+	.hword	CF_AF, 2
+	.long	cf_offon
 	.hword	CF_FIRST+4, 1
 	.long	cf_c3
 	.hword	CF_FIRST+5, 1
@@ -969,6 +999,8 @@ cf_acts:	/* what a choice does: (level 2, row, value, cf_act), as the stock list
 	.long	2, CF_FIRST+\k, cf_act, 15, 2, 0
 	.long	2, CF_FIRST+\k + 0x10000, cf_act, 15, 2, 0
 	.endr
+	.long	2, CF_AF, cf_act, 15, 2, 0
+	.long	2, CF_AF + 0x10000, cf_act, 15, 2, 0
 	.long	1, CF_SW, 0, 14, PAGE_ST, 0	/* a row that opens a page */
 cf_acts2:	/* and on that page */
 	.long	2, CF_SW, cf_act, 15, 2, 0
@@ -984,6 +1016,8 @@ s_r2:		.asciz	"Unlock Movie Time Limit"
 s_r3:		.asciz	"Extra Look Packs"
 s_r4:		.asciz	"Looks Pack"
 s_r5:		.asciz	"Firmware"
+s_r6:		.asciz	"Reduce AF Hunting"
+s_h6:		.asciz	"On: S-AF turns back sooner."
 s_h0:		.asciz	"The focus distance bar in live view."
 s_h1:		.asciz	"Focus stacking with any lens."
 s_h2:		.asciz	"On: movies past 29 minutes."
@@ -1043,6 +1077,8 @@ work:
 w_hud:		.space	160			/* hud_dof's state + Preset MF's fields (premf_screen.s) */
 	.global	b2_msg, b2_str, b2_land
 b2_land:	.space	4			/* where the lens landed (land.s), 0 = no such block */
+b2_mask:	.space	4			/* cf_icon's mask */
+b2_af:		.space	4			/* af_frame */
 b2_sync:	.space	4			/* the same: the extra packs on or off, and the look's name */
 b2_str:		.space	4
 b2_sym:		.space	4			/* Film's symbol, 0 = none */

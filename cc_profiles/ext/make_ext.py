@@ -26,8 +26,8 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(r"C:\msys64\opt\mn10300\bin")
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L15c"
-VERSION = "L15c"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16a"
+VERSION = "L16a"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -59,9 +59,9 @@ FW = dict(
     REC_7200=0x6055588B, TIMER_START=0x60CEDBB0,
     POST_EVT=0x60CED764, MODE_OBJ=0x60707036, GUI_SET=0x60744FD7, GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A, FILEIF_FWRITE=0x6058C5B7,
-    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, FILEIF_REMOVE=0x6058C8FA)
+    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, FILEIF_REMOVE=0x6058C8FA, AF_BACK=0x6045982D, GET_USEC=0x60022EE0)
 # constants used as immediates: known to the assembler, so no relocation
-CONST = dict(CF_FIRST=2287, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
+CONST = dict(CF_FIRST=2287, CF_SW=2290, CF_AF=2298, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
              SET_VIS_ALL="set_vis_all", HUD_ITEMS="hud_items", HUD_HOOK="hud_hook", PREMF_HOOK="premf_hook",
              GOTO="premf_goto", BUILD="premf_build")
@@ -71,7 +71,7 @@ IMG_FW = dict(STATE=STATE, PROP_READ=0x60076BC6, GETTER_W=0x602D6BC4, EVENT_FILT
               MFS_BACK=0x6076F667, SCHEAP_PHYALLOC=0x60023452, SCHEAP_PHYFREE=0x60023491, AFM_BACK=0x60CDDB28,
               MENU_CONT=0x60C8D56F, SUBITEMS_CONT=0x60C6CF6D, SUBSTYLE_CONT=0x60C8E0E6,
               SUBSTYLE_HIT=0x60C8E100, SUBSTYLE_TBL=0x60F6FE38, STACK_YES=0x60413AF9, STACK_NO=0x60413AFC, REC_BACK=0x6055587D,
-              REC_1740=0x60555885, FIND_BACK=0x603F830A, ACT_BACK=0x60C6882C, SYM_BACK=0x60BB0ACB,
+              REC_1740=0x60555885, FIND_BACK=0x603F830A, ACT_BACK=0x60C6882C, SYM_BACK=0x60BB0ACB, AF_BACK=0x6045982D,
               IMG_GET=0x60BC57A3, WANT_YES=0x60644B7C, WANT_NO=0x60644BA6)
 # hook sites: address, stub, bytes expected there in L6n (the 5 a jmp replaces, no more)
 SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", "811da500c9"), (0x60BC57E0, "t_str", jmp(0x60BC57E0, 0x605F6440)),
@@ -85,6 +85,7 @@ SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", 
          # find_look's first instruction: which look pack (packs.s, notes/56)
          (0x603F8304, "t_find", "fca0fc8ac1a1"),
          (0x60BB09B4, "t_sym", "f3104610cc"),   # a symbol in a text: Film's icon (notes/59)
+         (0x60459827, "t_af", "fafe90fe433c"),  # the verdict on a frame of the focus sweep (focus.s, notes/61)
          (0x60C68827, "t_act", "9247144308")]   # the menu's action lookup (notes/56)
 SITE_LEN = {a: (5 if isinstance(b, bytes) else len(b) // 2) for a, _, b in SITES}
 
@@ -96,7 +97,7 @@ for _a, _, _b in SITES:                        # nothing may return into the mid
 MENU_EDITS = [
     (0x60C6BCCB, "04", "05"), (0x60C6BCD0, "90", "a2"),   # Custom Menu hidden: 5 tabs from 0x60f51ca2 (was 4 from 0x60f51c90)
     (0x60C6BCDB, "05", "06"), (0x60C6BCE0, "98", "ac"),   # Custom Menu shown: 6 tabs from 0x60f51cac (was 5 from 0x60f51c98)
-    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", 0x60000, s["cf_ids"])),  # tab 4's row ids: 6 of ours (were 3: 0x8ef-0x8f1)
+    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", 0x70000, s["cf_ids"])),  # tab 4's row ids: 7 of ours (were 3: 0x8ef-0x8f1)
     # the tab icon list (15 equal copies, 0x144 B apart; entry 5 / 11 / 17 = tab 4's normal / current / dim image, 31 /
     # 37 / 25): our images, CF_ICON (bright, both) and CF_ICON+1 (dim)
     *[(0x60E41E34 + 0x144 * k + 16 * e + 12, struct.pack("<I", old), struct.pack("<I", new))
@@ -106,7 +107,7 @@ MENU_EDITS = [
     (0x60F51CB4, "04000500", "05000400"),                 # ... {0, 1, 2, 3, 5, 4} (was {0, 1, 2, 3, 4, 5}): the same
     (0x60C8DB51, "04", "09"), (0x60C8DDF2, "04", "09"),   # tab 4's rows by the generic code, as tabs 0-2 and 5, not the Accessory Port's
     # tab 4's handler lists (record 0x60f51098): pickers (A) = cf_style, B = the status rows (type 0)
-    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 3)),
+    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 4)),
     (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 3)),
     (0x60F5028C, struct.pack("<II", 0, 0x46), struct.pack("<II", 3, 2290)),   # the page Extra Look Packs (record 0x60f50e38, state 0x0e1f, unused in stock): its picker row
     # actions (C) stay the Accessory Port's in the record: the block puts its own in their place (ext_act)
@@ -160,7 +161,16 @@ def link(objs, name, script, start, syms):
         used = json.loads(meta.read_text())["used_size"]
         work, was = (used + 63) & ~63, work
     assert work == was
+    check_aligned(name, symbols(elf))
     return blob.read_bytes(), symbols(elf), used
+
+
+def check_aligned(name, syms):
+    """a label right before .long must be on 4 B: the processor traps on a word read elsewhere"""
+    src = "".join(f.read_text(encoding="utf8") for d in ("ext", "premf") for f in (CC / d).glob("*.s")) + (CC / "hud_dof.s").read_text(encoding="utf8") + (CC / "ext/cf_icon.inc").read_text(encoding="utf8")
+    data = set(re.findall(r"^(\w+):[ \t]*(?:/\*.*?\*/|#[^\n]*)?\s*\.long\b", src, re.M))
+    hit = [k for k in sorted(data) if k in syms and syms[k] < EXT2_SIZE and syms[k] & 3]
+    assert not hit, f"{name}: words not on 4 B: {hit}"
 
 
 def check_calls():
@@ -173,7 +183,7 @@ def check_calls():
 
 def build_block2():
     check_calls()
-    objs = [asm(CC / "ext" / f, "b2_" + f[:-2], CF_SW=CONST["CF_SW"], PK_ROW=CONST["PK_ROW"]) for f in ("block2.s", "lookinfo.s", "packs.s", "packpage.s")]
+    objs = [asm(CC / "ext" / f, "b2_" + f[:-2], CF_SW=CONST["CF_SW"], PK_ROW=CONST["PK_ROW"], CF_AF=CONST["CF_AF"]) for f in ("block2.s", "lookinfo.s", "packs.s", "packpage.s")]
     script = ("SECTIONS {\n . = 0;\n .header : { *(.header) }\n .text : { *(.text) *(.rodata*) }\n"
               " .work %#x (NOLOAD) : { work2 = .; *(.work); . = ALIGN(4); work2_end = .; }\n}\n")
     size = 0

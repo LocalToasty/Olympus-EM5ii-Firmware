@@ -1,4 +1,4 @@
-// packsmenu.mjs T B LOOKS.BIN PACKS [shots dir] : Custom Features' six rows (notes/49, 56) in om-emu, on packcards.mjs's card: all four switches by the keys,
+// packsmenu.mjs T B LOOKS.BIN PACKS [shots dir] : Custom Features' seven rows (notes/49, 56, 61) in om-emu, on packcards.mjs's card: all five switches by the keys,
 // the page Extra Look Packs (packpage.s), and what its switch does: the packs load with the next half-press, and go again.
 import fs from 'node:fs';
 const [T,B,F,D,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
@@ -44,18 +44,19 @@ const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await
 const pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),opts=async()=>[await get(2287),await get(2288),await get(2289),await get(2290)];
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
 const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2.pk_tab+0x40000000,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i)?1:0).join('');};
-// the menu: six rows, four switches
+// the menu: seven rows, five switches (the fourth, Reduce AF Hunting, is setting 2298)
 chk('at first: Distance Bar on, the others off',await opts(),[1,0,0,0]);
 const menu=async()=>{await key('menu',1200);for(let i=0;i<5;i++)await key('down',400);await key('right',500);},flip=async v=>{await key('right',600);await key(v?'down':'up',400);await key('ok',700);};
 await menu();await shot('menu0');
 await key('down',400);await flip(1);chk('row 2 on: Stacking',await opts(),[1,1,0,0]);await key('down',400);await flip(1);chk('row 3 on: Movie Time Limit',await opts(),[1,1,1,0]);
+await key('down',400);await flip(1);chk('row 4 on: Reduce AF Hunting',[await get(2298),...await opts()],[1,1,1,1,0]);await flip(0);chk('and off',[await get(2298),...await opts()],[0,1,1,1,0]);
 await key('down',400);await key('right',700);chk('Looks Pack: nothing to choose',await opts(),[1,1,1,0]);await shot('menu1');
 // the page: its texts and which rows are grey, slots 2..4
 const page=async()=>{const t=await rd(b2+S2.pp_txt,60),g=await rd(b2+S2.pp_grey,16);return [...Array(3).keys()].map(i=>(g.readUInt16LE(2+2*i)?'~':'')+t.subarray(20*i,20*i+20).toString('latin1').replace(/\0.*$/s,''));},pn=async()=>(await st()).panel;
-await key('down',400);await shot('menu3');await key('right',900);chk('row 5 opens its page',await pn(),219);chk('the files are known already, with the switch off',await page(),['32 looks','5 looks','~No file']);
+await key('down',400);await shot('menu3');await key('right',900);chk('row 6 opens its page',await pn(),219);chk('the files are known already, with the switch off',await page(),['32 looks','5 looks','~No file']);
 await flip(1);await shot('menu4');chk('Use Slots 2 and 3 on',await opts(),[1,1,1,1]);for(const k of ['down','up'])await key(k,400);await flip(0);chk('every pack grey: the cursor stays on the switch',await opts(),[1,1,1,0]);await flip(1);chk('and on again',await opts(),[1,1,1,1]);await key('menu',700);
 await key('ok',900);chk('OK opens the page too',await pn(),219);await key('menu',700);chk('MENU: back in Custom Features',await pn(),211);
-for(let i=0;i<4;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
+for(let i=0;i<5;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
 await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
 chk('nothing is on yet',await tab(),'00000000');await key('s1',2500);chk('after a half-press: slots 2 and 3',await tab(),'01100000');
 await key('menu',1200);await key('down',400);await key('down',400);await shot('menu5');await key('right',900);await shot('page');
