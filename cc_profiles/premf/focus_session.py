@@ -11,8 +11,10 @@ ap.add_argument('lens', choices=['45', '20'])
 ap.add_argument('--host', default='192.168.0.10')
 ap.add_argument('--port', default='23')
 ap.add_argument('--pause', type=float, default=25)
+ap.add_argument('--on-demand', metavar='DIR', help='keep the connection open: a capture for each file DIR/go, end with DIR/stop (or after 25 minutes); files H00.. ')
 a = ap.parse_args()
 p = 'G' + a.lens[0]                                   # files G40.. or G20..
+if a.on_demand: p = 'H' if a.lens == '20' else 'J'
 FOCUS = [('7d866200', 8192),                          # the focus work area, as the camera's own code addresses it (cached)
          ('bd866200', 8192),                          # the same memory, uncached
          ('7d882200', 4608),                          # the focus task's state: starts with deadbeef when it is intact
@@ -23,7 +25,7 @@ n = 0
 def cmds(rows):
     global n
     for addr, size in rows:
-        c = f'file memdump {p}{n:X} {addr} {size}'; n += 1
+        c = f'file memdump {p}{n:0{3 - len(p)}X} {addr} {size}'; n += 1
         assert len(c) <= 30, c
         yield c
 
@@ -33,8 +35,16 @@ def send(rows):
     for c in cmds(rows):
         sh.stdin.write(c + '\n')
     sh.stdin.flush()
-send(FOCUS + ONCE)
-time.sleep(a.pause)
-send(FOCUS)
+if a.on_demand:
+    send(ONCE)
+    go, stop, t0 = os.path.join(a.on_demand, 'go'), os.path.join(a.on_demand, 'stop'), time.time()
+    while sh.poll() is None and not os.path.exists(stop) and time.time() - t0 < 1500 and n < 250:
+        if os.path.exists(go):
+            os.remove(go); print(f'[capture from {p}{n:02X}]', flush=True); send(FOCUS)
+        time.sleep(0.2)
+else:
+    send(FOCUS + ONCE)
+    time.sleep(a.pause)
+    send(FOCUS)
 sh.stdin.write('quit\n'); sh.stdin.close()
 sys.exit(sh.wait())

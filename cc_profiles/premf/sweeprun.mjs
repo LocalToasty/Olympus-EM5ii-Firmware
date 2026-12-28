@@ -38,7 +38,7 @@ const F4=[0xf0,20],le4=v=>{const b=Buffer.alloc(4);b.writeInt32LE(v|0);return b.
 const FR=[[0xf0,108],[0xf0,36]],FP=120;let bad=0;
 async function run(name,from,to,A,o={}){const [f,off]=L[name],b=Buffer.from(fs.readFileSync(f).subarray(off,off+0x5c0)),z=b[8],lo=b.readInt16LE(0x14),hi=b.readInt16LE(0x22),inf=b.readInt16LE(0x16),near=b.readInt16LE(0x20),n=b.readUInt16LE(0x28e+16*z),ppu=b.readUInt16LE(0x4e0+2*z),vmax=b.readUInt16LE(0x520+2*z);
  const at=u=>u===Infinity?inf:Math.round(inf+(near-inf)*Math.min(1,0.78*n/(u-0.22*n)));
- let p=at(from);const goal=at(to),step=Math.round(vmax/0.012*ppu/FP);b.writeInt16LE(p,0x26);b.writeInt16LE(p,0x28);await chunk(REC,b);await wr(FPS,le2(FP));
+ let p=at(from);const goal=at(to),step=o.step??(name==='20mm'?192:Math.round(vmax/0.012*ppu/FP)); /* 192: read on the camera, notes/61 */b.writeInt16LE(p,0x26);b.writeInt16LE(p,0x28);await chunk(REC,b);await wr(FPS,le2(FP));
  await chunk(req,Buffer.alloc(0x200));await wr(req,'0010');
  const st=(await call(0x6046bb53,[0x20,24],{d0:1})).a0>>>0;if(st<0x1000)throw Error('no work area');await wr(st+4,le4(req));
  await call(0x6045dffe,[0x30,12],{a0:st});await wr(st+0x14,'38c08761');await wr(st+0x1c,le4(REC));

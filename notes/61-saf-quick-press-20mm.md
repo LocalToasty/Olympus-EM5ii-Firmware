@@ -189,3 +189,31 @@ The planner table above was redone with the main loop's flag +0x5e2 = 1 (without
 - `cc_profiles/premf/focus_session.py 45|20`: memory reads only, files G40.. / G20.. on the dev card; round 2 after a
   pause, in case the camera focuses with Wi-Fi on. Decode with `sweepread.py` (checked on a simulated run: positions
   and filter 2 exact; in filters 0 and 1 the camera's code itself shifts a few pairs next to the peak).
+
+## Real focus runs read on the camera (2026-12-29, L15c, X)
+
+`focus_session.py`, logs decoded with `legread.py` (files in build/focus-1229, local only). The position log holds the
+last sweep only, newest 64 frames. The user took the subjects at about 0.45 m and 3 m.
+
+| | from | to | frames | pulses a frame |
+|---|---|---|---|---|
+| 45mm, first read | 1712 (near end) | 372 (rest 454 = 4.8 m) | 37 | 37.5 |
+| 45mm, second read | 873 | 1712 (near end) | 25 | 37.5 |
+| 20mm, "3 m" | about 16250 (near end) | 1652 (rest 2054 = 4.8 m) | 77 | 192 |
+| 20mm, second read, the user's "full hunt" | about 0 (far end) | 16298 (near end) | 87 | 192 |
+
+- The starts of the two 20mm sweeps are worked out from the frame count (log wrapped once; the oldest frames are gone).
+- **20mm, "3 m": the sweep that found the subject began at the near end stop**, as the simulation has it for a weak signal.
+  Not recorded: the sweep before it. The lens may have stood there from an earlier failed run.
+- 20mm, second read: end stop to end stop without stopping at the close subject. Final state not recorded.
+- End stop to end stop: 85 frames on the 20mm, 39 on the 45mm. Frame rate unknown (240 fps fits the 45mm's speed guess,
+  not the 20mm's).
+- 45mm record: ends 241..1712, infinity 347, nearest 1596 (0.5 m), 5 pulses a unit, maximum 21, flags 0x34100 (no slow flag
+  0x10, no 0x40000), wobble word 0x1060606 (20mm: 0x20606).
+- **0.22 law, at rest: 45mm 454 at 4755 mm (law 452), 20mm 2054 at 4810 mm (law 2049).** While moving, position and
+  distance are read at different times; the 20mm, both directions averaged, fits within 3 % at 0.3-0.6 m. The 45mm does not fit
+  while moving (up to 27 %): its near range is not confirmed.
+- The focus work area is no use this way: cleared after the run (phase 0x1140, no frames). So still no real sharpness
+  readings. To try: capture with the shutter held half-way (`--on-demand`), or a test build that keeps a copy.
+- Simulation redone at 192 a frame, weak signal: 0.45 -> 4.8 m and -> 3 m run to the near end; with the falling rule
+  they turn at about 8250 / 7860. 4.8 -> 0.45 m, infinity -> 0.3 m and 1 -> 0.3 m are unchanged by the rule.
