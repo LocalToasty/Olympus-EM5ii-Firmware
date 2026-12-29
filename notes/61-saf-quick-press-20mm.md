@@ -314,3 +314,16 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - **Log:** 0xfff1 for "since": every quick press that S-AF handled, with the lens, its target and which way (`aflog.py`: QUICK PRESS).
 - **Checks (image 6d006b682057bdbc):** preflash ALL PASS, packsmenu 25, lensreview keys, sweeps as L16d. Not run on it: listpacks (98 on L16d), savepacks, film, lensreview lever.
 - **Camera test (20 mm, f/1.7, S-AF, Rls Priority S Off):** ten quick presses on a near subject, focus on something far before each; row Off, then On.
+
+## L16f: no search past infinity or the nearest focus (built 2026-12-29, not flashed)
+
+- **The limits +0x64/+0x68 do not end a sweep** (D): `0x60451726` sends the lens to +-0x7fff, its end stop; the camera learns of the end from the lens's status (8 = near end, 0x10 = far end,
+  0x20 = moving), in `0x60463305`. So clipping them would change nothing. It then turns and goes back to just past the start, over what it has searched (`0x6045e2c3`, case 0x21).
+- **Built** (`af_end`, focus.s, in the wait's hook): lens 384 pulses (2 frames) past infinity (record +0x16) or nearest focus (+0x20), all areas undecided (0x20) -> this frame's status says
+  "at the end". Not when something is getting sharper, not on a retry (whole range), not for lenses with a range up to 8192, row On only. The lens is still moving when the camera turns it,
+  as in its own case 0x22.
+- 20 mm: ends at 1238 and 15067 instead of 0 and 16309. Saves up to 1238 pulses = 54 ms, twice that with the way back.
+- **om-emu** (`END=1` in sweeprun.mjs: the end now comes through the wait, `0x60454c62` and `0x60463305`; `full` = without the trim): blurred 45 -> 25 cm travel 19262 -> 16874 (836 -> 732 ms),
+  0.5 -> 0.2 m 21735 -> 19297. Subject at infinity, 2 and 3.5 % noise, seven runs: same focus point with and without, six the same sweep. No effect on sweeps that end earlier.
+- Not modelled: how the real lens takes a turn there. Infinity shifting with temperature is covered only by the margin and the "nothing getting sharper" rule.
+- Update file db006f62978de94e (image 9928aedee2b4e813). Checks: preflash ALL PASS, packsmenu, lensreview keys. Not run: listpacks, savepacks, film, lever, QUICK. Room: second block 1300 B.

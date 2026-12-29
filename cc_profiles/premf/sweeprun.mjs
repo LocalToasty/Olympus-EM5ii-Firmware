@@ -64,10 +64,14 @@ async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.ro
  const raw=async(x)=>{let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(CV?24000+(CV.at(x,ch)-24000)*(o.scale??1):c(x,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(x,m)*(1-0.15*a)):v));}return r0;};
  if(WAIT!==0x604162c7){const from0=o.at??at(from),to0=(await rd(ar+0x1c,4)).readInt32LE(0),q=await rd(ar+6,2);  // the run-up: four frames, the lens at 0, 1/3, 2/3, 1 of it
   for(let i=0;i<4;i++){const x=Math.round(from0+(to0-from0)*i/3);await raw(x);await wr(ar+0x648,le4(x));await wr(ar+6,'1001');await via(WAIT,0x60459745,[0xf0,120],{a0:st},1);}await wr(ar+6,q.toString('hex'));}
+ if(o.full&&SYM)await wr(await u32(await u32(await u32(0xa1c18af4)+SYM.block.big_ptr)+SYM.block.B_SS_ENT+20)-SYM.block2.ls_enter+SYM.block2.af_try,'02000000');/* L16e: no early end */
  let r=await rd(ar,0xb0);const S16=(x,q)=>x.readInt16LE(q),S32=(x,q)=>x.readInt32LE(q);let tgt=S32(r,0x1c),dir=S16(r,0xa),travel=Math.abs(tgt-p),turns=[],frames=0,stuck=0,max=0,prev=null,ph=[];p=tgt;let edge=0,seen=null;
  for(let i=0;i<220;i++){frames++;const cnt=(await rd(ar+0x30,4)),k=cnt.readUInt16LE(0),since=cnt.readUInt16LE(2);
   await wr(ar+0x640,le4(p));await wr(ar+0x20,le4(p));await wr(ar+0x6dc+(k%8)*0x14,le4(p)+le4(p));if(prev!==null&&since)max=Math.max(max,Math.abs(p-prev));else max=0;prev=p;await wr(ar+0x24,le2(max));
-  if(edge)await wr(ar+0xc,le2(edge));await wr(ar+6,le2(0x240));
+  // END=1: the end of the lens's way as the camera learns of it: the lens's status, through the wait (ours), 0x60454c62 and 0x60463305
+  if(process.env.END){await wr(ar+0x676,'01000100');await wr(ar+0x6c4,le4(p)+le4(0)+le4(edge?(edge===1?8:16):32)+le4(1)+le4(0)+le4(0));await wr(ar+6,le2(0x230));await via(WAIT,0x60459745,[0xf0,120],{a0:st},1);
+   await call(0x60454c62,[0xf0,28],{a0:st});await wr(ar+6,le2(0x130));await call(0x60463305,[0xf0,40],{a0:st});await wr(ar+0x24,le2(max));if((await rd(ar+0xc,2)).readUInt16LE(0)&&!edge)ph.push('EARLY END at '+p);}
+  else{if(edge)await wr(ar+0xc,le2(edge));await wr(ar+6,le2(0x240));}
   let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(CV?24000+(CV.at(p,ch)-24000)*(o.scale??1):c(p,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(p,m)*(1-0.15*a)):v));}if(!since)hist=[];hist.push(r0);for(let a=0;a<NA;a++)await wr(st+0x2c+3*0x180+4*a,le4(1000000));
   await call(0x60459827,[0xf0,16],{a0:st});await wr(ar+0x30,le2(k+1)+le2(since+1));
   if(o.giveup&&!turns.length&&since+1>=o.giveup&&(await rd(ar+0x782,2)).readUInt16LE(0)===0x20)await wr(ar+0x782,'2200'); // idea: no verdict after this many frames = wrong way

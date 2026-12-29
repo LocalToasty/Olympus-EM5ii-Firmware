@@ -195,6 +195,9 @@ af_plan:
 	clr	d0
 	mov	d0,(af_rn)
 	mov	d0,(af_ours)
+	mov	(4,sp),d0
+	exthu	d0
+	mov	d0,(af_try)			/* 2 = a retry: af_end leaves it the whole range */
 	call	AF_PLAN,[d2,d3,a2,a3],96
 	mov	d0,(8,sp)
 	mov	(4,sp),d0
@@ -268,7 +271,7 @@ af_run:
 	bne	9f
 	movhu	(6,a3),d0
 	cmp	0x110,d0
-	bne	9f
+	bne	af_end
 	movhu	(AREA0+4,a3),d0			/* the first area's number */
 	cmp	95,d0
 	bhi	9f
@@ -402,6 +405,87 @@ af_rls:
 	mov	d0,(28,a1)
 9:	ret	[],8
 
+/* The rest of af_run's frames: the sweep. Its command sends the lens to its end stop, and the camera turns it when the lens says that it stands there (status 8 = near end,
+ * 0x10 = far end, 0x20 = moving; 0x60463305). The 20 mm has 10 % of its way past infinity and 10 % past its nearest focus (the lens record's table: +0x16, +0x20).
+ * Ours, for a range over 8192, the row On, no retry: AF_PAST beyond those, with every area still undecided (0x20: nothing is getting sharper), this frame's
+ * status says "at the end"; all else is the camera's. The status waits in one of two places (0x60454c62): ar + 0x6ac + 0x18 * (n & 1), n = ar+0x678 */
+	.equ	AF_PAST,	384
+af_end:
+	cmp	0x200,d0
+	bls	8f
+	cmp	0x300,d0
+	bcc	8f
+	mov	(af_try),d0
+	cmp	2,d0
+	beq	8f
+	movhu	(0x676,a3),d0
+	cmp	0,d0
+	beq	8f
+	mov	(AR_LO,a3),d1
+	mov	(AR_HI,a3),d0
+	mov	d0,d3
+	sub	d1,d0
+	cmp	8192,d0
+	ble	8f
+	movhu	(0x678,a3),d0
+	mov	a3,a1
+	add	0x6ac,a1
+	btst	1,d0
+	beq	1f
+	add	0x18,a1
+1:	mov	(a1),d2				/* d2 = the lens */
+	cmp	d1,d2
+	blt	8f
+	cmp	d3,d2
+	bgt	8f
+	mov	(8,sp),a0
+	mov	(0x1c,a0),a0			/* the lens record */
+	movhu	(AR_DIR,a3),d0
+	cmp	1,d0
+	bne	2f
+	movhu	(0x20,a0),d0
+	exth	d0
+	add	AF_PAST,d0
+	cmp	d0,d2
+	blt	8f
+	mov	8,d3
+	bra	3f
+2:	movhu	(0x16,a0),d0
+	exth	d0
+	add	-AF_PAST,d0
+	cmp	d0,d2
+	bgt	8f
+	mov	0x10,d3
+3:	movhu	(AR_N,a3),d1
+	mov	a3,a0
+	add	AREA0 + A_STATE,a0
+4:	cmp	0,d1
+	beq	5f
+	movhu	(a0),d0
+	cmp	0x20,d0
+	bne	8f
+	add	AREA_LEN,a0
+	add	-1,d1
+	bra	4b
+5:	mov	a1,a2
+	mov	0x9192,d0
+	mov	2,d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	mov	d0,d1
+	lsr	8,d1
+	and	0xff,d1
+	cmp	0x50,d1
+	bne	8f
+	btst	CF_AF_BIT,d0
+	beq	8f
+	mov	(8,a2),d0
+	and	0xffffffdf,d0
+	or	d3,d0
+	mov	d0,(8,a2)
+8:	mov	(4,sp),d0
+	ret	[d2,d3,a2,a3],120
+
 /* the next record of the log -> a1; changes d0, a0 */
 af_rec:
 	mov	(af_mem),a0
@@ -465,4 +549,5 @@ af_rn:		.space	4			/* frames of the run-up */
 af_first:	.space	4
 af_last:	.space	4
 af_ours:	.space	4			/* the first direction is ours */
+af_try:		.space	4
 	.text
