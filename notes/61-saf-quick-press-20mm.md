@@ -365,3 +365,6 @@ User: Rls Priority S Off the whole time; too close to lock, half-press let go, t
 - I: a full press judged after the wipe and before a new AF result would fire without focus. It is stock code, and our hooks aren't in it.
 - ?: whether that gap can be hit with the button (does a full press always wait for a new result?), and whether our run-up or `af_rls` changes the timing. `sweeprun.mjs` runs the sweep only, not the shutter button,
   so it can't answer this. Photos 0231-0233 fit this or a false lock.
+
+- X (user, camera, L16g, 20 mm, Rls Priority S Off, 2026-12-29; row's state not said): too close, focus bar at the minimum, no green box, no shot. Shutter let go, then a full press:
+  the shot is taken with no focus change. Fits the wiped result (NONE) above. Still open: the same with the row Off?
