@@ -113,7 +113,7 @@ Still open: saving from an extra pack.
 - **Checks** (image bfca03f7127c58c0, update file fb4d7578e22a7ce2): preflash against L15c, savepacks 1 to 4 (4 is new: LOOKS.BIN, B&W and slot 2 looks as they are, names, files byte for byte, photo stages),
   listpacks 1 to 3, packsmenu, filmcheck, lensreview keys and lever: all pass in om-emu. Not on a camera yet.
 
-## L15f: long names keep their number (issue 11, built 2026-12-29, not flashed)
+## L15f: long names keep their number (issue 11, on the camera 2026-12-29: works, release 1.3.0)
 
 - Kodachrome64 and Kodachrome25 both became "Kodachromev2", v3 .. when changed and saved. `sv_name` now takes letters from before the digits at a name's end: "Kodachro64v2", "Kodachro25v2".
 - An asterisk instead of v2 (asked for in the issue) stays reserved for a change that isn't saved yet.

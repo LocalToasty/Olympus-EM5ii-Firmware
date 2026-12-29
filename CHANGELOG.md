@@ -11,7 +11,7 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## 1.3.0 (@@ISO@@, build L15f)
+## 1.3.0 (2026-12-29, build L15f)
 
 The 1.3 test versions below, finished: **a major overhaul of how you choose, change and keep looks.**
 

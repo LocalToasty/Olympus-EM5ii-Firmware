@@ -27,7 +27,7 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
-**Version 1.3 (@@DATE@@): a major overhaul of how you choose, change and keep looks**
+**Version 1.3 (29 December 2026): a major overhaul of how you choose, change and keep looks**
 - **A list of looks instead of the colour wheel:** every look by name over live view, with its settings beside it ([how to use it](#looks)).
 - **My Looks:** save the looks you like in a slot of your own, as they are or with your changes. They're still there after you turn the camera off ([how](#my-looks)).
 - **Film, a picture mode of its own:** it takes Color Creator's place, with its own icon, while looks are loaded.
@@ -181,7 +181,7 @@ All versions are in the [changelog](CHANGELOG.md).
 
   <p align="center">
     <img src="docs/img/custom_features_menu.webp" width="480"
-         alt="E-M5 Mark II menu with a sixth tab, an SD card with a lightning bolt, after Setup: Custom Features, with Distance Bar On, Stacking, Any Lens On, Unlock Movie Time Limit Off, Looks Pack 32 looks and Firmware 1.2.0">
+         alt="E-M5 Mark II menu with a sixth tab, an SD card with a lightning bolt, after Setup: Custom Features, with Distance Bar On, Stacking, Any Lens On, Unlock Movie Time Limit Off, Looks Pack 32 looks, Extra Look Packs On and Firmware 1.3.0">
     <br>
     <sub>The Custom Features tab, last in the menu, on the camera.</sub>
   </p>
@@ -339,6 +339,9 @@ Changed a look and want to keep it, or just want your favourites in one place? O
 
 - **A look you changed** gets a name of its own, such as *Velvia v2*, and the original goes back to how it was. Names hold 12 characters, so a long one loses a few letters: *Kodachrome64* becomes *Kodachro64v2*.
 - **A look you didn't change** keeps its name. If My Looks already has one with that name, it gets a number too.
+
+  <img src="docs/img/my_looks_favourites.webp" width="400"
+       alt="My Looks with eight looks, among them Velvia and Kodachrome64 saved as they are, and Kodachro64v2, a changed one, selected with its settings beside the list">
 
 <p align="center">
   <img src="docs/img/looks_save.webp" width="400"
