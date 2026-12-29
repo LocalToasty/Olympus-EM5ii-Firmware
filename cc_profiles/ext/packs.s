@@ -564,6 +564,6 @@ pk_err:	.space	4				/* why pk_read said no: 1 no such file, 2 not valid */
 pk_via:	.space	4				/* pk_mine took the backup */
 pk_mem:	.space	4				/* the packs' heap slot, PK_MAX each */
 pk_why:	.space	8				/* a byte per file: 0 read, 1 no such file, 2 not valid */
-pk_name: .space	64
-pk_name2: .space 64
+pk_name: .space	40				/* 12 characters of 2 bytes and an end; the second with 6 more for the icon */
+pk_name2: .space 48
 	.text

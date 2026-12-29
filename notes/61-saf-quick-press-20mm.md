@@ -327,3 +327,14 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
   0.5 -> 0.2 m 21735 -> 19297. Subject at infinity, 2 and 3.5 % noise, seven runs: same focus point with and without, six the same sweep. No effect on sweeps that end earlier.
 - Not modelled: how the real lens takes a turn there. Infinity shifting with temperature is covered only by the margin and the "nothing getting sharper" rule.
 - Update file db006f62978de94e (image 9928aedee2b4e813). Checks: preflash ALL PASS, packsmenu, lensreview keys. Not run: listpacks, savepacks, film, lever, QUICK. Room: second block 1300 B.
+
+## L16g: the lens work on 1.3.0, as 1.4.0-alpha.1 (built 2026-12-29, not flashed)
+
+- **L16f + 1.3.0 (L15f):** unchanged looks in My Looks, long names keep their number. No change to the focus code.
+- The first block was 8 B too long with the longer version text. The help of Extra Look Packs ("On: more looks on the rear dial.", out of date since the list) is now "On: adds slots 2 and 3.".
+- Everything is behind the row *Custom Features > Reduce AF Hunting*, Off by default: the falling rule (1/16), far side first with the run-up check, the end of the search at infinity and nearest focus,
+  and the quick press that waits for a slow lens (issue 10).
+- Room: 28 B in the first block, 1308 B in the second. Update file cac4b4af9a411db9; way back L15f (1.3.0).
+- **Checks (om-emu):** preflash ALL PASS, savepacks 1 to 4, listpacks 1 to 3, packsmenu, filmcheck, lensreview keys and lever; 28 sweeps the same as L16f's; `QUICK=1`: all six cases right. Run QUICK without an
+  `unloaded` case before it: that one leaves the state word at "no block", and every press then reads as stock.
+- **Open:** all of L16d to L16f on the camera, and whether Off takes effect at once (the user's impression on L16a was that it didn't).

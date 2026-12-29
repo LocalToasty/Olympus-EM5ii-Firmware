@@ -63,6 +63,16 @@ sv_mine:
 1:	clr	d0
 	retf	[],0
 
+/* d0 = 1 if the row Save has something to do: any look of another slot, changed or not (issue 11: My Looks as favourites); in My Looks a changed one.
+ * The row is only there for a look that can be changed (li_have, not li_ro) */
+sv_ok:
+	add	-4,sp
+	call	sv_mine,[],0
+	xor	1,d0
+	bne	9f
+	call	sv_any,[],0
+9:	ret	[],4
+
 /* RIGHT or OK on the row Save: at once from another pack; in My Looks it asks first. sv_del: the bin */
 sv_go:
 	add	-4,sp
@@ -690,17 +700,18 @@ sv_mono:
 	bne	1b
 	retf	[],0
 
-/* the new record's name: the look's with v2, or the first number My Looks has not yet (a2 = the file as it is, d2 = its looks): "Velvia v2",
- * without the blank ("Portra 400v2") or with less of the name if it gets longer than 12. The Control Panel wants no two alike, whatever the case */
+/* the new record's name: an unchanged look's stays, if My Looks has none like it; else the look's with v2, or the first number My Looks has not yet (a2 = the file as it is, d2 = its looks): "Velvia v2",
+ * without the blank ("Portra 400v2") or with fewer letters if it gets longer than 12; a number at its end stays. The Control Panel wants no two alike, whatever the case */
 sv_name:
 	movm	[d2,d3,a2,a3],(sp)
-	add	-16,sp				/* (4) the number (8) the name's length (12) records */
+	add	-20,sp				/* (4) the number, 1 = none (8) the name's length (12) records (16) the length with a number of ours */
 	mov	d2,(12,sp)
-	mov	2,d0
+	call	sv_any,[],0
+	inc	d0
 	mov	d0,(4,sp)
 	mov	(sv_rec),a3
 	add	48,a3
-	mov	own_buf,a0			/* the look's own name */
+	mov	li_u16,a0			/* the look's own name */
 	mov	a3,a1
 	clr	d2
 1:	movbu	(a1),d0
@@ -714,18 +725,19 @@ sv_name:
 	bne	1b
 2:	cmp	0,d2				/* without the blanks at its end */
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d2,a0
 	movbu	(a0),d0
 	cmp	0x20,d0
 	bne	3f
 	add	-1,d2
 	bra	2b
-3:	mov	d2,d3				/* and without a number of ours: "Velvia v2" becomes "Velvia v3" */
+3:	mov	d2,(16,sp)
+	mov	d2,d3				/* and without a number of ours: "Velvia v2" becomes "Velvia v3" */
 	clr	d1
 1:	cmp	0,d3
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d3,a0
 	movbu	(a0),d0
 	cmp	0x30,d0
@@ -744,7 +756,7 @@ sv_name:
 	bne	3f
 1:	add	-1,d3
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d3,a0
 	movbu	(a0),d0
 	cmp	0x20,d0
@@ -752,6 +764,11 @@ sv_name:
 	mov	d3,d2
 3:	mov	d2,(8,sp)
 .Lsn_try:
+	clr	d1
+	mov	(16,sp),d2
+	mov	(4,sp),d0
+	cmp	1,d0
+	beq	3f
 	mov	(8,sp),d2
 	mov	2,d3				/* d3 = "v2" 's length, or "v10" 's */
 	mov	(4,sp),d0
@@ -767,16 +784,34 @@ sv_name:
 	bra	3f
 2:	mov	12,d2				/* only what fits of it */
 	sub	d3,d2
+.Lsn_cut:
 	mov	(8,sp),d0
-	cmp	d2,d0				/* (shorter than that already) */
-	bcc	3f
+	cmp	d2,d0
+	bls	.Lsn_fit
+	mov	li_u16 - 1,a0			/* a letter less, the last before the number at its end: "Kodachrome64" becomes "Kodachro64v2" */
+	add	d0,a0
+	add	-1,d0
+	mov	d0,(8,sp)
+	clr	d3
+1:	movbu	(a0),d0
+	movbu	d3,(a0)
+	cmp	0x30,d0
+	bcs	.Lsn_cut
+	cmp	0x3a,d0
+	bcc	.Lsn_cut
+	mov	d0,d3
+	add	-1,a0
+	cmp	li_u16 - 1,a0
+	bne	1b
+	bra	.Lsn_cut
+.Lsn_fit:
 	mov	d0,d2
 3:	clr	d0				/* 48..60 empty; 61 and 62 are the tints */
 	mov	d0,(a3)
 	mov	d0,(4,a3)
 	mov	d0,(8,a3)
 	movbu	d0,(12,a3)
-	mov	own_buf,a1
+	mov	li_u16,a1
 	mov	a3,a0
 	cmp	0,d2
 	beq	5f
@@ -786,7 +821,10 @@ sv_name:
 	inc	a0
 	add	-1,d2
 	bne	4b
-5:	cmp	0,d1
+5:	mov	(4,sp),d0
+	cmp	1,d0
+	beq	.Lsn_cmp
+	cmp	0,d1
 	beq	6f
 	mov	0x20,d0
 	movbu	d0,(a0)
@@ -809,6 +847,7 @@ sv_name:
 9:	add	0x30,d0
 	movbu	d0,(a0)
 
+.Lsn_cmp:
 	mov	(12,sp),d2			/* is it there already? */
 	cmp	0,d2
 	beq	.Lsn_done
@@ -837,7 +876,7 @@ sv_name:
 	add	-1,d2
 	bne	1b
 .Lsn_done:
-	ret	[d2,d3,a2,a3],32
+	ret	[d2,d3,a2,a3],36
 
 /* d0 = the letter d0, small; an empty place is a blank */
 sv_low:	cmp	0,d0

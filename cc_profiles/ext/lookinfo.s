@@ -536,7 +536,7 @@ li_save:
 	cmp	0,d0
 	bne	9f
 	call	sv_label,[],0
-	call	sv_any,[],0
+	call	sv_ok,[],0
 	mov	C_WHITE,d1
 	cmp	0,d0
 	bne	1f

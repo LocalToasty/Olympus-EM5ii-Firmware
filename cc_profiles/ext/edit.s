@@ -241,7 +241,7 @@ ed_move:
 	movbu	(2,a3),d0			/* Save, with nothing to save: no */
 	cmp	K_SAVE,d0
 	bne	2f
-	call	sv_any,[],0
+	call	sv_ok,[],0
 	cmp	0,d0
 	beq	9f
 2:	movbu	(5,a3),d0
@@ -338,12 +338,12 @@ tn_step:
 	movbu	d0,(a3)
 	call	ed_own,[],0
 	mov	a0,a2
-	mov	own_buf,a3
+	mov	li_u16,a3
 	call	tn_fmt,[],0
 	clr	d0
 	movbu	d0,(a3)
 	mov	li_buf,a0
-	mov	own_buf,a1
+	mov	li_u16,a1
 2:	movbu	(a0),d0
 	inc	a0
 	movbu	(a1),d1
@@ -937,7 +937,6 @@ want_rec:	.space	NREC
 old_rec:	.space	64			/* the slot's record as the box opened */
 try_rec:	.space	64
 sat_new:	.space	8
-own_buf:	.space	32
 sat_d:		.space	IX_PK + 32 * NPK	/* per look (gr_idx) */
 	.balign	4
 ed_po:		.space	4

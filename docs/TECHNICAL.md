@@ -14,13 +14,13 @@ as code.
 Four features live in a separate [feature block](#the-feature-block-l6o): the focus distance bar, Preset MF, the
 [Custom Features](#custom-features-menu-tab-l7a) menu tab (L7a, with its switches for focus stacking and the movie time limit) and the
 [look info panel](#look-info-panel-l7b-editing-since-l10a) on the Color Creator wheel (L7b), where a look's settings can be changed (L10a) and extra [look packs](#extra-look-packs-l11b) (L11b). Since L14e a [list of looks](#list-of-looks-my-looks-and-film-l14e)
-has taken the wheel's place while looks are loaded, and changed looks can be saved. The
+has taken the wheel's place while looks are loaded, and looks can be saved on the card, changed or as they are. The
 block is part of the update file, stays in the camera's own flash, and is read into memory once live view is up. It doesn't
 need `LOOKS.BIN`.
 One step adds no code at all: L6j edits three records of the camera's own setting-restriction table so that
 white balance works in Color Creator ([White balance in Color Creator](#white-balance-in-color-creator-l6j-l6n)).
 
-<a href="img/structure.png"><img src="img/structure.png" width="400" alt="Stock firmware steps in time order, each with the hook into the added code: live view to the feature block (distance bar, Preset MF, Custom Features menu), half-press to loader, memory pool to pool gate, Color Creator wheel to the feature block's second part (look info panel, editor, grey wheel), image pipeline (15 hooks) to look engine, screens and EXIF (4 hooks) to name display"></a>
+<a href="img/structure.png"><img src="img/structure.png" width="400" alt="Stock firmware steps in time order, each with the hook into the added code: live view to the feature block (distance bar, Preset MF, Custom Features menu), half-press to loader, memory pool to pool gate, the ways to the Color Creator wheel to the feature block's second part (list of looks, settings and editor, My Looks, Film), image pipeline (15 hooks) to look engine, screens and EXIF (4 hooks) to name display"></a>
 
 <sub>Click to enlarge. Source: [`diagrams/structure.mmd`](diagrams/structure.mmd); drawn with [Mermaid](https://mermaid.js.org) 11, 1200 px wide.</sub>
 
@@ -129,10 +129,10 @@ No executable code is loaded from the SD card in the flashed build (see [`notes/
 | `sec2` (`imgbuff` text) | `0x60644a00..0x60644e84` | `1,156 B` | UP arrow (L6l): `arrow_post`, `sh_hook`, `want`, rects, seven 88-B descriptors (copies of stock `0x60e39d90`) |
 | `sec2` (`imgbuff` text) | `0x60644ea0..0x60644eed` | `77 B` | Wheel Quit hint (L6m): `wq_name`, `wq_bw`, `"Quit @A025@ "`. `0x60644900..0x606449e4` (L6k's hint) and `0x60644eed..0x6064524f` are free again / still free |
 | `sec4` (`aud` text) | `0x60d94af0..0x60d94e80` | `912 / 981 B` | Feature block (L6o): the loader `ext_load` and the stubs of the GUI-side hooks (`t_gui`, `t_img`, `t_str`, `t_idx`, `t_lvcode`, `t_bar`, `t_case`, `t_ctor`) |
-| `sec1` (`api dbglvl prm` text) | `0x603b9c70..0x603b9cc4` | `84 / 103 B` | Feature block (L6o): the setting getter's stub |
+| `sec1` (`api dbglvl prm` text) | `0x603b9c70..0x603b9cd6` | `102 / 103 B` | Feature block (L6o): the setting getter's stub, `t_sym` (L14e) and `t_ftaf` (L15a) |
 | `sec1` (`api dbglvl all` text) | `0x603b9cdf..0x603b9d43` | `100 / 103 B` | Feature block (L6o): the setting setter's stub |
-| flash tail (not boot-loaded) | `0x61139000..0x6113cd74` (flash `0x41418000`) | `15,732 / 16,384 B` | The [feature block](#the-feature-block-l6o) itself; runs from a 16,384-B heap block, never from here |
-| flash tail (not boot-loaded) | `0x61141000..0x611451a0` (flash `0x41420000`) | `16,800 / 32,768 B` | The second block (L10a): list of looks, settings panel and editor, look packs, My Looks, Film's pictures; runs from 32 KiB of heap |
+| flash tail (not boot-loaded) | `0x61139000..0x6113ce00` (flash `0x41418000`) | `15,872 / 16,384 B` | The [feature block](#the-feature-block-l6o) itself; runs from a 16,384-B heap block, never from here |
+| flash tail (not boot-loaded) | `0x61141000..0x611452ee` (flash `0x41420000`) | `17,134 / 32,768 B` | The second block (L10a): list of looks, settings panel and editor, look packs, My Looks, Film's pictures, the lens at rest in P-MF; runs from 32 KiB of heap |
 | `sec2` (`mvr ctrl` text) | `0x6064ac20..0x6064ad47` | `295 / 301 B` | Feature block (L6o): the stubs of the three focus hooks and of the touch hook (L6q), and `t_hls`, which starts the loader |
 
 L6i to L6n kept the distance bar in `aud`, `mvr ctrl` and five more help texts (`movp`, `mvr out`, `mdet`, `---rec write commands---`,
@@ -185,7 +185,7 @@ Control**, which turns 12 per-colour saturation values into TruePic's 12-sector 
 - **Checked:** `verify_om_emu.mjs` runs the PEN-F's own selector in the emulator on the unmodified PEN-F 3.1
   image with the same saturation values, and requires the E-M5 II's 12-sector records to match it byte for byte
   (plus the Caduceus hue/lightness), for v4 and v3 looks.
-- **How it reaches users:** the bytes are never shipped. `patch/L14e.json` holds copy instructions, and
+- **How it reaches users:** the bytes are never shipped. `patch/L15f.json` holds copy instructions, and
   `em5ii_patch.py` copies them from the user's own official PEN-F file, which is why the install needs it. A
   clean-room replacement would remove that dependency (see Other Planned Work).
 
@@ -376,7 +376,26 @@ Without a usable table (no nearest focus, positions not rising, or a lens for wh
 
 **Correction (L6z, `premf_fix`).** Once the lens has got there (record + 38 within 3 steps of the position sent), the distance it reports (record + 12, mm) is compared
 with the one set. More than 1/16 off: the nearest focus `premf_target` uses is scaled by reported / set (`premf_k`, × 1/1024, between × 1/2 and × 2), and the new
-position is sent. At most twice per drive and zoom step; kept until the lens goes; not for infinity or the nearest end. om-emu: `premf/fixtest.mjs`. Not yet tried on a 12-32mm.
+position is sent. At most twice per drive and zoom step; kept until the lens goes; not for infinity or the nearest end. om-emu: `premf/fixtest.mjs`. Confirmed by a user on a 12-32mm ([issue 4](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/4)).
+
+##### Aperture preview (L15a to L15c)
+**The bug, up to 1.3.0-alpha.3:** on the Panasonic 20mm, aperture preview took the lens off the preset, to where autofocus had last put it. Photos were not affected.
+
+**The cause:** preview sends the lens an aperture command whose focus part says "as it is" (`0xfe`). P-MF's distance goes out as another kind of command, and the 20mm seems to go back to the last position an
+autofocus-type command gave it (inferred: that part is inside the lens, and a Panasonic 14-42 in plain MF doesn't do it).
+
+| Part | Where | What it does |
+|---|---|---|
+| the aperture command | `0x60148f1f` → `land_pv` | while P-MF holds the lens, the command carries the lens's own position (record + 38) instead of "as it is". Until the lens has arrived the command is stock's, and the distance is sent again afterwards |
+| watching | `land_ev` | for 12 GUI messages after that command: if the lens leaves the position by more than 3 steps, the distance is sent again |
+| landing | `land_ev` | once a move by distance has ended, the position is given to the lens once as an autofocus-type command; after a zoom, first the distance again |
+| Full-time AF | `0x6047c960` → `premf_ftaf` | reads as Off in P-MF, so no autofocus runs in live view without a half-press |
+
+Code: [`ext/land.s`](../cc_profiles/ext/land.s) in the second block; without that block P-MF works as before. The aperture hook's test is in the stock function itself, in place of an error log for a request that doesn't exist,
+because that code may run before any stub is loaded. Record: [`notes/45`](../notes/45-preset-mf-backport.md) §46 to §51.
+
+**Checked:** om-emu with its simulated lens driven by the camera's own lens code (the bug comes out with L14e, not with L15c), `landtest`, `previewtest`, `lensreal`, `lensreview`; on the camera with the Panasonic 20mm, also with
+preview pressed at once after an AF mode (2026-12-28), and again with 1.3.0 (2026-12-29).
 
 ##### Lens state and safeguards (L6s)
 Three checks come before a drive. Their state is two bytes in the block: `premf_busy` (a request is unanswered) and `premf_lost` (how often the lens has gone since P-MF was last off).
@@ -540,13 +559,13 @@ If any check fails, the state word becomes 1 and the camera goes on without the 
 | 1 | tried, no valid block: stays on the stock path |
 | else | the block's address |
 
-**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`), then 23 entries of 16 B, then code, icons, texts and the
-relocation table. 15,732 B are stored; with the tables built behind them at load, 168 B of the heap block are left (L14e). Most tables, the largest
+**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 23 entries of 16 B, then code, icons, texts and the
+relocation table. 15,872 B are stored; with the tables built behind them at load, 36 B of the heap block are left (L15f). Most tables, the largest
 being the setting bar (2,704 B) and the menu index (1,440 B), are built in a second heap block (since L6t; L10a asks for 10,796 B). If that one can't be had, the block declines and the camera stays stock.
 
 **The second block** (`E11Y`, since L10a; [`notes/46`](../notes/46-flash-ext-loader.md)). New code goes into a second block of up to 32 KiB at flash `0x41420000`, in the same format. The first
-block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks and Film's pictures: 16,800 B stored and 32,484 B at run
-time, which leaves 284 B (L14e). Without it, or if it fails its check, the rest works and the wheel is stock.
+block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks, Film's pictures and the lens at rest in P-MF: 17,134 B stored and 32,736 B at run
+time, which leaves 32 B (L15f). Without it, or if it fails its check, the rest works and the wheel is stock.
 
 **Hook shape.** Each hook site jumps to a small stub in the image. If the state word holds an address, the stub jumps to its entry in the block; if
 not, it runs the stock instructions it replaced and goes back. A stub sits in a section that boot loads no later than its hook's
@@ -568,6 +587,8 @@ not, it runs the stock instructions it replaced and goes back. A stub sits in a 
 | `ext_stack` | `0x60413af3` | sec2 | focus stacking: Olympus's lens list, or any lens (L7a) |
 | `ext_rec` | `0x60555877` | sec2 | a movie's time limit (L7a) |
 | `ext_sym` | `0x60bb09b4` | sec4 | a symbol in a text: Film's icon (L14e). `ext_ring` at `0x60b083a6` (L10a) is gone |
+| `premf_ftaf` | `0x6047c960` | sec2 | Full-time AF reads as Off in P-MF (L15a; by the jump at + 20) |
+| `land_pv` | `0x60148f1f` | sec1 | the lens command for the aperture alone, in P-MF (L15b; by the jump at + 25, no stub) |
 | `ext_find` | `0x603f8304` | sec1 | `find_look`: which pack a look comes from (L11b) |
 | `ext_act` | `0x60c68827` | sec4 | the menu's list of actions, for our rows (L11b) |
 | `ext_subitems` | `0x60c6cf67` | sec4 | a menu page's rows, or a picker's choices (L11b; a stub without a block entry before) |
@@ -593,7 +614,7 @@ except as a constant (2287 only in the Accessory Port's own row code, which this
 | Stacking, Any Lens | 2288 | Off / On | Off | focus stacking for any lens that offers focus bracketing |
 | Unlock Movie Time Limit | 2289 | Off / On | Off | movies past 29 minutes: 32,400 s (4 GB files, at most 5, heat as stock) |
 | Looks Pack | 2290 | status | | the number of looks in `LOOKS.BIN`, or *Not loaded* |
-| Firmware | 2291 | status | | this firmware's version (such as `1.2.0`) |
+| Firmware | 2291 | status | | this firmware's version (such as `1.3.0`) |
 
 **The setting.** One u16, property `0x919` element 2, a spare slot already used for Preset MF's distances
 ([notes/45](../notes/45-preset-mf-backport.md)). The high byte is the tag `0x50`; untagged means the defaults (bit 1 only),
@@ -726,8 +747,11 @@ While looks are loaded, a screen of our own takes the Color Creator wheel's plac
 - **Film** ([`film.s`](../cc_profiles/ext/film.s)): four pictures and a text symbol of our own drawing ([`make_film_icon.py`](../tools/make_film_icon.py)), handed over by the image lookup and by a new hook at
   `0x60bb09b4`.
 
+- **A look can be saved without a change** (L15d): from any slot but My Looks. It keeps its name if My Looks has none like it, otherwise it gets a number.
+- **Long names** (L15f): 12 characters is the limit. To fit the v2, letters go from before a number at the end, so Kodachrome64 becomes "Kodachro64v2".
+
 **Checked:** 24 om-emu tests, 58 offline checks of the loader and all pre-flash checks. On the camera, 2026-12-27, build by build (L12b to L14d; Panasonic 20 mm in the last): the slots, saving from slots 1
-and 2, updating, deleting, My Looks after a power cycle, a photo with look 31, Preset MF; with L14e a B&W look saved and used for a photo.
+and 2, updating, deleting, My Looks after a power cycle, a photo with look 31, Preset MF; with L14e a B&W look saved and used for a photo. With L15f, 2026-12-29: looks saved as they are, and a long name.
 
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
@@ -825,12 +849,14 @@ A button press passes through five table-driven stages in three tasks before a s
 | 31 | `0x603f8304` → `t_find` → block | `ext_find` → `pk_look` (L11b): the pack a look's record comes from ([Extra look packs](#extra-look-packs-l11b)) |
 | 32 | `0x60c68827` → `t_act` → block | `ext_act` (L11b): our menu rows' actions |
 | 33 | `0x60bb09b4` → `t_sym` → block | `ext_sym` (L14e): a symbol in a text; Film's own icon |
+| 34 | `0x6047c960` → `t_ftaf` → block | `premf_ftaf` (L15a): Full-time AF reads as Off in P-MF ([Aperture preview](#aperture-preview-l15a-to-l15c)) |
+| 35 | inside `0x60148f1f` (`0x60148f79`, `0x60148fb9`, `0x60148ffe`) → block | `land_pv` (L15b, L15c): the lens command for the aperture carries the lens's position in P-MF |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
 ### Verification Status
 - **Offline real-ISA MN103 emulation ([`cc_profiles/verify_om_emu.mjs`](../cc_profiles/verify_om_emu.mjs)):** **`141/141 PASS`** using `om-emu` with the entire firmware mapped `K_ROM` (read-only) against unmodified official `LOOKS.BIN` v4 (`v0.36.1`) and v3 (`v0.33a`) — covering loader frames & CRC rejections, 12-sector H/S/L, 3×3 matrices, WB shifts, all 7 base curves, split toning, tone curves, Live View idempotence, EXIF, SCP/Menu & Wheel OSD, all 10 B&W linear-RGB mono presets (`R == G == B` bit-exact), hardware grain combiners 35/36, composable Grain+Bloom/Halation/Clarity combiners 11/12, grain-aware Noise Filter, the gated pool hook in both boot and post-half-press states, and SDRAM-pool / Live View fail-safe guards. The 141 cases include looks changed between two Live View passes (L10a), the one-shot pool switch and the playback look name (L6g) (`ap_post`). `verify_stubs.mjs` and `verify_pool_hook.mjs` check the entry stubs (3,072 cases each) and the pool hook (133,128 cases per state) against stock; `verify_fwver.mjs` checks the Firmware screen value (7/7); `verify_plugin.mjs` checks the parked plugin layer (24/24).
-- **Flashed on the camera:** every feature group was then flashed one at a time and passed (flash ladder L3–L14e, section 4). The user patch rebuilds the L14e update byte for byte.
+- **Flashed on the camera:** every feature group was then flashed one at a time and passed (flash ladder L3–L15f, section 4). The user patch rebuilds the L15f update byte for byte.
 - **Feature block (L6o):** `verify_flash_ext.mjs` (35/35 then, 65/65 with the second block, 68/68 with L11b, 58/58 since L14e, without the grey wheel's), `ext/preflash.py` all checks, om-emu with a good, a missing and a damaged block, two camera RAM tests, then the flash ([The Feature Block](#the-feature-block-l6o)).
 - **L6j (data only):** [`cc_profiles/verify_wb_cc_rule.mjs`](../cc_profiles/verify_wb_cc_rule.mjs) runs the camera's own restriction engine (`0x602a2a77`) in `om-emu` on the firmware bytes: stock refuses a non-Auto WB in Color Creator only, the patched image allows it (`PASS`, 8/8 cases). Then om-emu's player (WB cell opens in Color Creator), a RAM test of the 512-B sector with before/after dumps, and the flash.
 - **On-device zero-flash RAM verification (real E-M5 II 4.1):** **100% of Tier 0, Tier 1, and Tier 2 verified live on real hardware** (full log and quantitative JPEG analysis in [`notes/19-caduceus-on-device-verification.md`](../notes/19-caduceus-on-device-verification.md)) — including Wheel OSD, EXIF, B&W Mono (`R == G == B`), Grain-aware NR (`0 / -1 / -2`), Hardware Fine/Film Grain, Red Halation (`CineStill800`), Amber Bloom (`Polaroid`), Clarity (`Atrophy`), and clean Live View across all modes.
@@ -914,8 +940,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe L14e.json and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L14e/ and run every pre-flash check:
+# writes the image, the recipe L15f.json and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L15f/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -926,7 +952,7 @@ python cc_profiles/make_ram_test_files.py --looks caduceus-ep7/releases/v0.36.1/
 python cc_profiles/make_ram_test_files.py --delta-base cc_profiles/build/ladder/L6f/block0.decoded.bin   --delta-target cc_profiles/build/ladder/L6g/block0.decoded.bin --enable-last 0x60BD9C4D --out <dir>
 ```
 
-### The user patch (`em5ii_patch.py`, `patch/L14e.json`)
+### The user patch (`em5ii_patch.py`, `patch/L15f.json`)
 The recipe holds only this project's bytes (447 edits, 33,837 B), seven copies of a stock 88-B image descriptor (the UP arrows), one of an 80-B widget record (in the feature block), five copy instructions for the
 1,482 B of E-M5 II menu tables the screenshot build extends (picker names and help, row value cells, two
 setting value lists; copied within the user's own E-M5 II file), and two copy instructions for the
@@ -966,7 +992,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L14e is the current build, test version 1.3.0-alpha.2; L10b is the released version 1.2.0. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current build, version 1.3.0. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1010,6 +1036,7 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L10b | L10a with the version number 1.2.0; only the first block and the calls into it change | **PASS** — om-emu (six panel tests, nine P-MF tests), all pre-flash checks, then flashed 2026-12-26 (update `8d45bb38ff5c6494…`): the menu shows 1.2.0; the user's checks of looks, editing, P-MF, settings after a power cycle and a movie all went well. Panasonic 20mm |
 | L11b | extra look packs on the rear dial, with a menu page ([`notes/56`](../notes/56-look-packs.md)). Flashed first as L11a, without the page. Pre-release 1.3.0-alpha.2 | **PASS** — om-emu (18 tests), all pre-flash checks, then flashed 2026-12-26 (update `e45cf198a6ab9291…`): each position's photo has its own pack's look, a movie, the page's status texts, P-MF. Panasonic 20mm |
 | L14e | the [list of looks, My Looks and Film](#list-of-looks-my-looks-and-film-l14e). Flashed in parts first, 2026-12-26 and 27: L12b, L12c (list), L13a to L13c (saving), L14b, L14d (Film, slots). Only the version text differs from L14d. Pre-release 1.3.0-alpha.3 | **PASS** — om-emu (24 tests), all pre-flash checks; flashed 2026-12-27 (Panasonic 20 mm): **PASS**: Film icon on live view and in the bar, the Extra Look Packs page, a B&W look saved (Acros v2, both files valid) and a pure grey photo with its name |
+| L15f | version 1.3.0: L14e, plus in P-MF the lens keeps its distance during aperture preview ([`notes/45`](../notes/45-preset-mf-backport.md) §46 to §48) and My Looks takes unchanged looks ([`notes/58`](../notes/58-my-looks.md)). The preview fix was flashed first, as L15a to L15c, 2026-12-28 (Panasonic 20 mm): L15c **PASS**. Against L15d: the version text, and long names keep their number | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): **PASS**: unchanged looks saved under their own names, Kodachrome64 changed and saved as Kodachro64v2, both files valid, Preset MF with aperture preview, photos |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).
@@ -1030,7 +1057,7 @@ The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BI
 - **Changing a look during a movie** is not checked: whether a movie reads the changed settings while it records is not known.
 - **Boot-region / inter-section free space: closed (2026-12-10).** The 0xFF runs in the boot-loaded head (incl. fenykl's 18,240 B at `0x6005b8c0`) are addressed by the firmware (runtime buffers), and the gaps between sections never load: the updater writes them to flash, but the copy hardware applies its own per-section limits and nothing in block 0 controls them (flash test C1, [`notes/34`](../notes/34-empty-space-load-test-plan.md) §11–12). More space comes from the feature block, which a loader reads from the flash tail.
 - **Wi-Fi upload with a send button** (idea from a photojournalist on Reddit; [`notes/25`](../notes/25-backport-candidates.md) §J): join a phone hotspot or press network as a client and send pictures to a small receiver on a laptop or phone, so two bodies can share one network. The Wi-Fi chip is a Broadcom **BCM43362** (2.4 GHz only, 802.11b/g/n, one antenna); its firmware is built with `apsta` (client mode as well as access point) and `idsup` (WPA2 handled in the chip). The camera has the matching pieces: `wlanapi_connect_infrastructure`, a DHCP client and an HTTP client. Missing: the upload itself (no FTP protocol code; an HTTP POST fits what exists) and a Button Function for "send", set up like Screenshot. First step: a RAM-only test that joins a hotspot (network name and password from a card file) and reports its address.
-- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L14e, at run time): 168 B in the first block, 284 B in the second; the next larger feature needs more heap (free slots: [the feature block](#the-feature-block-l6o)).
+- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L15f, at run time): 36 B in the first block, 32 B in the second; the next larger feature needs more heap (free slots: [the feature block](#the-feature-block-l6o)).
 
 ---
 

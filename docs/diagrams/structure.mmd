@@ -11,9 +11,9 @@ flowchart TB
         direction LR
         POOL["Stock: memory pool choice"] -.->|"hook"| GATE["Added: pool gate<br/>switches once, after the loader"]
     end
-    subgraph RW["4 · Color Creator wheel"]
+    subgraph RW["4 · List of looks"]
         direction LR
-        WHEEL["Stock: wheel picture,<br/>dials, INFO, arrow buttons"] -.->|"hook + key tables"| PANEL["Added: feature block, second part<br/>look info panel + editor<br/>(changes last until power-off)<br/>grey wheel on a look"]
+        WHEEL["Stock: ways to the wheel,<br/>dials, INFO, arrow buttons"] -.->|"hook + key tables"| PANEL["Added: feature block, second part<br/>list of looks, settings + editor<br/>My Looks, saved on the card<br/>Film's name and icon"]
     end
     subgraph R3["5 · Every shot"]
         direction LR
@@ -21,6 +21,6 @@ flowchart TB
     end
     subgraph R4["6 · Screens and saved photo"]
         direction LR
-        UI["Stock: wheel, SCP, menus,<br/>EXIF, Setup › Firmware"] -.->|"4 hooks"| NAMES["Added: name display<br/>names from LOOKS.BIN<br/>+ 4.1 CC marker"]
+        UI["Stock: SCP, menus, playback,<br/>EXIF, Setup › Firmware"] -.->|"4 hooks"| NAMES["Added: name display<br/>names from LOOKS.BIN<br/>+ 4.1 CC marker"]
     end
     R0 --> R1 --> R2 --> RW --> R3 --> R4

@@ -103,3 +103,19 @@ message is only a safety net there. (Taken as Olympus's own check: our code does
 Still open: saving from an extra pack.
 
 **Since L14b (notes/59):** My Looks is slot 2, there with Extra Look Packs off as well, and holds 32 looks. A save leaves the switch alone.
+
+## L15d: a look saved as it is (issue 11, built 2026-12-29, not flashed)
+
+- **Based on L15c**, branch my-looks-any, without the focus work of L16a to L16f (branch looks-list).
+- The row Save works for every look outside My Looks, changed or not (`sv_ok`, save.s); in My Looks an unchanged look still has nothing to save.
+- **Name** (`sv_name`): an unchanged look keeps its own, unless My Looks has one like it; then, and for every changed look, v2, v3 .. as before.
+- Room: the second block is full (0 B left of 32768 at run time). `pk_name` and `pk_name2` went from 64 B to 40 and 48: they hold 12 characters of 2 bytes, six more for the icon, and an end.
+- **Checks** (image bfca03f7127c58c0, update file fb4d7578e22a7ce2): preflash against L15c, savepacks 1 to 4 (4 is new: LOOKS.BIN, B&W and slot 2 looks as they are, names, files byte for byte, photo stages),
+  listpacks 1 to 3, packsmenu, filmcheck, lensreview keys and lever: all pass in om-emu. Not on a camera yet.
+
+## L15f: long names keep their number (issue 11, on the camera 2026-12-29: works, release 1.3.0)
+
+- Kodachrome64 and Kodachrome25 both became "Kodachromev2", v3 .. when changed and saved. `sv_name` now takes letters from before the digits at a name's end: "Kodachro64v2", "Kodachro25v2".
+- An asterisk instead of v2 (asked for in the issue) stays reserved for a change that isn't saved yet.
+- Room: `own_buf` (32 B) is gone; its two users take `li_u16`, which only holds a text on its way to a label. 32 B left.
+- savepacks4 has both Kodachromes, saved one after the other. Update file ab9714755d526c9d.
