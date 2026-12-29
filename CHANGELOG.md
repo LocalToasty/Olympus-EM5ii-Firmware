@@ -11,7 +11,7 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## 1.3.0 (@@ISO@@, build L15e)
+## 1.3.0 (@@ISO@@, build L15f)
 
 The 1.3 test versions below, finished: **a major overhaul of how you choose, change and keep looks.**
 
@@ -23,6 +23,7 @@ The 1.3 test versions below, finished: **a major overhaul of how you choose, cha
 
 **New since 1.3.0-alpha.3**
 - A look can be saved to My Looks without changing it first. It keeps its name, or gets a number if My Looks already has that name.
+- A long name keeps the number at its end when v2 is added: *Kodachro64v2*, not *Kodachromev2*.
 
 **Fixed since 1.3.0-alpha.3**
 - In Preset MF, aperture preview could move the lens off the saved distance.

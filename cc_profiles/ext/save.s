@@ -701,7 +701,7 @@ sv_mono:
 	retf	[],0
 
 /* the new record's name: an unchanged look's stays, if My Looks has none like it; else the look's with v2, or the first number My Looks has not yet (a2 = the file as it is, d2 = its looks): "Velvia v2",
- * without the blank ("Portra 400v2") or with less of the name if it gets longer than 12. The Control Panel wants no two alike, whatever the case */
+ * without the blank ("Portra 400v2") or with fewer letters if it gets longer than 12; a number at its end stays. The Control Panel wants no two alike, whatever the case */
 sv_name:
 	movm	[d2,d3,a2,a3],(sp)
 	add	-20,sp				/* (4) the number, 1 = none (8) the name's length (12) records (16) the length with a number of ours */
@@ -711,7 +711,7 @@ sv_name:
 	mov	d0,(4,sp)
 	mov	(sv_rec),a3
 	add	48,a3
-	mov	own_buf,a0			/* the look's own name */
+	mov	li_u16,a0			/* the look's own name */
 	mov	a3,a1
 	clr	d2
 1:	movbu	(a1),d0
@@ -725,7 +725,7 @@ sv_name:
 	bne	1b
 2:	cmp	0,d2				/* without the blanks at its end */
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d2,a0
 	movbu	(a0),d0
 	cmp	0x20,d0
@@ -737,7 +737,7 @@ sv_name:
 	clr	d1
 1:	cmp	0,d3
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d3,a0
 	movbu	(a0),d0
 	cmp	0x30,d0
@@ -756,7 +756,7 @@ sv_name:
 	bne	3f
 1:	add	-1,d3
 	beq	3f
-	mov	own_buf - 1,a0
+	mov	li_u16 - 1,a0
 	add	d3,a0
 	movbu	(a0),d0
 	cmp	0x20,d0
@@ -784,16 +784,34 @@ sv_name:
 	bra	3f
 2:	mov	12,d2				/* only what fits of it */
 	sub	d3,d2
+.Lsn_cut:
 	mov	(8,sp),d0
-	cmp	d2,d0				/* (shorter than that already) */
-	bcc	3f
+	cmp	d2,d0
+	bls	.Lsn_fit
+	mov	li_u16 - 1,a0			/* a letter less, the last before the number at its end: "Kodachrome64" becomes "Kodachro64v2" */
+	add	d0,a0
+	add	-1,d0
+	mov	d0,(8,sp)
+	clr	d3
+1:	movbu	(a0),d0
+	movbu	d3,(a0)
+	cmp	0x30,d0
+	bcs	.Lsn_cut
+	cmp	0x3a,d0
+	bcc	.Lsn_cut
+	mov	d0,d3
+	add	-1,a0
+	cmp	li_u16 - 1,a0
+	bne	1b
+	bra	.Lsn_cut
+.Lsn_fit:
 	mov	d0,d2
 3:	clr	d0				/* 48..60 empty; 61 and 62 are the tints */
 	mov	d0,(a3)
 	mov	d0,(4,a3)
 	mov	d0,(8,a3)
 	movbu	d0,(12,a3)
-	mov	own_buf,a1
+	mov	li_u16,a1
 	mov	a3,a0
 	cmp	0,d2
 	beq	5f

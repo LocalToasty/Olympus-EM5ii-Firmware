@@ -337,7 +337,7 @@ Choose a look in the list and press **INFO** for its settings. Then:
 
 Changed a look and want to keep it, or just want your favourites in one place? Open the look's settings with **INFO**, go down to **Save to My Looks** and press **OK**. The camera goes to the saved look.
 
-- **A look you changed** gets a name of its own, such as *Velvia v2*, and the original goes back to how it was.
+- **A look you changed** gets a name of its own, such as *Velvia v2*, and the original goes back to how it was. Names hold 12 characters, so a long one loses a few letters: *Kodachrome64* becomes *Kodachro64v2*.
 - **A look you didn't change** keeps its name. If My Looks already has one with that name, it gets a number too.
 
 <p align="center">

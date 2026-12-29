@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE / "encode"))
 import repack  # noqa: E402
 
 VERSION = "1.3.0"                         # as in CHANGELOG.md; change both together with RECIPE
-RECIPE = HERE / "patch" / "L15e.json"
+RECIPE = HERE / "patch" / "L15f.json"
 
 
 def sha(b):
