@@ -11,6 +11,25 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
+## 1.3.0 (@@ISO@@, build L15e)
+
+The 1.3 test versions below, finished: **a major overhaul of how you choose, change and keep looks.**
+
+**New since 1.2.0**
+- **A list of looks** in place of the Color Creator wheel: every look by name over live view, its settings beside it. All 32 looks of a pack can be used.
+- **Slots** on the front dial: B&W, 1, 2, 3, My Looks. Slots 2 and 3 are extra look packs, `LOOKS_2.BIN` and `LOOKS_3.BIN` (*Custom Features › Extra Look Packs*).
+- **My Looks:** save looks on the camera, changed or as they are, and update or delete them. Up to 32, in `E118MOD/MYLOOKS.BIN`.
+- **Film,** a picture mode with its own icon, in Color Creator's place while looks are loaded.
+
+**New since 1.3.0-alpha.3**
+- A look can be saved to My Looks without changing it first. It keeps its name, or gets a number if My Looks already has that name.
+
+**Fixed since 1.3.0-alpha.3**
+- In Preset MF, aperture preview could move the lens off the saved distance.
+
+**Known limits**
+- As in 1.3.0-alpha.3.
+
 ## 1.3.0-alpha.3 (2026-12-27, build L14e)
 
 **A major overhaul of how you choose, change and keep looks.** The Color Creator wheel is gone; in its place is a screen made for looks.

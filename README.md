@@ -4,7 +4,7 @@ With support for Caduceus film looks that you can change on the camera, plus Pre
 
 **The film looks are [Caduceus](https://github.com/cakelesscoder/caduceus-ep7), cakelesscoder's open firmware mod for the Olympus
 PEN E-P7, ported to the OM-D E-M5 Mark II (firmware 4.1).** The camera reads the same Caduceus look packs as the
-E-P7, selects them from its Color Creator dial, and renders them with its own image processor, straight into the
+E-P7, selects them from a list on the screen, and renders them with its own image processor, straight into the
 JPEG.
 
 It is a small patch to firmware 4.1 that you build [in your browser](https://yogihybo.github.io/Olympus-EM5ii-Firmware/) from the official Olympus files, flash
@@ -12,11 +12,10 @@ from an SD card, and can remove at any time. Looks are files on the card that yo
 with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
 
 <p align="center">
-  <img src="docs/img/features_alpha.webp" width="480"
-       alt="Screens of the E-M5 Mark II, one after the other. Marked 1.3 alpha: live view with the Film icon, Film in the Picture Mode bar, the list of looks, a look's settings, one of them changed, the changed look saved in My Looks, and the Extra Look Packs page. In the released versions too: the look's name in the Super Control Panel and in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
+  <img src="docs/img/features.webp" width="480"
+       alt="Screens of the E-M5 Mark II, one after the other. New in 1.3: live view with the Film icon, Film in the Picture Mode bar, the list of looks, a look's settings, one of them changed, the changed look saved in My Looks, and the Extra Look Packs page. From earlier versions: the look's name in the Super Control Panel and in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
   <br>
-  <sub>Screenshots from the camera. <b>Screens marked "1.3 alpha" are from the alpha (test) version 1.3.0-alpha.3;</b> the others are in version 1.2 too.
-  In 1.2 you choose looks, and see and change their settings, on the Color Creator wheel.</sub>
+  <sub>Screenshots from the camera.</sub>
 </p>
 
 > [!WARNING]
@@ -28,11 +27,12 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
-**Version 1.3 test version (1.3.0-alpha.3, 27 December 2026): a major overhaul of how you choose, change and keep looks**
+**Version 1.3 (@@DATE@@): a major overhaul of how you choose, change and keep looks**
 - **A list of looks instead of the colour wheel:** every look by name over live view, with its settings beside it ([how to use it](#looks)).
-- **My Looks:** change a look on the camera and save it as your own version. It's still there after you turn the camera off ([how](#my-looks)).
+- **My Looks:** save the looks you like in a slot of your own, as they are or with your changes. They're still there after you turn the camera off ([how](#my-looks)).
 - **Film, a picture mode of its own:** it takes Color Creator's place, with its own icon, while looks are loaded.
 - **Slots:** B&W, your looks, up to two [extra look packs](#extra-look-packs) and My Looks, one click of the front dial apart. All 32 looks of a pack can be used.
+- **Fixed:** aperture preview no longer moves the lens off your distance in Preset MF.
 
 **Version 1.2 (26 December 2026)**
 - **See what's in a look:** press **INFO** on the Color Creator wheel for a panel with the selected look's colours, grain, tones and tints
@@ -78,36 +78,30 @@ All versions are in the [changelog](CHANGELOG.md).
     <br>
     <sub>On the camera itself: <em>Setup › Firmware</em> reads <b>Body 4.1 CC</b>, confirming this firmware is installed and running.</sub>
   </p>
-> [!NOTE]
-> The pictures and descriptions of the Color Creator wheel in this section are of version 1.2. The 1.3 test version has [a list of looks](#looks) in its place.
-
-- **Picked with Color Creator:** the E-M5 Mark II has no PEN-F-style colour profile slots, so the looks use
-  Color Creator, the camera's own colour control. Its colour dial already has 30 positions, an on-screen
-  wheel and a live preview, so no new menus are needed and every other mode is left alone
-  ([why](docs/TECHNICAL.md#why-color-creator-is-the-look-selector)).
+- **A list of looks, right on the camera:** every look by name over live view. The rear dial picks the look, and the front dial switches between slots: B&W, your
+  looks, up to two [extra look packs](#extra-look-packs) and [My Looks](#my-looks) ([how to use it](#looks)).
 
   <p align="center">
-    <img src="docs/img/look_name_color_creator.webp" width="480"
-         alt="E-M5 Mark II Color Creator wheel in live view with the selected look named 01: Velvia at the bottom-left">
+    <img src="docs/img/looks_list.webp" width="480"
+         alt="The list of looks over live view: Slot 1 with 01 Velvia selected, then Astia, Cl. Chrome, Classic Neg and more">
     <br>
-    <sub>Looks are chosen on the Color Creator wheel, over a live preview — here 01: Velvia.</sub>
+    <sub>Looks are chosen from a list, over a live preview.</sub>
   </p>
-- **See and change what's in a look:** **INFO** on the wheel shows the selected look's settings beside it: saturation overall and for
+- **Film, a picture mode of its own:** the looks sit in the Picture Mode bar as Film, with their own icon. It takes the place of Color Creator while looks are loaded, and every
+  other mode is left alone ([why](docs/TECHNICAL.md#why-color-creator-is-the-look-selector)).
+- **See and change what's in a look:** **INFO** shows the selected look's settings beside the list: saturation overall and for
   12 colours, grain, glow, white balance shift, highlights, midtones, shadows and tints. The B&W stocks show their colour filter too. Each of them can be
-  changed with the arrow buttons, until you turn the camera off ([how](#change-a-look-on-the-camera)).
+  changed with the arrow buttons ([how](#change-a-look-on-the-camera)).
 
   <p align="center">
-    <img src="docs/img/look_edit_panel.webp" width="400"
-         alt="Color Creator with a grey wheel and a see-through panel on its left: 01: Velvia, Saturation +3.6 with twelve small colour bars, Grain Off, Glow Off, WB shift 0, Highlights +1 marked by a bar with an arrow, Midtones 0, Shadows -4, Highlight tint Off, Shadow tint Magenta +1">
-    <img src="docs/img/look_edit_grain.webp" width="400"
-         alt="The same panel with the grain list open: Default (Off), Off, Fine, Film">
+    <img src="docs/img/looks_list_info.webp" width="480"
+         alt="Slot 2 with P1 Astia selected and its settings beside the list">
     <br>
-    <sub>The look info panel on the camera, and its grain list. Yellow values are the ones the look changes.</sub>
+    <sub>A look's settings beside the list. Yellow values are the ones the look changes.</sub>
   </p>
-- **Color Creator slots 1–29 are film looks:** Velvia, Astia, Classic Chrome, Classic Neg, Portra 400,
-  CineStill 800, Polaroid and more (the 29 colour looks in Caduceus Standard 1.3). Slot 0 stays stock Color Creator.
-- **10 B&W film stocks:** turn the rear dial all the way down (−4) and slots 1–10 become Acros, Tri-X 400, HP5 Plus,
-  Pan F 50, T-Max 100, SFX 200, Delta 3200, Red Contrast, Sepia Print and Cyanotype.
+- **My Looks:** save up to 32 favourites on the camera, with or without changes. They are kept on the card, and the original looks are never written to ([how](#my-looks)).
+- **Up to 32 film looks in a pack:** Velvia, Astia, Classic Chrome, Classic Neg, Portra 400, CineStill 800, Polaroid and more, from Caduceus Standard or made by you.
+- **10 B&W film stocks**, in a slot of their own: Acros, Tri-X 400, HP5 Plus, Pan F 50, T-Max 100, SFX 200, Delta 3200, Red Contrast, Sepia Print and Cyanotype.
 - **Real in-camera rendering:** per-colour hue/saturation/lightness, white balance shift, colour matrix, tone curve,
   split toning, film grain, bloom, halation and clarity, all done by the camera's own image processor in the JPEG.
 
@@ -124,7 +118,7 @@ All versions are in the [changelog](CHANGELOG.md).
   build the update. Each look uses it for its per-colour saturation, and Caduceus's per-colour hue and lightness are
   applied on top. It runs inside the looks; there is no separate PEN-F menu. This is why the install needs the
   PEN-F firmware file too.
-- **Look names on screen and in the photo:** the Color Creator wheel shows "01: Velvia"; the Super Control Panel and
+- **Look names on screen and in the photo:** the list shows "01: Velvia"; the Super Control Panel and
   the Picture Mode menu show the look; JPEGs record it in EXIF, and the playback INFO screen shows each photo's own
   look.
 
@@ -136,7 +130,7 @@ All versions are in the [changelog](CHANGELOG.md).
   </p>
 - **Screenshot button:** set any button to **Screenshot** (*Custom Menu B › Button Function*) and a press saves
   what is on the screen as `SHOT0000.BMP`, `SHOT0001.BMP` … in the top folder of the card, in about a second: live view
-  with the shooting info, menus, the Color Creator wheel and playback, exactly as shown (720 × 480).
+  with the shooting info, menus, the list of looks and playback, exactly as shown (720 × 480).
 
   <p align="center">
     <img src="docs/img/screenshot_button.webp" width="480"
@@ -165,28 +159,24 @@ All versions are in the [changelog](CHANGELOG.md).
     <br>
     <sub>The Preset MF screen: the yellow mark is the distance being set, here 5 m.</sub>
   </p>
-- **White balance works in Color Creator:** stock E-M5 Mark II firmware forces Color Creator to Auto white
-  balance and locks the WB setting and its A-B / G-M fine-tune, because stock Color Creator tints the picture by
+- **White balance works with looks:** stock E-M5 Mark II firmware forces Color Creator to Auto white
+  balance (the mode the looks are built on) and locks the WB setting and its A-B / G-M fine-tune, because stock Color Creator tints the picture by
   shifting the white balance. The looks don't use that tint, so this firmware lifts the lock: set any white
   balance and fine-tune it as in other modes, and the look renders over it. Your setting is kept when you switch
-  in and out of Color Creator. **RAW Data Edit** in playback had the same lock on its Color Creator settings; that
+  in and out of Film. **RAW Data Edit** in playback had the same lock on its Color Creator settings; that
   is lifted too, so you can re-develop a RAW with a look and a different white balance
   ([how](docs/TECHNICAL.md#white-balance-in-color-creator-l6j-l6n)).
-- **UP opens the wheel from the Super Control Panel:** on stock firmware the Color Creator wheel only opens from
-  `Fn2` when it is assigned to Multi Function: hold `Fn2` and turn a dial to Color Creator mode.
-  That's an awkward sequence, and it ties up the button if you'd rather assign it to another function. Here, in the
-  Super Control Panel's Picture Mode bar, press **UP** on Color Creator to go straight to the wheel; a yellow-green ▲ above the Color Creator icon is the reminder ([how](docs/TECHNICAL.md#up-opens-the-color-creator-wheel-l6k)).
-  On the wheel, **MENU** quits and keeps Color Creator (stock firmware switched to Natural here), and the
-  "Quit [MENU]" hint stays next to the look name.
+- **UP opens the list from the Super Control Panel:** in the Picture Mode bar, press **UP** on Film to go straight to the list; a yellow-green ▲ above its icon is the
+  reminder ([how](docs/TECHNICAL.md#up-opens-the-color-creator-wheel-l6k)). So `Fn2` is free for something else if you like.
 
   <p align="center">
-    <img src="docs/img/up_arrow_picture_mode_bar.webp" width="480"
-         alt="E-M5 Mark II Super Control Panel Picture Mode bar: the label reads Velvia and a yellow-green up arrow sits above the highlighted Color Creator icon, between the Underwater and Art 1 icons">
+    <img src="docs/img/film_mode.webp" width="480"
+         alt="Picture Mode bar with a green film cassette icon named Velvia between Underwater and Art 1, and an arrow above it">
     <br>
-    <sub>In the Picture Mode bar, the ▲ above Color Creator: press UP to open the wheel.</sub>
+    <sub>Film in the Picture Mode bar, with the ▲ above it: press UP to open the list.</sub>
   </p>
 - **Custom Features:** a sixth menu tab, after Setup, with this firmware's settings: the distance bar,
-  focus stacking with any lens, and movies past 29 minutes, each Off or On. It also shows the looks loaded and the firmware version
+  focus stacking with any lens, movies past 29 minutes and extra look packs, each Off or On. It also shows the looks loaded and the firmware version
   ([how to use it](#custom-features)).
 
   <p align="center">
@@ -215,10 +205,6 @@ This project can't share Olympus firmware, so you download the official update f
 The builder checks both files and refuses anything that isn't the exact official file.
 
 ### 2. Build the update
-
-> [!NOTE]
-> **For the 1.3 test version, build on your computer with Python** (below), using the *Source code (zip)* from its own page under
-> [Releases](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases). The online builder still makes 1.2.0.
 
 Open the **[online builder](https://yogihybo.github.io/Olympus-EM5ii-Firmware/)**, choose both files (and your `LOOKS.BIN`, if you have it already) and press
 **Build and download**. Everything happens in your browser: your files are not uploaded.
@@ -289,8 +275,6 @@ There are two ways, depending on whether you want stock for a moment or for good
 
 ### Looks
 
-*This section is for 1.3.0-alpha.3, a test version. For 1.2, see [its own README](https://github.com/yogihybo/Olympus-EM5ii-Firmware/tree/v1.2.0#looks).*
-
 1. Switch on and **half-press the shutter once**. That loads the looks from the card (nothing is read before). Color Creator is now called **Film**.
 2. Open the list: `Fn2` where it used to open Color Creator, or in the Super Control Panel choose Film under Picture Mode and press **UP** (the ▲ above its icon).
 3. The **rear dial**, or **UP / DOWN**, picks the look. The **front dial** picks the slot:
@@ -341,7 +325,7 @@ Choose a look in the list and press **INFO** for its settings. Then:
 | WB shift (colour) | A-B, then G-M, −7 to +7 |
 | Highlights, Midtones, Shadows | −7 to +7 |
 | Highlight tint, Shadow tint | Off or one of 12 colours; then strength −5 to +5 |
-| Save to My Looks | saves the changed look as [your own](#my-looks) |
+| Save to My Looks | saves the look, changed or not, as [your own](#my-looks) |
 
 - **Changes last until you turn the camera off**, and belong to that look only, unless you save them. This works in every slot.
 - Live view shows a change at once. Grain and glow only show in the photo.
@@ -351,8 +335,10 @@ Choose a look in the list and press **INFO** for its settings. Then:
 
 ### My Looks
 
-Changed a look and want to keep it? Go down to **Save to My Looks** and press **OK**. Your version gets a name of its own, such as *Velvia v2*, and the camera goes to it. The original goes
-back to how it was.
+Changed a look and want to keep it, or just want your favourites in one place? Open the look's settings with **INFO**, go down to **Save to My Looks** and press **OK**. The camera goes to the saved look.
+
+- **A look you changed** gets a name of its own, such as *Velvia v2*, and the original goes back to how it was.
+- **A look you didn't change** keeps its name. If My Looks already has one with that name, it gets a number too.
 
 <p align="center">
   <img src="docs/img/looks_save.webp" width="400"
@@ -432,6 +418,7 @@ You need a lens with electronic focus; it works for stills (movie mode has its o
 5. Shoot. The lens stays at that distance, and the distance bar shows what is in focus around it. A smaller aperture gives a wider
    blue span.
 
+- Aperture preview shows the depth of field without moving the lens off your distance.
 - To focus normally again, choose another AF mode. Your distance is kept for next time.
 - If your Fn lever switches AF modes, each position can have P-MF with its own distance: choose P-MF and set the distance once with the lever up and once
   with it down. Flicking the lever then moves the lens from one distance to the other.
@@ -468,7 +455,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Firmware | | This firmware's version |
 
-Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2.
+Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2, and the list has slots B&W, 1 and My Looks.
 
 ## Make and share looks
 
@@ -479,7 +466,7 @@ half-press after power-on. No re-flashing needed.
 ## How it works, and for developers
 
 The firmware gets small, fixed hooks into the camera's own image pipeline, placed in unused space in the official
-firmware. The distance bar, Preset MF, the Custom Features menu and the look info panel sit in two separate blocks in the camera's flash, which are checked each
+firmware. The distance bar, Preset MF, the Custom Features menu and the list of looks sit in two separate blocks in the camera's flash, which are checked each
 time they are loaded; if a check ever fails, the camera carries on without the features in that block. Looks are data read from the card, and nothing on the card is ever run as code. Each feature group was
 tested in the camera's memory over Wi-Fi first, then flashed one group at a time.
 
