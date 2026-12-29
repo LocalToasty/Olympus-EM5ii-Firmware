@@ -302,3 +302,15 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - **Not known until the camera shows it:** how many frames the run-up has, whether its readings are good while the lens speeds up, and how the lens takes the second command.
 - Row Off and "blocks not loaded" give the same sweep as each other. 14-42 unchanged.
 - Room: .s1a full (103 of 103), first block 28 B, second 1688 B. The three uses of entry 23 are told apart by the return address in mdr.
+
+## L16e: a quick press waits for a slow lens (built 2026-12-29, not flashed)
+
+- **Built** (`af_rls`, focus.s): at 0x604573f6, just before the camera chooses the last move's way, 27 B of a debug text (only with a factory flag) make room for a call of our block. Quick press
+  (+0xc4 = 1), lens with bit 0x10 in word 0x23c, row On -> +0xc4 = 0: the half-press's way, which drives the lens and waits until it has stopped. Same row as the rest of L16d for the test.
+- **Not a new state for the camera:** it takes this way itself when the full press comes after the 30 ms of `result_post`, or when +0xc2 or +0xc3 is set (D).
+- Rls Priority S On is left alone: it releases without AF, by design.
+- **om-emu** (`QUICK=1`, sweeprun.mjs; the real code from 0x604573f6 to the choice, the two ways replaced by returns): only "slow lens, quick press, On" changes; Off, 14-42's word, half-press
+  and "not loaded" are stock. The exposure itself was not run: whether the picture is sharp, and the extra delay, only the camera can show.
+- **Log:** 0xfff1 for "since": every quick press that S-AF handled, with the lens, its target and which way (`aflog.py`: QUICK PRESS).
+- **Checks (image 6d006b682057bdbc):** preflash ALL PASS, packsmenu 25, lensreview keys, sweeps as L16d. Not run on it: listpacks (98 on L16d), savepacks, film, lensreview lever.
+- **Camera test (20 mm, f/1.7, S-AF, Rls Priority S Off):** ten quick presses on a near subject, focus on something far before each; row Off, then On.

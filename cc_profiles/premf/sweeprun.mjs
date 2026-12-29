@@ -83,5 +83,12 @@ async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.ro
  console.log(`${o.flip?'FLIP ':''}${stuck>3?'RAN TO THE END STOP ':''}${JSON.stringify(o)} ${name} ${from===Infinity?'inf':from}->${to} mm A=${A} [${at(from)}->${goal}] step ${step}/frame: ${frames} frames, turned at [${turns}], stopped at ${p} (${over} past), peak ${peak} (off ${peak-goal}), travel ${travel+Math.abs(p-goal)} vs direct ${Math.abs(goal-at(from))}, end ${hx(fin)} | ${ph.slice(0,14).join(' ')}`);
 }
 const C=JSON.parse(process.env.CASES??'[["20mm",1000,3000,1000000]]');for(const [l,a,b2,A,o] of C)await run(l,a??Infinity,b2,A,o??{});
+// QUICK=1: the end of S-AF (0x604573f6): a quick full press or not, a lens marked slow (word 0x23c, bit 0x10) or not, the row, features loaded or not. The two ways out
+// are replaced by returns: 1 = the move is queued with the release (0x60457450), 2 = driven, and waited for (0x60457557)
+if(process.env.QUICK){const st=(await call(0x6046bb53,[0x20,24],{d0:1})).a0>>>0,ar=await u32(st+0xc),li=(await call(0x6014b867,[0,4],{d0:0})).a0>>>0,T=0x60457a42,rel=(at,to)=>'dc'+le4(to-at);
+ await wr(T,'432847344274'+rel(T+6,0x604573f6));await wr(0x60457450,'8001dff0f0');await wr(0x60457557,'8002dff0f0');await wr(ar+0x6c,'0100');await wr(ar+0x20,le4(2104));await wr(ar+0x54,le4(2311));
+ for(const [unl,row,w,c4] of [[0,0,0x24110,1],[0,1,0x24110,1],[0,1,0x2c140,1],[0,1,0x24110,0],[0,0,0x2c140,1],[1,1,0x24110,1]]){await call(0x602a6050,[0xc0,12],{d0:2298,d1:row});const sv=await u32(0xa1c18af4);
+  if(unl)await wr(0xa1c18af4,'01000000');await wr(li+0x23c,le4(w));await wr(req+0xc2,'0000'+(c4?'01':'00'));const r=await call(T,[0xf0,240],{a0:st,a1:st+0xc,d0:req});await wr(0xa1c18af4,le4(sv));
+  console.log('END',unl?'not loaded':'row '+row,w&0x10?'slow lens':'normal lens',c4?'quick press':'half-press','->',{1:'queued with the release',2:'waits until the lens has stopped'}[r.d0]??hx(r.d0));}}
 if(LOG)fs.writeFileSync(S+'/aflog-'+PORT+'.bin',Buffer.concat(await(async()=>{const q=[];for(let o=0;o<0x3400;o+=256)q.push(await rd(LOG+o,256));return q;})()));
 console.log('error',await e.err());e.stop();process.exit(0);

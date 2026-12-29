@@ -38,6 +38,8 @@ af_frame:
 	beq	af_run
 	cmp	0x4b,d1
 	beq	af_plan
+	cmp	0x06,d1
+	beq	af_rls
 	add	-16,sp				/* (0) the callees' return slot: the frame we are given has none. (4) what it gave, (8) 0x8000 = turned here,
 						   (12) the frame's step */
 	mov	a0,a2
@@ -340,6 +342,65 @@ af_run:
 	call	AF_SWEEP,[a2,a3],12
 9:	mov	(4,sp),d0
 	ret	[d2,d3,a2,a3],120
+
+/* The end of S-AF (0x604573f6, by calls; d2, d3, a2, a3 are the caller's): how the lens makes its last move, back to the peak it ran past. Half-press: the camera drives it
+ * and waits until it has stopped. One quick full press (the byte +0xc4 of its request, (116,sp)): the move is only queued with the release, and S-AF gives it 0 ms,
+ * while C-AF gives the lenses it marks as slow (bit 0x10 of the lens record's word 0x23c: the 20 mm) 120 ms. Ours, for these lenses with the row On: the byte 0, so the half-press's
+ * way. Each quick press is logged: 0xfff1 for "since", 1 or 3 = 2 more when changed, the lens, its target in the second reading's place */
+af_rls:
+	add	-8,sp				/* (0) the callees' return slot; the caller's sp + 8 */
+	mov	(116+8,sp),a0
+	add	0xc4,a0
+	movbu	(a0),d0
+	cmp	1,d0
+	bne	9f
+	mov	d0,(4,sp)
+	clr	d0
+	call	LENS_REC,[],4
+	cmp	0,a0
+	beq	9f
+	mov	(0x23c,a0),d0
+	btst	0x10,d0
+	beq	1f
+	mov	0x9192,d0
+	mov	2,d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	mov	d0,d1
+	lsr	8,d1
+	and	0xff,d1
+	cmp	0x50,d1
+	bne	1f
+	btst	CF_AF_BIT,d0
+	beq	1f
+	mov	(116+8,sp),a0
+	add	0xc4,a0
+	clr	d0
+	movbu	d0,(a0)
+	mov	3,d0
+	mov	d0,(4,sp)
+1:	call	af_rec,[],0
+	mov	0xfff1,d0
+	asl	16,d0
+	mov	(4,sp),d1
+	add	d1,d0
+	mov	d0,(4,a1)
+	mov	(52+8,sp),a0
+	mov	(a0),a0				/* the work area */
+	mov	(0x20,a0),d0
+	mov	d0,(8,a1)
+	clr	d0
+	mov	d0,(12,a1)
+	mov	(0x54,a0),d0
+	mov	d0,(16,a1)
+	clr	d0
+	mov	d0,(20,a1)
+	mov	d0,(24,a1)
+	mov	a1,(4,sp)
+	call	GET_USEC,[],4
+	mov	(4,sp),a1
+	mov	d0,(28,a1)
+9:	ret	[],8
 
 /* the next record of the log -> a1; changes d0, a0 */
 af_rec:

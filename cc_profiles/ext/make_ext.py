@@ -26,8 +26,8 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(r"C:\msys64\opt\mn10300\bin")
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L16d"
-VERSION = "L16d"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16e"
+VERSION = "L16e"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -59,7 +59,7 @@ FW = dict(
     REC_7200=0x6055588B, TIMER_START=0x60CEDBB0,
     POST_EVT=0x60CED764, MODE_OBJ=0x60707036, GUI_SET=0x60744FD7, GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A, FILEIF_FWRITE=0x6058C5B7,
-    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, FILEIF_REMOVE=0x6058C8FA, AF_BACK=0x6045982D, AF_PLAN=0x6046277D, AF_WAIT=0x604162C7, AF_SWEEP=0x6045E237, GET_USEC=0x60022EE0)
+    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, FILEIF_REMOVE=0x6058C8FA, AF_BACK=0x6045982D, AF_PLAN=0x6046277D, AF_WAIT=0x604162C7, AF_SWEEP=0x6045E237, LENS_REC=0x6014B867, GET_USEC=0x60022EE0)
 # constants used as immediates: known to the assembler, so no relocation
 CONST = dict(CF_FIRST=2287, CF_SW=2290, CF_AF=2298, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
@@ -114,6 +114,9 @@ MENU_EDITS = [
     # of the wait for a frame, call AF_WAIT,[d2,d3,a2,a3],120
     (0x6045973E, "dd89cbfbfff078", lambda s: b"\xdd" + struct.pack("<i", s["t_af"] - 0x6045973E) + b"\xf0\x78"),
     (0x60456C44, "dd39bb0000f060", lambda s: b"\xdd" + struct.pack("<i", s["t_af"] - 0x60456C44) + b"\xf0\x60"),
+    # S-AF's end, before it chooses how the lens makes its last move: a debug text that a flag of the factory's asks for makes room for a call of the block's
+    # entry 23 (focus.s af_rls): mov (STATE),a1 / cmp 2,a1 / bls +8 / add 32+16*23,a1 / calls (a1)
+    (0x604573F6, "fca4bcf98761fcec00000040c80ffcdc88e25e60dd784f0100a00c", "fca1" + struct.pack("<I", STATE).hex() + "b502c708fad19001f0f1" + "cb" * 11),
     # actions (C) stay the Accessory Port's in the record: the block puts its own in their place (ext_act)
 ]
 REC_AT = 0x60E161B8

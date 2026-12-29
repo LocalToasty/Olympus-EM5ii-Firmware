@@ -133,11 +133,14 @@ ext_af:
 	beq	2f
 	cmp	0x4b,d1
 	beq	3f
+	cmp	0x06,d1
+	beq	4f
 	add	-368,sp
 	mov	a0,(60,sp)
 	jmp	AF_BACK
 2:	jmp	AF_WAIT
 3:	jmp	AF_PLAN
+4:	retf	[],0
 
 /* called on every event (d0) of the half-press task, after LOOKS.BIN's loader: on a half-press, the extra packs on or off */
 ext_hls:
