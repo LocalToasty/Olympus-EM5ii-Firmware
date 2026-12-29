@@ -354,3 +354,14 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - X: MakerNote FocusInfo 0x301 = the lens position. 0x313 is often the previous photo's position, so not the target (I: where the AF started). AF search says "ready" (0x303 = 1) on all 26,
   the three included, so it doesn't tell a lock from no lock. No recorded setting separates the three.
 - ?: cause. Either they were released without a lock (Rls Priority S On, or a press before it was set to Off), or S-AF locked on a false peak, stock's or ours. Not settled.
+
+### Can it fire without a lock? (after the user's report, 2026-12-29)
+
+User: Rls Priority S Off the whole time; too close to lock, half-press let go, then a full press gave a shot. Later: "I could be wrong and it refocused the second press."
+
+- D: the release judgement `0x6047e20a` knows three AF results (+0x3b): 1 "OK" fires, 2 "NG" doesn't, and **0 "NONE" fires too** (`0x6047e2f6`..`0x6047e303`, returns 1).
+- D: `0x6047d2d5` sets the result back to 0. The AF mode's state machine (`0x604791ed`) calls it in state 5, before it goes to state 1. So a failed result is wiped at some point after the AF.
+- D: MainStart asks for the judgement at `0x601961c0`.
+- I: a full press judged after the wipe and before a new AF result would fire without focus. It is stock code, and our hooks aren't in it.
+- ?: whether that gap can be hit with the button (does a full press always wait for a new result?), and whether our run-up or `af_rls` changes the timing. `sweeprun.mjs` runs the sweep only, not the shutter button,
+  so it can't answer this. Photos 0231-0233 fit this or a false lock.
