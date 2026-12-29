@@ -382,3 +382,10 @@ User: Rls Priority S Off the whole time; too close to lock, half-press let go, t
 
 The 40 cases of the L16e comparison (seeds 7, 11, 23; END=1), rerun on the release build: the same result, 37 of 40 faster. Table: docs/TECHNICAL.md, "Reduce AF Hunting".
 User: f/1.7 seems to struggle most. ?: whether S-AF measures at the set aperture or wide open.
+
+### On om-emu v2026.12.28.2 (2026-12-29)
+
+`build/om-emu-pmf` is now upstream 9aa22f3d plus our focus positions and the two local switches (branch `e118-positions-pmf-v28.2`; before: `e118-positions-pmf`, c1278e36). Image: L17a (focus code as L16g).
+- X: the 40 cases again: every travel the same as on the old version, 37 of 40 faster. `QUICK=1`: only "slow lens, quick press, On" waits. `lensreview.mjs` keys and lever on the 20 mm: 5/5 each.
+- X: a real quick full press (S1 and S2 together, `--camapp 3`, row Off and On): the lens is sent nothing. The session lists S-AFRESULT and S-TAKEPIC, so the emulator gives the AF result itself
+  on this body; `--af native` is refused on the bodies before the OM-1 (its docs, 4.4.25). So the open questions about the button (the forced shot, the timing of the wiped result) still need the camera.
