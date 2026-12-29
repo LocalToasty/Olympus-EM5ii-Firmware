@@ -241,7 +241,7 @@ ed_move:
 	movbu	(2,a3),d0			/* Save, with nothing to save: no */
 	cmp	K_SAVE,d0
 	bne	2f
-	call	sv_any,[],0
+	call	sv_ok,[],0
 	cmp	0,d0
 	beq	9f
 2:	movbu	(5,a3),d0
