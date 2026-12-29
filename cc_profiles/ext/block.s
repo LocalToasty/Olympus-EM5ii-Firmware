@@ -127,9 +127,12 @@ ext_af:
 	cmp	0,a1
 	beq	1f
 	jmp	(a1)
-1:	add	-368,sp
+1:	cmp	0,d1				/* 1 = the plan of a sweep (t_plan) */
+	bne	2f
+	add	-368,sp
 	mov	a0,(60,sp)
 	jmp	AF_BACK
+2:	jmp	AF_PLAN
 
 /* called on every event (d0) of the half-press task, after LOOKS.BIN's loader: on a half-press, the extra packs on or off */
 ext_hls:

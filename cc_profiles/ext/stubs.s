@@ -125,6 +125,8 @@ t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byt
 	mov	d1,(16,sp)
 	jmp	SYM_BACK
 
+	.balign	2
+cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_AF, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
 	.section .s1a, "ax"
 	.global	t_get, t_set, cf_ids
 t_get:	GO	6				/* 0x602d6bcd */
@@ -133,8 +135,6 @@ t_get:	GO	6				/* 0x602d6bcd */
 	mov	d0,(4,sp)
 	exthu	d2
 	jmp	GET_BACK
-	.balign	2
-cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_AF, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
 	.global	t_ftaf
 t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property read for Full-time AF, 0x6047c960 (a1 is free there): */
 	cmp	2,a1				/* the jump at +20 in the block's header, which keeps this short */
@@ -143,14 +143,21 @@ t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property re
 	jmp	(a1)
 1:	jmp	PROP_READ
 	.global	t_af
-t_af:	mov	(STATE),a1			/* 0x60459827, the verdict on a frame of the focus sweep, entry 23 of the block (a1 is free there) */
+	.global	t_plan
+t_plan:	mov	1,d1				/* 0x60456c44, S-AF's call of the sweep's plan: the same entry, d1 = 1 */
+	bra	2f
+t_af:	clr	d1
+2:	mov	(STATE),a1			/* 0x60459827, the verdict on a frame of the focus sweep, entry 23 of the block (a1 is free there) */
 	cmp	2,a1
 	bls	1f
 	add	32+16*23,a1
 	jmp	(a1)
-1:	add	-368,sp
+1:	cmp	0,d1
+	bne	3f
+	add	-368,sp
 	mov	a0,(60,sp)
 	jmp	AF_BACK
+3:	jmp	AF_PLAN
 	.section .s1b, "ax"
 	.global	t_want
 /* the test of the UP arrow over the picture mode bar (l6l_arrow.S want, d0 = the slot's picture): is it the one 3440 has now, stock's or Film's? */

@@ -32,6 +32,8 @@ af_stock:
 
 	.global	af_frame
 af_frame:
+	cmp	0,d1
+	bne	af_plan
 	add	-16,sp				/* (0) the callees' return slot: the frame we are given has none. (4) what it gave, (8) 0x8000 = turned here,
 						   (12) the frame's step */
 	mov	a0,a2
@@ -186,6 +188,70 @@ af_frame:
 9:	mov	(4,sp),d0
 	add	16,sp
 	ret	[d2,d3,a2,a3],16
+
+/* The sweep's plan (0x6046277d(a0 = state, d0 = 2 for a retry with a fixed direction), [d2,d3,a2,a3],96), which the camera makes from the lens's
+ * position alone: from the lower half of the range (infinity's side) towards near, else towards far. Half of the 20 mm's range is 0.36 m: from 1 m or
+ * 0.5 m it goes to near first, away from nearly everything. Ours, on a lens with a range over 8192 only (the 20 mm: 16309) and with the row On: from
+ * the second quarter towards far, the run-up on the other side; all as the camera sets it from the upper half. (0,sp) = the callees' return slot */
+	.equ	AR_DIR,		0x0a			/* 1 = towards near */
+	.equ	AR_FROM,	0x1c			/* where the sweep starts, after the run-up */
+	.equ	AR_POS,		0x2c
+	.equ	AR_LO,		0x64
+	.equ	AR_HI,		0x68
+	.equ	AR_RUNUP,	0xbc
+af_plan:
+	mov	a0,a2
+	mov	d0,(4,sp)
+	call	AF_PLAN,[d2,d3,a2,a3],96
+	mov	d0,(8,sp)
+	mov	(4,sp),d0
+	exthu	d0
+	cmp	2,d0
+	beq	9f
+	mov	(12,a2),a3
+	movhu	(AR_DIR,a3),d0
+	cmp	1,d0
+	bne	9f
+	mov	(AR_LO,a3),d1
+	mov	(AR_HI,a3),d0
+	sub	d1,d0
+	cmp	8192,d0
+	ble	9f
+	asr	2,d0
+	add	d1,d0
+	mov	(AR_POS,a3),d2			/* d2 = the lens */
+	cmp	d0,d2
+	ble	9f
+	mov	(AR_RUNUP,a3),d3
+	mov	d2,d0
+	sub	d3,d0
+	mov	(AR_FROM,a3),d1
+	cmp	d0,d1				/* only a plan we know */
+	bne	9f
+	mov	0x9192,d0
+	mov	2,d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	mov	d0,d1
+	lsr	8,d1
+	and	0xff,d1
+	cmp	0x50,d1
+	bne	9f
+	btst	CF_AF_BIT,d0
+	beq	9f
+	add	d3,d2
+	mov	(AR_HI,a3),d0
+	cmp	d0,d2
+	ble	1f
+	mov	d0,d2
+1:	mov	d2,(AR_FROM,a3)
+	mov	d2,(0x8c,a3)
+	clr	d0
+	movhu	d0,(AR_DIR,a3)
+	mov	2,d0
+	movhu	d0,(0x12,a3)
+9:	mov	(8,sp),d0
+	ret	[d2,d3,a2,a3],96
 
 /* af_init -> d0 = 0, or 1 = no memory. A heap slot: the descriptors of the list of looks (cached), the log (uncached). Every byte is
    written here first, each part through its own alias. As b2_init's last step: its caller's call left the return address at (sp) */

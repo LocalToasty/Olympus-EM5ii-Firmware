@@ -33,12 +33,13 @@ if(await u32(0x6187fa8c)===0)for(const [g,a] of [[0x6187fa8c,0x7d882200],[0x6187
 const SYM=process.env.MAIN?JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))):null;let LOG=0;
 if(SYM){for(let i=0;i<20&&(await u32(0xa1c18af4))<4;i++)await e.key('s1','down',300),await e.key('s1','up',700);const B1=await u32(0xa1c18af4),big=await u32(B1+SYM.block.big_ptr),b2=await u32(big+SYM.block.B_SS_ENT+20)-SYM.block2.ls_enter;LOG=await u32(b2+SYM.block2.af_mem)+0x40000000+3072;
  await call(0x602a6050,[0xc0,12],{d0:2298,d1:+(process.env.ROW??0)});console.log('block at',hx(B1),'log at',hx(LOG),(await rd(LOG,4)).toString(),'row',(await call(0x602d6bc4,[0,4],{d0:2298})).d0);}
+const PLAN=(0x60456c44+(await rd(0x60456c45,4)).readInt32LE(0))>>>0;console.log('plan',hx(PLAN));/* where S-AF's own call goes: ours, or 0x6046277d */
 const REC=(await call(0x6016cf69,[0xe0,28],{d0:0x600})).a0>>>0;if(!REC)throw Error('no memory');
 await wr(0x6044e7ce,'dff0bc');                                   // the focus command to the lens: not sent (ret [d2,d3,a2,a3],188); the test moves the lens
 await wr(0x6187f9b8,'08000000');                                 // debug switch: readings are taken from the work area as they are
 const F4=[0xf0,20],le4=v=>{const b=Buffer.alloc(4);b.writeInt32LE(v|0);return b.toString('hex');},le2=v=>{const b=Buffer.alloc(2);b.writeUInt16LE(v&0xffff);return b.toString('hex');};
 const FR=[[0xf0,108],[0xf0,36]],FP=120;let bad=0;
-async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.row)await call(0x602a6050,[0xc0,12],{d0:2298,d1:v});/* the switch, by the menu's setter */const [f,off]=L[name],b=Buffer.from(fs.readFileSync(f).subarray(off,off+0x5c0)),z=b[8],lo=b.readInt16LE(0x14),hi=b.readInt16LE(0x22),inf=b.readInt16LE(0x16),near=b.readInt16LE(0x20),n=b.readUInt16LE(0x28e+16*z),ppu=b.readUInt16LE(0x4e0+2*z),vmax=b.readUInt16LE(0x520+2*z);
+async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.row)await call(0x602a6050,[0xc0,12],{d0:2298,d1:v});/* the switch, by the menu's setter */if(o.unloaded)await wr(0xa1c18af4,'01000000');/* as before our blocks are loaded: the stubs must leave all to the camera */const [f,off]=L[name],b=Buffer.from(fs.readFileSync(f).subarray(off,off+0x5c0)),z=b[8],lo=b.readInt16LE(0x14),hi=b.readInt16LE(0x22),inf=b.readInt16LE(0x16),near=b.readInt16LE(0x20),n=b.readUInt16LE(0x28e+16*z),ppu=b.readUInt16LE(0x4e0+2*z),vmax=b.readUInt16LE(0x520+2*z);
  const at=u=>o.curve&&u===to?CV.peak:u===Infinity?inf:Math.round(inf+(near-inf)*Math.min(1,0.78*n/(u-0.22*n)));
  // o.curve: sharpness as a sweep read on the camera had it (build/focus-L16a/curves.json), beyond its ends falling to the floor of 24000
  const CV=o.curve?(()=>{const q=JSON.parse(fs.readFileSync(R+'/build/wt12/build/focus-L16a/curves.json'))[o.curve],k=q.reduce((a,x)=>x[1]>a[1]?x:a)[0],e=[q[0],q[q.length-1]];return {peak:k,at:(x,ch)=>{if(x<=q[0][0]||x>=q[q.length-1][0]){const t=x<=q[0][0]?e[0]:e[1];return 24000+Math.max(0,t[1+ch]-24000)*Math.min(1,Math.abs(t[0]-k)/Math.max(1,Math.abs(x-k)))**1.5;}const i=q.findIndex(y=>y[0]>=x),a=q[i-1],b=q[i];return a[1+ch]+(b[1+ch]-a[1+ch])*(x-a[0])/(b[0]-a[0]);}};})():null;
@@ -48,7 +49,7 @@ async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.ro
  await call(0x6045dffe,[0x30,12],{a0:st});await wr(st+0x14,'38c08761');await wr(st+0x1c,le4(REC));
  await call(0x60464fca,[0xf0,24],{a0:st});await call(0x6046508b,F4,{a0:st});const ar=await u32(st+0xc);
  const NA=o.n??1;await wr(ar+0x26,le2(NA));await wr(ar+0x5e2,'0100');await call(0x60465164,FR[0],{a0:st});/* the main loop's flag */await wr(ar+0x26,le2(NA));
- await call(0x6046277d,[0xf0,96],{a0:st,d0:0});
+ await call(PLAN,[0xf0,96],{a0:st,d0:0});
  if(o.flip){const q=await rd(ar,0x20),d=q.readInt16LE(0xa),u=q.readInt32LE(0x1c),g=Math.max(lo,Math.min(hi,2*p-u));await wr(ar+0xa,le2(d?0:1));await wr(ar+0x12,le2(d?2:1));await wr(ar+0x1c,le4(g));await wr(ar+0x8c,le4(g));} // the other way round
  await call(0x6045e0c0,FR[1],{a0:st});await call(0x6045e237,[0x30,12],{a0:st});await wr(ar+4,le2(0x200));
  await wr(ar+0x26,le2(NA));for(let a=0;a<NA;a++)await wr(ar+0x780+0x420*a,le2(a)+"2000");

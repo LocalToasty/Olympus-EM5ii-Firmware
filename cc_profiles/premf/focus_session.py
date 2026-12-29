@@ -13,6 +13,7 @@ ap.add_argument('--port', default='23')
 ap.add_argument('--pause', type=float, default=25)
 ap.add_argument('--on-demand', metavar='DIR', help='keep the connection open: a capture for each file DIR/go, end with DIR/stop (or after 25 minutes); files H00.. ')
 ap.add_argument('--log', action='store_true', help='with a test build that keeps a focus log (focus.s): the heap that holds it, 8 files H0..H7 (with --on-demand I0.., J0.. for the next ones); decode with aflog.py')
+ap.add_argument('--names', default='HIJKLMN', help='with --log: the letters of the captures, in order')
 a = ap.parse_args()
 p = 'G' + a.lens[0]                                   # files G40.. or G20..
 if a.on_demand: p = 'H' if a.lens == '20' else 'J'
@@ -39,7 +40,7 @@ if a.log:
             assert len(c) <= 30, c
             sh.stdin.write(c + '\n')
         sh.stdin.flush()
-    names = iter('HIJKLMN')
+    names = iter(a.names)
     if a.on_demand:                                   # H0..H7 for the first DIR/go, I0..I7 for the second, ..
         go, stop, t0 = os.path.join(a.on_demand, 'go'), os.path.join(a.on_demand, 'stop'), time.time()
         while sh.poll() is None and not os.path.exists(stop) and time.time() - t0 < 2400:

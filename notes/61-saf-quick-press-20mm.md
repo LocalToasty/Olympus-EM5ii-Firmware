@@ -254,3 +254,27 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - **"Off did not take effect" (user's impression):** not reproduced. On then off gives the stock sweep, and `packsmenu.mjs` switches it with the keys. The L16a log did not hold
   the row's state; from L16b each frame has it (0x4000). The camera's own early turns look the same (I).
 - **Checks on L16b (image d66080f6425f7617, update file 430d1c481736cc55):** preflash ALL PASS, packsmenu 25, lensreview keys, sweeps. Not run on it: listpacks, savepacks, film.
+
+## L16c: towards far first (built 2026-12-29, not flashed)
+
+- **Frames are not time.** After an end stop the camera goes back to where the sweep began without measuring, and the log and `sweeprun.mjs` do not count that way. Use the travel
+  (192 pulses = 8.3 ms, assuming the way back is no faster, I). 45 cm -> 3 m, four areas: stock 24706 = 1.07 s; L16b's rule alone about 13600.
+- **The turn-back rule is near its limit** (`cc_profiles/premf/afrules.py`, ten rules on simulated sweeps from the recorded curves and noise): a line fit gains 1-2 frames and turns
+  falsely more often on the recorded sweeps. Left as it is.
+- **Direction: all 35 recorded starts went to the longer side** (X), as the plan's code says: half of the range, 8154 on the 20 mm = about 0.36 m.
+- **Ours** (`af_plan`, S-AF's call at 0x60456c44 only): lens in the second quarter (4077-8154, about 0.9-0.36 m), range over 8192 -> towards far, run-up on the
+  near side, as the camera plans it from the upper half. Same row and bit. Not on a retry (d0 = 2). Of the lenses read, only the 20 mm has such a range.
+- **om-emu, travel as time, ten starts in that quarter, five far and five near subjects, recorded curves:**
+
+| | stock | L16c |
+|---|---|---|
+| clear, far | 185-399 ms | 158-322 |
+| clear, near | 157-259 | 167-303 |
+| faint (6 %), far | 219-832 | 158-322 |
+| faint, near | 157-276 | 251-403 |
+| sum, clear / faint | 2367 / 3084 | 2317 / 2701 |
+
+- **The cost: a nearer subject is slower,** most when no blur slope shows (made-up scene, 45 -> 25 cm: travel 5880 -> 18026). It pays if most subjects are farther than the lens stands.
+- Unchanged: Off, starts outside the quarter, 14-42, and before the blocks are loaded (STATE = 1).
+- **Checks (image c4d349b7cec949bb, update file 6fe3e7bc8cca54b3):** preflash ALL PASS, packsmenu 25, lensreview keys and lever, sweeps. Not run: listpacks, savepacks, film.
+- The menu's row ids moved to the first gap; 1 B is left there, 7 in .s1a, 3 in .s1b.
