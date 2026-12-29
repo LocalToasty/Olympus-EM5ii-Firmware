@@ -345,3 +345,12 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - Too close for a lock: the shutter doesn't fire. Stock behaviour with Rls Priority S Off (D): the release judgement `0x6047e20a` refuses unless the AF result (+0x3b) is "in focus";
   on a failed AF `result_post` leaves +0xc4 = 0, so `af_rls` does nothing there.
 - Still open: row Off against On, whether Off takes effect at once, the 14-42 with the row On, sharpness of the photos.
+
+**The photos** (PC290226-0251, 20 mm, f/1.7, centre AF point, row and Rls Priority S for each shot not known; X = read from the files):
+
+- X: 20 of 26 look focused at the centre. 0238, 0239 and 0240 are slightly soft at 1/60-1/80 s (doubled edges: shake or a small miss).
+- X: **0231, 0232, 0233 are far out of focus**, one after another (15:08:11-15:08:17), dark keyboard close up. Focus positions 2690, 8106, 7743 (1.9 m, 0.35 m, 0.37 m).
+  0234, 16 s later on the same keyboard, is sharp at 15756 (0.2 m).
+- X: MakerNote FocusInfo 0x301 = the lens position. 0x313 is often the previous photo's position, so not the target (I: where the AF started). AF search says "ready" (0x303 = 1) on all 26,
+  the three included, so it doesn't tell a lock from no lock. No recorded setting separates the three.
+- ?: cause. Either they were released without a lock (Rls Priority S On, or a press before it was set to Off), or S-AF locked on a false peak, stock's or ours. Not settled.
