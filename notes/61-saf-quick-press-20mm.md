@@ -375,3 +375,5 @@ User: Rls Priority S Off the whole time; too close to lock, half-press let go, t
 - Still to rule out: that it also happens without a failed focus first (issue 10's complaint). 0231 was not at the near limit. The focus log over Wi-Fi would show it.
 
 - X (user, L16g, 20 mm, by feel): "definitely improvements in focus hunting with it on".
+- X (user, later the same day): the forced shot can't be repeated now, On either. So it comes and goes, and "only with the row On" above is not established: it may just not have come up with Off.
+  Fits a matter of timing (the wiped result, NONE; I). Not to be described as a feature.
