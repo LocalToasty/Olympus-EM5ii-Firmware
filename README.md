@@ -13,7 +13,7 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 <p align="center">
   <img src="docs/img/features.webp" width="480"
-       alt="Screens of the E-M5 Mark II, one after the other. New in 1.3: live view with the Film icon, Film in the Picture Mode bar, the list of looks, a look's settings, one of them changed, the changed look saved in My Looks, and the Extra Look Packs page. From earlier versions: the look's name in the Super Control Panel and in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
+       alt="Screens of the E-M5 Mark II, one after the other. New in 1.3: live view with the Film icon, Film in the Picture Mode bar, the list of looks, a look's settings, one of them being changed, the changed look saved in My Looks, looks saved there as they are, and the Extra Look Packs page. From earlier versions: the look's name in the Super Control Panel and in playback, Preset MF in the AF Mode bar and its distance screen, the focus distance bar in live view, and the Custom Features menu">
   <br>
   <sub>Screenshots from the camera.</sub>
 </p>

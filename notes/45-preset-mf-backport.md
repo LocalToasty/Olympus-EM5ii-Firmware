@@ -1916,7 +1916,7 @@ else; L15b fails it.
 
 **Tested (X).** All 26 older tests, `preflash.py`, and `lensreal.mjs` both ways (preview at once, P-MF settled first). Update file `359bd9ee61ca042b…`.
 
-**Camera test (open).** As §47.
+**Camera test.** As §47: done, §50. Released in 1.3.0 (L15f).
 
 ## 49. The simulated lens against the camera (2026-12-28; X = om-emu, C = camera, I = inferred)
 
