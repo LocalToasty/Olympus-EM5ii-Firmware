@@ -33,7 +33,7 @@ if(await u32(0x6187fa8c)===0)for(const [g,a] of [[0x6187fa8c,0x7d882200],[0x6187
 const SYM=process.env.MAIN?JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))):null;let LOG=0;
 if(SYM){for(let i=0;i<20&&(await u32(0xa1c18af4))<4;i++)await e.key('s1','down',300),await e.key('s1','up',700);const B1=await u32(0xa1c18af4),big=await u32(B1+SYM.block.big_ptr),b2=await u32(big+SYM.block.B_SS_ENT+20)-SYM.block2.ls_enter;LOG=await u32(b2+SYM.block2.af_mem)+0x40000000+3072;
  await call(0x602a6050,[0xc0,12],{d0:2298,d1:+(process.env.ROW??0)});console.log('block at',hx(B1),'log at',hx(LOG),(await rd(LOG,4)).toString(),'row',(await call(0x602d6bc4,[0,4],{d0:2298})).d0);}
-const PLAN=(0x60456c44+(await rd(0x60456c45,4)).readInt32LE(0))>>>0;console.log('plan',hx(PLAN));
+const PLAN=process.env.NOPLAN?0x6046277d:(0x60456c44+(await rd(0x60456c45,4)).readInt32LE(0))>>>0;console.log('plan',hx(PLAN));
 const WAIT=(0x6045973e+(await rd(0x6045973f,4)).readInt32LE(0))>>>0,TR=0x60457a42;
 // ours tells its callers by the return address (mdr): two little callers, mov RA,d1 / mov d1,mdr / jmp, over a function the sweep does not use (the emulator's memory only)
 async function via(stub,ra,frame,regs,n){if(stub===0x6046277d||stub===0x604162c7)return call(stub,frame,regs);const at=TR+14*n;await wr(at,'fccd'+le4(ra)+'f2f6dc'+le4(stub-(at+8)));return call(at,frame,regs);}
