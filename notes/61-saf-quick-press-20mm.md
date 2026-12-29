@@ -338,3 +338,10 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - **Checks (om-emu):** preflash ALL PASS, savepacks 1 to 4, listpacks 1 to 3, packsmenu, filmcheck, lensreview keys and lever; 28 sweeps the same as L16f's; `QUICK=1`: all six cases right. Run QUICK without an
   `unloaded` case before it: that one leaves the state word at "no block", and every press then reads as stock.
 - **Open:** all of L16d to L16f on the camera, and whether Off takes effect at once (the user's impression on L16a was that it didn't).
+
+### L16g on the camera (2026-12-29; user, by feel; photos not checked yet)
+
+- Many shots, close and far: "seems snappier and definitely only fires if focus is locked".
+- Too close for a lock: the shutter doesn't fire. Stock behaviour with Rls Priority S Off (D): the release judgement `0x6047e20a` refuses unless the AF result (+0x3b) is "in focus";
+  on a failed AF `result_post` leaves +0xc4 = 0, so `af_rls` does nothing there.
+- Still open: row Off against On, whether Off takes effect at once, the 14-42 with the row On, sharpness of the photos.
