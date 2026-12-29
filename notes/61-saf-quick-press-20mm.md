@@ -368,3 +368,8 @@ User: Rls Priority S Off the whole time; too close to lock, half-press let go, t
 
 - X (user, camera, L16g, 20 mm, Rls Priority S Off, 2026-12-29; row's state not said): too close, focus bar at the minimum, no green box, no shot. Shutter let go, then a full press:
   the shot is taken with no focus change. Fits the wiped result (NONE) above. Still open: the same with the row Off?
+
+- X (user, camera, L16g, 20 mm): the forced shot does **not** happen with the row Off; there the camera often gives a false green box, clearly out of focus. So the row matters (cause ?).
+- om-emu, subject that never gets sharp, 2 % noise, four runs (`base` 1 or 0.97): the sweep ended on a "peak" (0x300) in 3 of 4 with Off, 1 of 4 with On. Made-up scene.
+- User on the forced shot: "seems like an accidental but good outcome": a way to shoot anyway after a failed focus. Not to be removed for now.
+- Still to rule out: that it also happens without a failed focus first (issue 10's complaint). 0231 was not at the near limit. The focus log over Wi-Fi would show it.
