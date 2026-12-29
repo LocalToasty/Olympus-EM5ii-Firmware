@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MN=/c/msys64/opt/mn10300/bin
+MN=${MN10300_BIN:-/c/msys64/opt/mn10300/bin}
 OUT=cc_profiles/build/flash_ext
 # Test address: free section gap above the Preset MF prototype (RAM tests only; not boot-loaded). The final
 # place is decided with the migration (notes/31); 0x60d94af0 is the flashed distance bar's hook.
@@ -23,8 +23,8 @@ echo "== 1/3  assemble + link flash_ext_loader.s -> $OUT/loader.bin (at $LOADER_
   "$OUT/loader.o" -o "$OUT/loader.elf"
 "$MN/mn10300-elf-objcopy.exe" -O binary "$OUT/loader.elf" "$OUT/loader.bin"
 python -I -c "
-import json, subprocess
-out = subprocess.check_output([r'C:\msys64\opt\mn10300\bin\mn10300-elf-nm.exe', '$OUT/loader.elf'], text=True)
+import json, os, subprocess
+out = subprocess.check_output([os.environ.get('MN10300_BIN', r'C:\msys64\opt\mn10300\bin') + '/mn10300-elf-nm.exe', '$OUT/loader.elf'], text=True)
 syms = {p[2]: hex(int(p[0], 16)) for l in out.splitlines() if len(p := l.split()) == 3}
 open('$OUT/loader_meta.json', 'w').write(json.dumps({'symbols': syms}, indent=2) + '\n')
 "

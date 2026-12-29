@@ -180,7 +180,7 @@ All versions are in the [changelog](CHANGELOG.md).
     <sub>Film in the Picture Mode bar, with the ▲ above it: press UP to open the list.</sub>
   </p>
 - **Custom Features:** a sixth menu tab, after Setup, with this firmware's settings: the distance bar,
-  focus stacking with any lens, movies past 29 minutes and extra look packs, each Off or On. It also shows the looks loaded and the firmware version
+  focus stacking with any lens, movies past 29 minutes and extra look packs, each Off or On, and what a half-press shows. It also shows the looks loaded and the firmware version
   ([how to use it](#custom-features)).
 
   <p align="center">
@@ -460,9 +460,40 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Unlock Movie Time Limit | Off | On lets a movie run past 29 minutes. The camera still splits files at 4 GB, stops after 5 files, and can stop when it gets hot |
 | Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
+| Info by half-pressing | Normal | *After 1.3.0.* What live view shows while the shutter button is half-pressed ([below](#info-by-half-pressing)) |
 | Firmware | | This firmware's version |
 
 Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2, and the list has slots B&W, 1 and My Looks.
+
+### Info by half-pressing
+
+*New after 1.3.0, not in a release yet.* In stock firmware a half-press brings the exposure back, even on the Image Only screen, and most of it stays for about 5 seconds.
+*Custom Features › Info by half-pressing* changes that:
+
+<p align="center">
+  <img src="docs/img/hide_info_on_half_press.webp" width="720"
+       alt="The basic INFO screen with the setting Off: before, with all information, and on a half-press, with only the picture">
+  <br>
+  <sub>With Off: before, and on a half-press.</sub>
+</p>
+
+| Value | While half-pressed | After you let go |
+|---|---|---|
+| **Normal** (default) | as in stock firmware | as in stock firmware |
+| **Off** | all information disappears, on every INFO screen | your INFO screen is back at once |
+| **No change** | your INFO screen stays as it is | the same |
+
+<p align="center">
+  <img src="docs/img/info_by_half_pressing.webp" width="720"
+       alt="The basic INFO screen while half-pressed, three times: with Normal the exposure scale and focal length are added, with Off only the picture is left, with No change it is the same as before the half-press">
+  <br>
+  <sub>The basic INFO screen while half-pressed, in the emulator with a photo as the scene. It doesn't draw the focus frame.</sub>
+</p>
+
+- **Focus frame and focus mark** still appear with Off.
+- **Dials** work while half-pressed. With Off you see the new value when you let go.
+- **Distance bar:** Off hides it too, except in MF and Preset MF, where you focus by it. In the self timer's countdown it is hidden until the photo.
+- **Movie and Photo Story** have screens of their own and stay as in stock firmware.
 
 ## Make and share looks
 

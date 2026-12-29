@@ -34,13 +34,19 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	B_TABS_END,	B_LVL + 96
+	.equ	B_CF_NAMES,	B_LVL + 96		/* 84: Custom Features' row names, rebuilt in ext_init */
+	.equ	B_CF_HELPS,	B_CF_NAMES + 84		/* 84: their help texts, right after the names */
+	.equ	B_CF_ACTS,	B_CF_HELPS + 84		/* 240 + 48: what their choices do, 24 B each: the tab's 10, then the page's 2 */
+	.equ	B_TABS_END,	B_CF_ACTS + 288
 	.equ	B_FILM,		(B_TABS_END + 63) / 64 * 64	/* Film's pictures (film.s): uncached, so from a 64-B line of their own, as the icon */
 	.equ	BIG_SIZE,	B_FILM + 64 + 2048 + 1024
 	.global	B_FILM, film_at, b2_film
 	.global	B_PDESC, B_SCPL, B_LVL, big_ptr, s_off
+	.global	cf_names, cf_helps			/* in the second heap block (symbols.json: add big_ptr), for tests */
+	.equ	cf_names,	B_CF_NAMES
+	.equ	cf_helps,	B_CF_HELPS
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49) */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), and CF_HALF: 2293-2297 are Olympus's rows */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16, "P" + bits */
 
 	.section .header, "ax"
@@ -90,6 +96,7 @@ ext_entries:
 	PLAIN	ext_hls				/* 20 an event of the half-press task */
 	ENTRY	ext_act				/* 21 the menu's list of actions */
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
+	ENTRY	ext_half			/* 23 live view's layout: Info by half-pressing */
 
 	.text
 	.balign	4
@@ -155,17 +162,6 @@ cpy:	movbu	(a1),d1
 	mov	\v,d0
 	mov	d0,(\at)
 	.endm
-	/* the same for the second block (a3 = it): to = an offset; MORE goes on where the last copy ended */
-	.macro	MORE from, n
-	mov	\from,a1
-	mov	\n,d0
-	call	cpy,[],0
-	.endm
-	.macro	BCOPY to, from, n
-	mov	a3,a0
-	add	\to,a0
-	MORE	\from, \n
-	.endm
 	.macro	BPUT v, at			/* a pointer to v in it, at an absolute address */
 	mov	a3,d0
 	add	\v,d0
@@ -203,6 +199,19 @@ ext_init:
 	add	-1,d1
 	bne	1b
 
+	/* the copies in the second block, the camera's lists and what ours add to them; the changes to them follow */
+	mov	copies,a2
+	mov	n_copies,d2
+1:	movhu	(a2),d0
+	mov	a3,a0
+	add	d0,a0
+	movhu	(2,a2),d0
+	mov	(4,a2),a1
+	call	cpy,[],0
+	add	8,a2
+	add	-1,d2
+	bne	1b
+
 	/* GUI parents (19 of them): 2 (SS_REC) and 4 (the menus over live view) are ours */
 	COPY	w_mach, 0x60f39ab4, 76
 	PUT	w_ss, w_mach+4
@@ -214,12 +223,7 @@ ext_init:
 	BPUT	B_SS_IDX, w_ss+8
 	BPUT	B_SS_HND, w_ss+12
 	BPUT	B_SS_CODES, w_ss+16
-	BCOPY	B_SS_HND, 0x60f870c8, 80
-	MORE	ss_hnd_ours, 16
 	BPUT	B_SS_ENT, w_ss+20
-	BCOPY	B_SS_ENT, ss_enter, 24
-	BCOPY	B_SS_CODES, 0x60f86fb0, 280
-	MORE	ss_codes_ours, 32
 	mov	a3,a0
 	add	B_SS_IDX,a0
 	mov	0x60f87118,a1
@@ -268,14 +272,8 @@ ext_init:
 	add	B_P4_IDX,d0
 	mov	d0,(w_p4+8)
 	BPUT	B_P4_HND, w_p4+12
-	BCOPY	B_P4_HND, 0x60f805ec, 472
 	mov	premf_info,d0
-	mov	d0,(a0)
-	mov	a3,a0
-	add	B_P4_IDX,a0
-	mov	0x60f807c4,a1
-	mov	1440,d0
-	call	cpy,[],0
+	mov	d0,(B_P4_HND + 472,a3)
 	mov	118,d0
 	movbu	d0,(B_P4_IDX+10*20+6,a3)
 
@@ -285,23 +283,12 @@ ext_init:
 	PUT	af_vals, w_afdesc+8
 	mov	384,d0
 	movhu	d0,(w_afdesc+12)
-	BCOPY	B_AFREC, 0x6039fa20, 320
 	mov	1,d0
-	mov	d0,(12,a0)
+	mov	d0,(B_AFREC + 320 + 12,a3)
 	COPY	w_afdesc2, w_afdesc, 20		/* 537's group, the Fn lever's second AF mode: its five records are 290's */
 	PUT	(0x603ad4bc), w_afdesc2
 
 	/* the setting bar: 52 records of 52 B, numbers 11 and 12 (the AF mode; 12 has its own copy of 11's lists) with a sixth icon and label */
-	mov	a3,a0
-	mov	0x60f63f48,a1
-	mov	2704,d0
-	call	cpy,[],0
-	BCOPY	B_TA, 0x60f61030, 60
-	MORE	row_icon, 12
-	BCOPY	B_TB, 0x60f6106c, 60
-	MORE	row_icon, 12
-	BCOPY	B_TS, 0x60f610a8, 60
-	MORE	row_text, 12
 	mov	a3,d0
 	add	B_TA,d0
 	mov	d0,(572+4,a3)
@@ -321,11 +308,6 @@ ext_init:
 	mov	d0,(624+40,a3)
 
 	/* the AF icon's image lists (SCP cell; live view) with a sixth entry, and our panel's descriptor */
-	BCOPY	B_SCPL, 0x60ec0b7c, 80
-	MORE	ent_scp, 16
-	MORE	0x60f02608, 80
-	MORE	ent_lv, 16
-	BCOPY	B_PDESC, 0x60df33c0, 44
 	mov	0x60f0,d0
 	movhu	d0,(B_PDESC,a3)
 
@@ -334,9 +316,6 @@ ext_init:
 	   copies of the same 5-entry list (+12, +28; counts at +16, +32): both get ours. 291 and 540 (Movie) stay stock */
 	COPY	w_afm_rec, 0x60f94454, 20
 	BPUT	B_AFM_TBL, w_afm_rec+4
-	BCOPY	B_AFM_TBL, 0x60f92990, 144
-	BCOPY	B_AFM_LIST, 0x60f903b0, 60
-	MORE	afm_pmf, 12
 	mov	a3,d0
 	add	B_AFM_LIST,d0
 	mov	6,d1
@@ -346,12 +325,57 @@ ext_init:
 	.endr
 
 	/* Custom Features: the main menu's tab names, help and row descriptors (6 each), tab 4 (Accessory Port, which the
-	   E-M5 II hides) ours. Its rows: cf_names, cf_helps; four Off/On pickers and two of status (notes/49) */
-	BCOPY	B_M_TABS, 0x60f6fa5c, 72 + 72		/* the names, then the help: one after the other in the camera too */
-	BCOPY	B_M_TABS+48, cf_tab, 12
-	BCOPY	B_M_HELP+48, cf_tabhelp, 12
-	BCOPY	B_M_ITEMS, 0x60f6f9b4, 168
-	BCOPY	B_M_ITEMS+112, cf_items, 28
+	   E-M5 II hides) ours: five pickers and two rows of status (notes/49) */
+	/* its rows' names and helps ({id, 5, text}) and what their choices do ({2, value << 16 | id, cf_act, 15, 2, 0}, as the
+	   stock lists), from the packed list cf_rows. The area is zero already */
+	mov	a3,a0
+	add	B_CF_NAMES,a0
+	mov	a0,(B_M_ITEMS+116,a3)
+	mov	a0,d0
+	add	84,d0
+	mov	d0,(B_M_ITEMS+120,a3)
+	mov	cf_rows,a2
+	mov	14,d1
+1:	movbu	(a2),d0
+	inc	a2
+	add	CF_FIRST,d0
+	mov	d0,(a0)
+	mov	5,d0
+	mov	d0,(4,a0)
+	mov	a2,(8,a0)
+2:	movbu	(a2),d0
+	inc	a2
+	cmp	0,d0
+	bne	2b
+	add	12,a0
+	add	-1,d1
+	bne	1b
+	mov	12,d1				/* a0 = B_CF_ACTS now, a2 = the actions' bytes, which follow the texts */
+4:	movbu	(a2),d0
+	inc	a2
+	mov	d0,d2
+	and	63,d0
+	add	CF_FIRST,d0
+	movhu	d0,(4,a0)
+	lsr	6,d2
+	movhu	d2,(6,a0)
+	mov	2,d0
+	mov	d0,(a0)
+	mov	d0,(16,a0)
+	mov	15,d0
+	mov	d0,(12,a0)
+	mov	cf_act,d0
+	mov	d0,(8,a0)
+	add	24,a0
+	add	-1,d1
+	bne	4b
+	mov	1,d0				/* the tab's last: Extra Look Packs opens a page, {1, id, 0, 14, PAGE_ST, 0} */
+	mov	d0,(-72,a0)
+	mov	d1,(-64,a0)
+	mov	14,d0
+	mov	d0,(-60,a0)
+	mov	PAGE_ST,d0
+	mov	d0,(-56,a0)
 	mov	0x00060000,d0			/* the main menu: 6 tabs; names, help, rows, the stock bottom line */
 	mov	d0,(B_M_MASTER,a3)
 	mov	a3,d0
@@ -524,7 +548,8 @@ ext_rec:
 	jmp	REC_1740
 3:	jmp	REC_7200
 
-/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs. Not saved
+/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs,
+   0x60 Info by half-pressing (0x10 is Reduce AF Hunting in 1.4.0-alpha.1). Not saved
    yet: 1. call [d2,d3],12 */
 	.global	cf_bits, cf_get, cf_set, cf_area
 cf_bits:
@@ -540,38 +565,47 @@ cf_bits:
 	mov	1,d0
 1:	and	0xff,d0
 	ret	[d2,d3],12
-/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; the status rows 0. call [d2,d3],12 */
+/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; Info by half-pressing 0 = Normal, 1 = Off,
+   2 = No change; the status rows 0. call [d2,d3],12 */
 cf_get:
 	mov	d0,d2
 	call	cf_bits,[d2,d3],12
 	add	-CF_FIRST,d2
 	cmp	4,d2
 	bcs	1f
-	bne	4f				/* Looks Pack: its text again, as LOOKS.BIN may have loaded since the menu */
-	call	cf_looks,[d2,d3],12		/* was built (the builder runs once: opened before the first half-press, */
-4:	clr	d0				/* the row kept "Not loaded") */
-	ret	[d2,d3],12
+	beq	2f
+	cmp	CF_HALF - CF_FIRST,d2
+	bne	4f
+	lsr	5,d0				/* Info by half-pressing: bits 0x60 (0x80 is never set) */
+	cmp	3,d0
+	bcs	3f
+	bra	4f
+2:	call	cf_looks,[d2,d3],12		/* Looks Pack: its text again, as LOOKS.BIN may have loaded since the menu was */
+4:	clr	d0				/* built (the builder runs once: opened before the first half-press, the row kept "Not loaded") */
+3:	ret	[d2,d3],12
 1:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
 	ret	[d2,d3],12
-/* cf_set(d0 = a picker row's setting, d1 = 0 / 1). call [d2,d3],12 */
+/* cf_set(d0 = a picker row's setting, d1 = its value). call [d2,d3],12 */
 cf_set:
 	mov	d0,d2
 	mov	d1,d3
 	call	cf_bits,[d2,d3],12
+	mov	1,d1
 	add	-CF_FIRST,d2
 	cmp	4,d2
-	bcc	9f
-	mov	1,d1
+	bcs	3f
+	cmp	CF_HALF - CF_FIRST,d2
+	bne	9f				/* status rows: nothing to store */
+	mov	5,d2
+	mov	3,d1
+3:	and	d1,d3
+	asl	d2,d3
 	asl	d2,d1
-	mov	d1,a0
 	not	d1
 	and	d1,d0
-	and	1,d3
-	beq	2f
-	mov	a0,d1
-	or	d1,d0
-2:	add	0x5000,d0
+	or	d3,d0
+	add	0x5000,d0
 	mov	d0,a1
 	mov	CF_PROP,d0
 	mov	2,d1
@@ -584,29 +618,35 @@ cf_set:
 ext_act:
 	cmp	ACT_STOCK,a1
 	bne	2f
-	mov	cf_acts,a1
-	mov	7,d0
-	bra	1f
+	mov	B_CF_ACTS,a1
+	mov	10,d0
+	bra	3f
 2:	mov	(72,a0),a2			/* the page's record; a2 is set below */
 	cmp	PAGE_KEY,a2
 	bne	1f
-	mov	cf_acts2,a1
+	mov	B_CF_ACTS + 240,a1
 	mov	2,d0
+3:	mov	(big_ptr),a2
+	add	a2,a1
 1:	mov	a0,a2				/* the five bytes the jmp replaced */
 	mov	a1,(20,sp)
 	mov	a0,(8,sp)
 	jmp	ACT_BACK
 /* 0x60c6cf67(a0 = a new list; 60(a0) = a setting, or a page's list of rows): fills in how many (68), which are grey (72), their ids or
-   values (76), the current one (70), the first and last not grey (80, 82). Ours: the four pickers' [0 = Off, 1 = On] and the page Extra
-   Look Packs. The site's frame is free but for (0) and its registers are saved */
+   values (76), the current one (70), the first and last not grey (80, 82). Ours: the pickers' values from 0 (two, Info by half-pressing
+   three) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
 	.equ	PG_N,		4			/* rows of the page Extra Look Packs: ROWS in packpage.s */
 ext_subitems:
 	mov	(60,a0),d0
 	cmp	PAGE_ROWS,d0
 	beq	2f
 	add	-CF_FIRST,d0
+	mov	2,d3				/* how many values (stock sets d3 before it reads it) */
 	cmp	4,d0
 	bcs	1f
+	inc	d3
+	cmp	CF_HALF - CF_FIRST,d0
+	beq	1f
 8:	mov	a0,(4,sp)			/* what the jmp replaced */
 	mov	a0,d0
 	add	70,d0
@@ -614,37 +654,28 @@ ext_subitems:
 1:	mov	mdr,d0
 	mov	d0,(4,sp)
 	mov	a0,a2
-	mov	4,d0
-	call	GMALLOC,[],4
-	clr	d0
-	mov	d0,(a0)
-	mov	a0,(72,a2)
-	mov	4,d0
-	call	GMALLOC,[],4
-	mov	0x00010000,d0
-	mov	d0,(a0)
-	mov	a0,(76,a2)
-	mov	2,d0
-	movhu	d0,(68,a2)
+	movhu	d3,(68,a2)
 	mov	(60,a2),d0
 	call	GETTER_W,[],4
 	movhu	d0,(70,a2)
-	clr	d0
-	movhu	d0,(80,a2)
-	mov	1,d0
-	movhu	d0,(82,a2)
-	bra	7f
-2:	mov	(b2_page),d1
-	cmp	0,d1
+	mov	cf_vals,d2
+	mov	cf_nogrey,d3
+	bra	5f
+2:	mov	(b2_page),a1
+	cmp	0,a1
 	beq	8b
 	mov	mdr,d0
 	mov	d0,(4,sp)
 	mov	a0,a2
-	mov	d1,a0
-	calls	(a0)				/* a0 = the page, a1 = which rows are grey */
+	mov	PG_N,d0
+	movhu	d0,(68,a2)
+	clr	d0				/* the first row, the switch, is never grey */
+	movhu	d0,(70,a2)
+	calls	(a1)				/* a0 = the page, a1 = which rows are grey */
 	mov	a0,d2
+	add	20,d2
 	mov	a1,d3
-	mov	16,d0
+5:	mov	16,d0
 	call	GMALLOC,[],4
 	mov	a0,(72,a2)
 	mov	d3,a1
@@ -654,27 +685,100 @@ ext_subitems:
 	call	GMALLOC,[],4
 	mov	a0,(76,a2)
 	mov	d2,a1
-	add	20,a1
 	mov	16,d0
 	call	cpy,[],0
-	mov	PG_N,d0
-	movhu	d0,(68,a2)
-	clr	d0				/* the first row, the switch, is never grey */
-	movhu	d0,(70,a2)
+	clr	d0
 	movhu	d0,(80,a2)
-	mov	PG_N - 1,d1			/* the last that is not */
+	movhu	(68,a2),d1			/* the last that is not grey */
 	mov	(72,a2),a0
-	add	2 * PG_N - 2,a0
-3:	movhu	(a0),d0
-	cmp	0,d0
-	beq	4f
-	add	-2,a0
+	add	d1,a0
+	add	d1,a0
+4:	add	-2,a0
 	add	-1,d1
-	bne	3b
-4:	movhu	d1,(82,a2)
-7:	mov	(4,sp),d0
+	movhu	(a0),d0
+	cmp	0,d0
+	bne	4b
+	movhu	d1,(82,a2)
+	mov	(4,sp),d0
 	mov	d0,mdr
 	jmp	SUBITEMS_RET
+/* 0x60ca0e41, where live view's builder (0x60ca0a39, a3 = its object) picks the layout (+1908, a0 = its address) from the INFO setting ((4,sp)).
+   (8,sp) = its own copy of the app's data, filled anew for each build: +24 = 3 while the shutter is half-pressed, 4 for 5 s after on Image Only.
+   Its +112 and +116 = what the two dials do, which a half press changes, and with it the exposure scale and the green highlights.
+   Off and No change: not half-pressed, for all that is drawn. Off: layout 0, Image Only, too. No change: the dials as last
+   seen without a half press (notes/62). d3 = 1 there, d1 and d2 are free */
+ext_half:
+	mov	(8,sp),a1
+	mov	(24,a1),d0
+	add	-3,d0
+	cmp	1,d0
+	bls	3f
+	mov	(112,a1),d1
+	mov	(116,a1),d2
+	mov	half_dials,a1
+	mov	d1,(a1)
+	mov	d2,(4,a1)
+	bra	1f
+3:	mov	a0,d2
+	mov	CF_HALF,d0
+	call	cf_get,[d2,d3],12
+	mov	d2,a0
+	cmp	0,d0
+	beq	1f
+	mov	(8,sp),a1
+	mov	(24,a1),a0
+	clr	d1
+	mov	d1,(24,a1)
+	mov	d1,(936,a3)			/* set from it further up */
+	cmp	1,d0
+	bne	2f
+	cmp	3,a0				/* in the 5 s after a release the screen may be another by now: its own layout */
+	bne	4f
+	mov	d2,a0
+	clr	d0
+	jmp	HALF_SET
+2:	mov	half_dials,a0
+	mov	(a0),d1
+	cmp	0,d1				/* none seen yet: the block came with this very half press */
+	beq	4f
+	mov	d1,(112,a1)
+	mov	(4,a0),d1
+	mov	d1,(116,a1)
+4:	mov	d2,a0
+1:	mov	(4,sp),a1			/* the five bytes the jmp replaced */
+	mov	(a1),d0
+	cmp	3,d0
+	jmp	HALF_BACK
+/* half_bar -> d0 = 1: no distance bar now. Info by half-pressing is Off and the shutter half-pressed, but not in MF or Preset MF,
+   where the bar is what one focuses by. (0x615e78dc) = the app's data, 0 = not made yet; +48 as in ext_half. call [],4 */
+	.global	half_bar
+half_bar:
+	mov	(0x615e78dc),a0
+	cmp	0,a0
+	beq	8f
+	mov	(48,a0),d0
+	cmp	3,d0
+	bne	8f
+	mov	CF_HALF,d0
+	call	cf_get,[d2,d3],12
+	cmp	1,d0
+	bne	8f
+	call	premf_on,[],4
+	cmp	0,d0
+	bne	8f
+	mov	536,d0				/* the Fn lever: 0 = AF mode 290 is in use, 1 = 537 */
+	call	GETTER_W,[],4
+	cmp	0,d0
+	mov	290,d0
+	beq	1f
+	mov	537,d0
+1:	call	GETTER_W,[],4
+	cmp	1,d0				/* MF */
+	beq	8f
+	mov	1,d0
+	ret	[],4
+8:	clr	d0
+	ret	[],4
 /* an action, called by it with a2 = the entry found: the setting to its value. d0 = 0: the menu goes on as usual */
 cf_act:
 	add	-4,sp
@@ -949,49 +1053,87 @@ scpy:	movbu	(a1),d0
 1:	retf	[],0
 
 	.balign	4
+copies:	/* ext_init's: where in the second block, how much, from where */
+	.macro	CP to, from, n
+	.hword	\to, \n
+	.long	\from
+	.endm
+	CP	B_SS_HND, 0x60f870c8, 80
+	CP	B_SS_HND+80, ss_hnd_ours, 16
+	CP	B_SS_ENT, ss_enter, 24
+	CP	B_SS_CODES, 0x60f86fb0, 280
+	CP	B_SS_CODES+280, ss_codes_ours, 32
+	CP	B_P4_HND, 0x60f805ec, 472
+	CP	B_AFREC, 0x6039fa20, 320
+	CP	B_TA, 0x60f61030, 60
+	CP	B_TA+60, row_icon, 12
+	CP	B_TB, 0x60f6106c, 60
+	CP	B_TB+60, row_icon, 12
+	CP	B_TS, 0x60f610a8, 60
+	CP	B_TS+60, row_text, 12
+	CP	B_SCPL, 0x60ec0b7c, 80
+	CP	B_SCPL+80, ent_scp, 16
+	CP	B_SCPL+80+16, 0x60f02608, 80
+	CP	B_SCPL+80+16+80, ent_lv, 16
+	CP	B_PDESC, 0x60df33c0, 44
+	CP	B_AFM_TBL, 0x60f92990, 144
+	CP	B_AFM_LIST, 0x60f903b0, 60
+	CP	B_AFM_LIST+60, afm_pmf, 12
+	CP	B_M_TABS, 0x60f6fa5c, 72+72
+	CP	B_M_TABS+48, cf_tab, 12
+	CP	B_M_HELP+48, cf_tabhelp, 12
+	CP	B_M_ITEMS, 0x60f6f9b4, 168
+	CP	B_M_ITEMS+112, cf_items, 28
+	CP	B_P4_IDX, 0x60f807c4, 1440
+	CP	0, 0x60f63f48, 2704
+	.equ	n_copies,	(. - copies) / 8
 cf_tab:		.long	4, 5, s_title
 cf_tabhelp:	.long	4, 5, s_tabhelp
-cf_items:	.hword	4, 6				/* tab 4, 6 rows */
-	.long	cf_names, cf_helps, 6, cf_pick, 4, cf_pick	/* every row's choices; the 4 pickers shown with their value */
-cf_names:	.long	CF_FIRST+0, 5, s_r0, CF_FIRST+1, 5, s_r1, CF_FIRST+2, 5, s_r2, CF_FIRST+4, 5, s_r4, CF_FIRST+3, 5, s_r3, CF_FIRST+5, 5, s_r5
-cf_helps:	.long	CF_FIRST+0, 5, s_h0, CF_FIRST+1, 5, s_h1, CF_FIRST+2, 5, s_h2, CF_FIRST+4, 5, s_h4, CF_FIRST+3, 5, s_h3, CF_FIRST+5, 5, s_h5
+cf_items:	.hword	4, 7				/* tab 4, 7 rows */
+	.long	0, 0, 7, cf_pick, 5, cf_pick	/* the names and helps: ext_init; every row's choices; the 5 pickers shown with their value */
 cf_pick:
 	.irp	k, 0, 1, 2, 3
 	.hword	CF_FIRST+\k, 2
 	.long	cf_offon
 	.endr
+	.hword	CF_HALF, 3
+	.long	cf_half
 	.hword	CF_FIRST+4, 1
 	.long	cf_c3
 	.hword	CF_FIRST+5, 1
 	.long	cf_c4
-cf_acts:	/* what a choice does: (level 2, row, value, cf_act), as the stock lists (24 B each) */
-	.irp	k, 0, 1, 2
-	.long	2, CF_FIRST+\k, cf_act, 15, 2, 0
-	.long	2, CF_FIRST+\k + 0x10000, cf_act, 15, 2, 0
-	.endr
-	.long	1, CF_SW, 0, 14, PAGE_ST, 0	/* a row that opens a page */
-cf_acts2:	/* and on that page */
-	.long	2, CF_SW, cf_act, 15, 2, 0
-	.long	2, CF_SW + 0x10000, cf_act, 15, 2, 0
 cf_offon:	.long	0, 5, s_off, 1, 5, s_on
+cf_vals:	.hword	0, 1, 2, 0			/* the pickers' values; 16 B are copied, the rest is not looked at */
+cf_half:	.long	0, 5, s_normal, 1, 5, s_off, 2, 5, s_nochange
 cf_c3:		.long	0, 5, cf_lbuf
 cf_c4:		.long	0, 5, s_build
 s_title:	.asciz	"Custom Features"
 s_tabhelp:	.asciz	"Features of this firmware."
-s_r0:		.asciz	"Distance Bar"
-s_r1:		.asciz	"Stacking, Any Lens"
-s_r2:		.asciz	"Unlock Movie Time Limit"
-s_r3:		.asciz	"Extra Look Packs"
-s_r4:		.asciz	"Looks Pack"
-s_r5:		.asciz	"Firmware"
-s_h0:		.asciz	"The focus distance bar in live view."
-s_h1:		.asciz	"Focus stacking with any lens."
-s_h2:		.asciz	"On: movies past 29 minutes."
-s_h3:		.asciz	"On: more looks on the rear dial."
-s_h4:		.asciz	"LOOKS.BIN on the card."
-s_h5:		.asciz	"This firmware's version."
+cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names, the helps; then what each choice does: value << 6 |
+		   row, the page's row (3) once for the tab and twice for the page */
+	.macro	ROW k, text
+	.byte	\k
+	.asciz	"\text"
+	.endm
+	ROW	0, "Distance Bar"
+	ROW	1, "Stacking, Any Lens"
+	ROW	2, "Unlock Movie Time Limit"
+	ROW	4, "Looks Pack"
+	ROW	3, "Extra Look Packs"
+	ROW	CF_HALF - CF_FIRST, "Info by half-pressing"
+	ROW	5, "Firmware"
+	ROW	0, "The focus distance bar in live view."
+	ROW	1, "Focus stacking with any lens."
+	ROW	2, "On: movies past 29 minutes."
+	ROW	4, "LOOKS.BIN on the card."
+	ROW	3, "On: more looks on the rear dial."
+	ROW	CF_HALF - CF_FIRST, "What a half press shows in live view."
+	ROW	5, "This firmware's version."
+	.byte	0x00, 0x40, 0x01, 0x41, 0x02, 0x42, 0x1e, 0x5e, 0x9e, 0x03, 0x03, 0x43
 s_off:		.asciz	"Off"
 s_on:		.asciz	"On"
+s_normal:	.asciz	"Normal"
+s_nochange:	.asciz	"No change"
 s_nlooks:	.asciz	" looks"
 s_notloaded:	.asciz	"Not loaded"
 	.include	"build_str.inc"
@@ -1065,5 +1207,7 @@ cf_lbuf:	.space	16
 cf_area:	.space	4				/* cf_icon */
 cf_es:		.space	16
 cf_rs:		.space	32				/* cf_icon's row: ink lo / hi, rim lo / hi, colour, rim colour, colour 2, y & 1 */
+half_dials:	.space	8			/* ext_half */
+cf_nogrey:	.space	16			/* stays 0 */
 work_end:
 	.equ	work_words, (work_end - work) / 4
