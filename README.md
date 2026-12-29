@@ -27,6 +27,10 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
+**Experimental: [1.4.0-alpha.1](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.4.0-alpha.1) (29 December 2026)**, a test version for autofocus with the Panasonic 20mm f/1.7
+- **Reduce AF Hunting:** a new switch, Off by default. With it On, the lens hunts less in S-AF, and a quick full press waits until the lens has stopped.
+  What it does, how much faster it is and what still goes wrong are on its [release page](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.4.0-alpha.1). The online builder makes 1.3.0.
+
 **Version 1.3 (29 December 2026): a major overhaul of how you choose, change and keep looks**
 - **A list of looks instead of the colour wheel:** every look by name over live view, with its settings beside it ([how to use it](#looks)).
 - **My Looks:** save the looks you like in a slot of your own, as they are or with your changes. They're still there after you turn the camera off ([how](#my-looks)).
