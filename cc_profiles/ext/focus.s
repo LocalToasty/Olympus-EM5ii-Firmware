@@ -32,8 +32,12 @@ af_stock:
 
 	.global	af_frame
 af_frame:
-	cmp	0,d1
-	bne	af_plan
+	mov	mdr,d1				/* the three callers of t_af (stubs.s) */
+	extbu	d1
+	cmp	0x45,d1
+	beq	af_run
+	cmp	0x4b,d1
+	beq	af_plan
 	add	-16,sp				/* (0) the callees' return slot: the frame we are given has none. (4) what it gave, (8) 0x8000 = turned here,
 						   (12) the frame's step */
 	mov	a0,a2
@@ -138,17 +142,7 @@ af_frame:
 
 /* the log, 32 B a frame: number, {k, since} u16, position, the first area's readings (three filters), {its state | areas << 8, direction | row on 0x4000 |
    turned here 0x8000} u16, time in us */
-7:	mov	(af_mem),a2
-	add	0x40000000 + LOG_AT,a2		/* a2 = its head: "AFLG", frames written, place */
-	mov	(8,a2),d0
-	asl	5,d0
-	mov	a2,a1
-	add	64,a1
-	add	d0,a1				/* a1 = the record */
-	mov	(4,a2),d0
-	inc	d0
-	mov	d0,(4,a2)
-	mov	d0,(a1)
+7:	call	af_rec,[],0			/* a1 = the record */
 	mov	(AR_K,a3),d0
 	mov	d0,(4,a1)
 	mov	(0x20,a3),d0
@@ -179,12 +173,6 @@ af_frame:
 	mov	a1,a3
 	call	GET_USEC,[],4
 	mov	d0,(28,a3)
-	mov	(8,a2),d0
-	inc	d0
-	cmp	LOG_N,d0
-	bcs	8f
-	clr	d0
-8:	mov	d0,(8,a2)
 9:	mov	(4,sp),d0
 	add	16,sp
 	ret	[d2,d3,a2,a3],16
@@ -202,6 +190,9 @@ af_frame:
 af_plan:
 	mov	a0,a2
 	mov	d0,(4,sp)
+	clr	d0
+	mov	d0,(af_rn)
+	mov	d0,(af_ours)
 	call	AF_PLAN,[d2,d3,a2,a3],96
 	mov	d0,(8,sp)
 	mov	(4,sp),d0
@@ -250,8 +241,126 @@ af_plan:
 	movhu	d0,(AR_DIR,a3)
 	mov	2,d0
 	movhu	d0,(0x12,a3)
+	mov	d0,(af_ours)
 9:	mov	(8,sp),d0
 	ret	[d2,d3,a2,a3],96
+
+/* The wait for a frame (0x604162c7(a0 = state) -> d0 = 0, [d2,d3,a2,a3],120), which leaves its sharpness readings at state + 0x2c, 0x180 a filter, a word
+ * an area. During the run-up (step 0x110) the camera has them too but does not look: ours logs each:
+ * the log's record with 0xfff0 for "since", the readings as they are, the lens's last known position, direction 0x2000 when changed here.
+ * And when the first direction is ours (af_plan: towards far, so the run-up goes towards near): once the last two readings are on average more than
+ * 1/32 over the first two, the subject is on the run-up's side. Then the lens goes on that way: the same start of the sweep, the other direction, sent by
+ * the camera's own start (0x6045e237), as its turns send a new move to a moving lens. Wrong = what the camera would have done */
+	.equ	AF_RAW,		0x2c
+af_run:
+	mov	a0,a2
+	mov	a0,(8,sp)
+	call	AF_WAIT,[d2,d3,a2,a3],120
+	mov	d0,(4,sp)
+	extbu	d0
+	cmp	0,d0
+	bne	9f
+	mov	(12,a2),a3
+	movhu	(4,a3),d0
+	cmp	0x200,d0
+	bne	9f
+	movhu	(6,a3),d0
+	cmp	0x110,d0
+	bne	9f
+	movhu	(AREA0+4,a3),d0			/* the first area's number */
+	cmp	95,d0
+	bhi	9f
+	asl2	d0
+	add	AF_RAW,d0
+	add	d0,a2				/* a2 -> its readings */
+	mov	(a2),d2
+	clr	d3				/* d3 = 0x2000: the direction changed */
+	mov	(af_rn),d1
+	cmp	1,d1
+	bhi	2f
+	beq	1f
+	mov	d2,(af_first)
+	bra	3f
+1:	mov	(af_first),d0
+	lsr	1,d0
+	lsr	1,d2
+	add	d2,d0
+	mov	d0,(af_first)
+	mov	(a2),d2
+	bra	3f
+2:	mov	d2,d0
+	lsr	1,d0
+	mov	(af_last),a0
+	add	a0,d0				/* the last two's average */
+	mov	(af_first),a0
+	mov	a0,d1
+	lsr	5,d1
+	add	a0,d1
+	cmp	d1,d0
+	bls	3f
+	mov	(af_ours),d0
+	cmp	0,d0
+	beq	3f
+	mov	0x2000,d3
+3:	lsr	1,d2
+	mov	d2,(af_last)
+	mov	(af_rn),d1
+	inc	d1
+	mov	d1,(af_rn)
+	call	af_rec,[],0			/* a1 = the record */
+	mov	0xfff0,d0
+	asl	16,d0
+	add	d1,d0
+	mov	d0,(4,a1)
+	mov	(0x648,a3),d0
+	mov	d0,(8,a1)
+	mov	(a2),d0
+	mov	d0,(12,a1)
+	mov	(0x180,a2),d0
+	mov	d0,(16,a1)
+	mov	(0x300,a2),d0
+	mov	d0,(20,a1)
+	movhu	(AR_N,a3),d0
+	asl	8,d0
+	movhu	d0,(24,a1)
+	movhu	(AR_DIR,a3),d0
+	or	d3,d0
+	movhu	d0,(26,a1)
+	mov	a1,a2
+	call	GET_USEC,[],4
+	mov	d0,(28,a2)
+	cmp	0,d3
+	beq	9f
+	clr	d0
+	mov	d0,(af_ours)			/* once */
+	mov	1,d0
+	movhu	d0,(AR_DIR,a3)
+	movhu	d0,(0x12,a3)
+	mov	(8,sp),a0
+	call	AF_SWEEP,[a2,a3],12
+9:	mov	(4,sp),d0
+	ret	[d2,d3,a2,a3],120
+
+/* the next record of the log -> a1; changes d0, a0 */
+af_rec:
+	mov	(af_mem),a0
+	add	0x40000000 + LOG_AT,a0		/* its head: "AFLG", frames written, place */
+	mov	(8,a0),d0
+	asl	5,d0
+	mov	a0,a1
+	add	64,a1
+	add	d0,a1
+	mov	(4,a0),d0
+	inc	d0
+	mov	d0,(4,a0)
+	mov	d0,(a1)
+	mov	(8,a0),d0
+	inc	d0
+	cmp	LOG_N,d0
+	bcs	1f
+	clr	d0
+1:	mov	d0,(8,a0)
+	ret	[],0
 
 /* af_init -> d0 = 0, or 1 = no memory. A heap slot: the descriptors of the list of looks (cached), the log (uncached). Every byte is
    written here first, each part through its own alias. As b2_init's last step: its caller's call left the return address at (sp) */
@@ -291,4 +400,8 @@ af_init:
 af_mem:		.space	4			/* cached: the list's descriptors (ls_build), LOG_AT on the log */
 af_sum:		.space	4 * AF_AREAS
 af_row:		.space	4
+af_rn:		.space	4			/* frames of the run-up */
+af_first:	.space	4
+af_last:	.space	4
+af_ours:	.space	4			/* the first direction is ours */
 	.text

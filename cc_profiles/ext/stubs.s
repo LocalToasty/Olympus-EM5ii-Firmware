@@ -143,20 +143,22 @@ t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property re
 	jmp	(a1)
 1:	jmp	PROP_READ
 	.global	t_af
-	.global	t_plan
-t_plan:	mov	1,d1				/* 0x60456c44, S-AF's call of the sweep's plan: the same entry, d1 = 1 */
-	bra	2f
-t_af:	clr	d1
-2:	mov	(STATE),a1			/* 0x60459827, the verdict on a frame of the focus sweep, entry 23 of the block (a1 is free there) */
+t_af:	mov	(STATE),a1			/* entry 23 of the block (a1 is free): 0x60459827, the verdict on a frame of the focus sweep, and in place
+						   of two calls: 0x60456c44, the sweep's plan, 0x6045973e, the wait for a frame */
 	cmp	2,a1
 	bls	1f
 	add	32+16*23,a1
 	jmp	(a1)
-1:	cmp	0,d1
-	bne	3f
+1:	mov	mdr,d1				/* who called: 0x60459745 = the wait for a frame, 0x60456c4b = the plan of a sweep, else a frame */
+	extbu	d1
+	cmp	0x45,d1
+	beq	2f
+	cmp	0x4b,d1
+	beq	3f
 	add	-368,sp
 	mov	a0,(60,sp)
 	jmp	AF_BACK
+2:	jmp	AF_WAIT
 3:	jmp	AF_PLAN
 	.section .s1b, "ax"
 	.global	t_want

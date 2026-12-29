@@ -33,7 +33,11 @@ if(await u32(0x6187fa8c)===0)for(const [g,a] of [[0x6187fa8c,0x7d882200],[0x6187
 const SYM=process.env.MAIN?JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))):null;let LOG=0;
 if(SYM){for(let i=0;i<20&&(await u32(0xa1c18af4))<4;i++)await e.key('s1','down',300),await e.key('s1','up',700);const B1=await u32(0xa1c18af4),big=await u32(B1+SYM.block.big_ptr),b2=await u32(big+SYM.block.B_SS_ENT+20)-SYM.block2.ls_enter;LOG=await u32(b2+SYM.block2.af_mem)+0x40000000+3072;
  await call(0x602a6050,[0xc0,12],{d0:2298,d1:+(process.env.ROW??0)});console.log('block at',hx(B1),'log at',hx(LOG),(await rd(LOG,4)).toString(),'row',(await call(0x602d6bc4,[0,4],{d0:2298})).d0);}
-const PLAN=(0x60456c44+(await rd(0x60456c45,4)).readInt32LE(0))>>>0;console.log('plan',hx(PLAN));/* where S-AF's own call goes: ours, or 0x6046277d */
+const PLAN=(0x60456c44+(await rd(0x60456c45,4)).readInt32LE(0))>>>0;console.log('plan',hx(PLAN));
+const WAIT=(0x6045973e+(await rd(0x6045973f,4)).readInt32LE(0))>>>0,TR=0x60457a42;
+// ours tells its callers by the return address (mdr): two little callers, mov RA,d1 / mov d1,mdr / jmp, over a function the sweep does not use (the emulator's memory only)
+async function via(stub,ra,frame,regs,n){if(stub===0x6046277d||stub===0x604162c7)return call(stub,frame,regs);const at=TR+14*n;await wr(at,'fccd'+le4(ra)+'f2f6dc'+le4(stub-(at+8)));return call(at,frame,regs);}
+/* where S-AF's own call goes: ours, or 0x6046277d */
 const REC=(await call(0x6016cf69,[0xe0,28],{d0:0x600})).a0>>>0;if(!REC)throw Error('no memory');
 await wr(0x6044e7ce,'dff0bc');                                   // the focus command to the lens: not sent (ret [d2,d3,a2,a3],188); the test moves the lens
 await wr(0x6187f9b8,'08000000');                                 // debug switch: readings are taken from the work area as they are
@@ -49,13 +53,17 @@ async function run(name,from,to,A,o={}){if(o.row!==undefined)for(const v of o.ro
  await call(0x6045dffe,[0x30,12],{a0:st});await wr(st+0x14,'38c08761');await wr(st+0x1c,le4(REC));
  await call(0x60464fca,[0xf0,24],{a0:st});await call(0x6046508b,F4,{a0:st});const ar=await u32(st+0xc);
  const NA=o.n??1;await wr(ar+0x26,le2(NA));await wr(ar+0x5e2,'0100');await call(0x60465164,FR[0],{a0:st});/* the main loop's flag */await wr(ar+0x26,le2(NA));
- await call(PLAN,[0xf0,96],{a0:st,d0:0});
+ await via(PLAN,0x60456c4b,[0xf0,96],{a0:st,d0:0},0);
  if(o.flip){const q=await rd(ar,0x20),d=q.readInt16LE(0xa),u=q.readInt32LE(0x1c),g=Math.max(lo,Math.min(hi,2*p-u));await wr(ar+0xa,le2(d?0:1));await wr(ar+0x12,le2(d?2:1));await wr(ar+0x1c,le4(g));await wr(ar+0x8c,le4(g));} // the other way round
  await call(0x6045e0c0,FR[1],{a0:st});await call(0x6045e237,[0x30,12],{a0:st});await wr(ar+4,le2(0x200));
  await wr(ar+0x26,le2(NA));for(let a=0;a<NA;a++)await wr(ar+0x780+0x420*a,le2(a)+"2000");
  // sharpness: blur in mm of image shift, w = half width; the f/1.7 lens is narrower than the kit zoom
  const w=o.w??(name==='20mm'?0.05:0.1),base=o.base??0.1,c=(q,k)=>Math.round(A*(base+(1-base)/(1+(((q-goal)/ppu*0.012)/(w*k))**2)));
  let sd=o.seed??1;const rnd=()=>{sd=sd*1103515245+12345&0x7fffffff;return sd/0x7fffffff;},jit=v=>Math.max(1,Math.round(v*(1+(o.noise??0)*Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2831853*rnd()))));let hist=[];const avg=x=>x.reduce((t,v)=>t+v,0)/x.length;
+
+ const raw=async(x)=>{let r0=0;for(const [ch,m] of [[0,2],[1,1.5],[2,1]]){const v=jit(CV?24000+(CV.at(x,ch)-24000)*(o.scale??1):c(x,m));if(!ch)r0=v;for(let a=0;a<NA;a++)await wr(st+0x2c+ch*0x180+4*a,le4(a?jit(c(x,m)*(1-0.15*a)):v));}return r0;};
+ if(WAIT!==0x604162c7){const from0=o.at??at(from),to0=(await rd(ar+0x1c,4)).readInt32LE(0),q=await rd(ar+6,2);  // the run-up: four frames, the lens at 0, 1/3, 2/3, 1 of it
+  for(let i=0;i<4;i++){const x=Math.round(from0+(to0-from0)*i/3);await raw(x);await wr(ar+0x648,le4(x));await wr(ar+6,'1001');await via(WAIT,0x60459745,[0xf0,120],{a0:st},1);}await wr(ar+6,q.toString('hex'));}
  let r=await rd(ar,0xb0);const S16=(x,q)=>x.readInt16LE(q),S32=(x,q)=>x.readInt32LE(q);let tgt=S32(r,0x1c),dir=S16(r,0xa),travel=Math.abs(tgt-p),turns=[],frames=0,stuck=0,max=0,prev=null,ph=[];p=tgt;let edge=0,seen=null;
  for(let i=0;i<220;i++){frames++;const cnt=(await rd(ar+0x30,4)),k=cnt.readUInt16LE(0),since=cnt.readUInt16LE(2);
   await wr(ar+0x640,le4(p));await wr(ar+0x20,le4(p));await wr(ar+0x6dc+(k%8)*0x14,le4(p)+le4(p));if(prev!==null&&since)max=Math.max(max,Math.abs(p-prev));else max=0;prev=p;await wr(ar+0x24,le2(max));

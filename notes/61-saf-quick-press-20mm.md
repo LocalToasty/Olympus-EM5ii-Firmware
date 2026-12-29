@@ -286,3 +286,19 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - A separate wobble costs its moves and turns; a turn took about 50 ms in the camera's log (X).
 - **Idea: use the run-up.** S-AF first moves 313 pulses away from the sweep. Sharpness before and after it = a wobble of +-157 for free. Sharper after it: go on that way;
   else sweep as planned; no clear answer: L16c's choice. Open: are there valid readings before and during the run-up (the log starts after it).
+
+## L16d: the run-up as the wobble (built 2026-12-29, not flashed)
+
+- **The camera has readings during the run-up and ignores them** (D): `0x604162c7`, the wait for a frame, copies them to state + 0x2c (0x180 a filter, a word an area) on every
+  frame; `0x6045971c` then skips the verdict while the lens status is not in (`0x60454c62` = 0, step 0x110). So the L16a log starts after the run-up.
+- **Tried first: the run-up's answer as "wrong way" (0x22) on the third frame. No gain:** with a clear subject the camera turns after 2 frames itself; the turn is what costs.
+- **Built (`af_run`, in place of the wait's call at 0x6045973e):** only where L16c chose far. Last two readings over 1/32 above the first two = the subject is on the run-up's side:
+  same target, direction 1, and the camera's own start of the sweep (`0x6045e237`) again. Its turns (`0x6045e2c3`, case 0x22) send a new move to a moving lens in the same way (D).
+  A wrong answer gives the camera's own direction.
+- **om-emu, the ten starts of the L16c table, travel as time (one noise seed; the run-up is played as four frames, an assumption):** clear: stock 2317 ms, L16d 2067 (nine of ten faster);
+  faint: 2655 -> 2334 (eight of ten). Slower: 7900 -> 10284 both times, 5500 -> 10284 faint. No far subject was taken for a near one.
+- Made-up scene without a slope, 45 -> 25 cm: still slow (15338 against 5880).
+- **Log:** a record for each run-up frame (0xfff0 for "since"; 0x2000 = went on that way). `aflog.py` shows them.
+- **Not known until the camera shows it:** how many frames the run-up has, whether its readings are good while the lens speeds up, and how the lens takes the second command.
+- Row Off and "blocks not loaded" give the same sweep as each other. 14-42 unchanged.
+- Room: .s1a full (103 of 103), first block 28 B, second 1688 B. The three uses of entry 23 are told apart by the return address in mdr.
