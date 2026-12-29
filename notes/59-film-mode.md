@@ -105,3 +105,5 @@ Reported by the user on L16g: with Fn2 as Multi Function, holding it and turning
   820 and 1300 B, in the same area as the other two, whose places were cut to what they need.
 - The first block had no room for four more tests in `premf_img`: its constants now stand before their use (compares 2 bytes shorter) and the paths share their ends. Same behaviour otherwise.
 - **Test:** `filmcheck.mjs` compares both pictures point by point with the drawing, checks that they fit, and finds them on the screen with the bar open.
+
+**On the camera (L17a flashed by the user 2026-12-29, lens not stated):** "worked". No `SHOTnnnn.BMP` was on the card afterwards; how the user took the screenshot is not known. Whether a button set to Screenshot does anything while Fn2 is held was not looked into.
