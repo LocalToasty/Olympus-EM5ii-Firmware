@@ -753,6 +753,25 @@ While looks are loaded, a screen of our own takes the Color Creator wheel's plac
 **Checked:** 24 om-emu tests, 58 offline checks of the loader and all pre-flash checks. On the camera, 2026-12-27, build by build (L12b to L14d; Panasonic 20 mm in the last): the slots, saving from slots 1
 and 2, updating, deleting, My Looks after a power cycle, a photo with look 31, Preset MF; with L14e a B&W look saved and used for a photo. With L15f, 2026-12-29: looks saved as they are, and a long name.
 
+### Reduce AF Hunting (L16g)
+
+S-AF on slow lenses with a long focus travel, first of all the Panasonic 20mm f/1.7 ([issue 10](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/10)). Code: `cc_profiles/ext/focus.s`,
+in the second block; everything is read and measured in [`notes/61`](../notes/61-saf-quick-press-20mm.md). All of it is behind *Custom Features › Reduce AF Hunting* (row id `CF_AF`), Off by default.
+
+| Part | Hook | What it does with the row On | Lenses |
+|---|---|---|---|
+| `af_frame` | `0x60459827`, the verdict on a frame of the sweep | after 8 frames without a verdict: the last four readings more than 1/16 below the first four = the camera's own "wrong way" state (0x22), so it turns | all |
+| `af_plan` | `0x60456c44`, the sweep's plan | from the second quarter of the range, towards far first instead of near | range over 8192 pulses (20mm: 16309) |
+| `af_run` | `0x6045973e`, the wait for a frame | compares the readings of the run-up before the sweep; over 1/32 sharper = go on that way | as `af_plan` |
+| `af_end` | the same | 384 pulses past infinity or the nearest focus, nothing getting sharper: reports the end of the travel. Not on a retry | range over 8192 pulses |
+| `af_rls` | `0x604573f6`, the choice of the last move | a quick full press uses the half-press's way, which waits until the lens has stopped | bit 0x10 in the lens record's word 0x23c (the camera's "slow" lenses) |
+
+- **Emulator (om-emu):** ten starts on six sharpness curves recorded from a real 20mm, clear (0.8 % noise) and faint (contrast × 0.06, 2.5 % noise, three seeds): 37 of 40 sweeps faster. Mean travel as time, Off / On:
+  clear far 263 / 233 ms, clear near 200 / 181, faint far 387 / 238, faint near 200 / 192. Worst: 999 / 338 (faint far), 276 / 369 (faint near). Turns (about 50 ms each on the camera) and the shutter are not in it.
+- **Camera (2026-12-29, 20mm at f/1.7):** less hunting by feel, not timed. 3 of 26 photos far out of focus (dark keyboard, close), cause open.
+- **Open:** the release judgement (`0x6047e20a`) lets a shot through while there is no AF result, stock code; seen as a shot without focus after a failed one, not repeatable. Other lenses with the row On on the camera.
+- The build keeps a log of the last focus runs in the heap (`af_rec`, 414 records); it is never written to the card.
+
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
 
@@ -992,7 +1011,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current build, version 1.3.0. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current build, version 1.3.0. L16g is the test build 1.4.0-alpha.1. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1037,6 +1056,7 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L11b | extra look packs on the rear dial, with a menu page ([`notes/56`](../notes/56-look-packs.md)). Flashed first as L11a, without the page. Pre-release 1.3.0-alpha.2 | **PASS** — om-emu (18 tests), all pre-flash checks, then flashed 2026-12-26 (update `e45cf198a6ab9291…`): each position's photo has its own pack's look, a movie, the page's status texts, P-MF. Panasonic 20mm |
 | L14e | the [list of looks, My Looks and Film](#list-of-looks-my-looks-and-film-l14e). Flashed in parts first, 2026-12-26 and 27: L12b, L12c (list), L13a to L13c (saving), L14b, L14d (Film, slots). Only the version text differs from L14d. Pre-release 1.3.0-alpha.3 | **PASS** — om-emu (24 tests), all pre-flash checks; flashed 2026-12-27 (Panasonic 20 mm): **PASS**: Film icon on live view and in the bar, the Extra Look Packs page, a B&W look saved (Acros v2, both files valid) and a pure grey photo with its name |
 | L15f | version 1.3.0: L14e, plus in P-MF the lens keeps its distance during aperture preview ([`notes/45`](../notes/45-preset-mf-backport.md) §46 to §48) and My Looks takes unchanged looks ([`notes/58`](../notes/58-my-looks.md)). The preview fix was flashed first, as L15a to L15c, 2026-12-28 (Panasonic 20 mm): L15c **PASS**. Against L15d: the version text, and long names keep their number | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): **PASS**: unchanged looks saved under their own names, Kodachrome64 changed and saved as Kodachro64v2, both files valid, Preset MF with aperture preview, photos |
+| L16g | version 1.4.0-alpha.1: L15f plus [Reduce AF Hunting](#reduce-af-hunting-l16g) ([`notes/61`](../notes/61-saf-quick-press-20mm.md)). Parts flashed first as L16a, 2026-12-29 | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): less hunting by feel; 3 of 26 photos out of focus, cause open. Pre-release |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).

@@ -11,6 +11,26 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
+## 1.4.0-alpha.1 (2026-12-29, build L16g)
+
+A test version for autofocus with the Panasonic 20mm f/1.7 ([issue 10](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/10)). It includes everything in 1.3.0.
+
+**New: *Custom Features › Reduce AF Hunting*,** Off by default. Off is Olympus's own autofocus. On, in S-AF:
+- The lens turns back sooner when the picture gets blurrier (any lens).
+- It chooses its first direction better, and doesn't search far past infinity or the closest focus distance (lenses with a very long focus travel, like the 20mm).
+- A quick full press waits until the lens has stopped (lenses the camera marks as slow, like the 20mm).
+
+In an emulator, with sharpness readings from a real 20mm, On was faster in 37 of 40 searches: 39 % on average for faint, more distant subjects, 4 to 11 % for the others. On the camera it hunts less by feel; it has not been timed there.
+
+**Changed**
+- The help text of *Extra Look Packs* says "On: adds slots 2 and 3."
+
+**Known limits**
+- Some photos still miss focus: 3 of 26 test photos at f/1.7 were well out of focus, all close shots of a dark, plain subject.
+- Very close subjects can take longer than with Off.
+- After a failed focus, letting go and pressing fully once took a photo without focusing. It could not be repeated.
+- On the camera, only the 20mm was tried with this version and the switch On.
+
 ## 1.3.0 (2026-12-29, build L15f)
 
 The 1.3 test versions below, finished: **a major overhaul of how you choose, change and keep looks.**

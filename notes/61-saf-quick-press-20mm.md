@@ -377,3 +377,8 @@ User: Rls Priority S Off the whole time; too close to lock, half-press let go, t
 - X (user, L16g, 20 mm, by feel): "definitely improvements in focus hunting with it on".
 - X (user, later the same day): the forced shot can't be repeated now, On either. So it comes and goes, and "only with the row On" above is not established: it may just not have come up with Off.
   Fits a matter of timing (the wiped result, NONE; I). Not to be described as a feature.
+
+### The comparison on L16g (om-emu, 2026-12-29)
+
+The 40 cases of the L16e comparison (seeds 7, 11, 23; END=1), rerun on the release build: the same result, 37 of 40 faster. Table: docs/TECHNICAL.md, "Reduce AF Hunting".
+User: f/1.7 seems to struggle most. ?: whether S-AF measures at the set aperture or wide open.

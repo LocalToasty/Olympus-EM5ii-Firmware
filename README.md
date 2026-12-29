@@ -27,6 +27,10 @@ with the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)
 
 ## What's new
 
+**Experimental: 1.4.0-alpha.1 (29 December 2026)**, a test version for autofocus with the Panasonic 20mm f/1.7
+- **Reduce AF Hunting:** a new switch in [Custom Features](#custom-features), Off by default. With it On, the lens hunts less in S-AF, and a quick full press waits until the lens has stopped.
+  What it does, how much faster it is and what still goes wrong: [release notes](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.4.0-alpha.1).
+
 **Version 1.3 (29 December 2026): a major overhaul of how you choose, change and keep looks**
 - **A list of looks instead of the colour wheel:** every look by name over live view, with its settings beside it ([how to use it](#looks)).
 - **My Looks:** save the looks you like in a slot of your own, as they are or with your changes. They're still there after you turn the camera off ([how](#my-looks)).
@@ -205,6 +209,8 @@ This project can't share Olympus firmware, so you download the official update f
 The builder checks both files and refuses anything that isn't the exact official file.
 
 ### 2. Build the update
+
+> **For the test version 1.4.0-alpha.1, build on your computer with Python** (below), using the *Source code (zip)* from its [release page](https://github.com/yogihybo/Olympus-EM5ii-Firmware/releases/tag/v1.4.0-alpha.1). The online builder makes 1.3.0.
 
 Open the **[online builder](https://yogihybo.github.io/Olympus-EM5ii-Firmware/)**, choose both files (and your `LOOKS.BIN`, if you have it already) and press
 **Build and download**. Everything happens in your browser: your files are not uploaded.
@@ -454,6 +460,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Distance Bar | On | Off hides the focus distance bar in live view. The Preset MF screen keeps its scale either way |
 | Stacking, Any Lens | Off | On lets any lens that offers Focus BKT do focus stacking (*Shooting Menu 2 › Bracketing › Focus BKT › Focus Stacking*). Off keeps Olympus's list of lenses |
 | Unlock Movie Time Limit | Off | On lets a movie run past 29 minutes. The camera still splits files at 4 GB, stops after 5 files, and can stop when it gets hot |
+| Reduce AF Hunting | Off | *Test version 1.4.0-alpha.1.* On makes S-AF turn back sooner when the picture gets blurrier. With the Panasonic 20mm f/1.7 it also starts in a better direction, and a quick full press waits until the lens has stopped. Off is Olympus's own autofocus |
 | Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Firmware | | This firmware's version |
