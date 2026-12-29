@@ -278,3 +278,11 @@ Two captures of the log (`build/focus-L16a/`, not in git), one S-AF area. X unle
 - Unchanged: Off, starts outside the quarter, 14-42, and before the blocks are loaded (STATE = 1).
 - **Checks (image c4d349b7cec949bb, update file 6fe3e7bc8cca54b3):** preflash ALL PASS, packsmenu 25, lensreview keys and lever, sweeps. Not run: listpacks, savepacks, film.
 - The menu's row ids moved to the first gap; 1 B is left there, 7 in .s1a, 3 in .s1b.
+
+## A wobble for the first direction? (2026-12-29, on the PC only)
+
+- `afwobble.py` (recorded curves, noise as measured; starts 4077-8154): +-200 pulses, two readings each end: right 100 % clear, 61 % faint, 26 % very faint; hardly ever wrong,
+  else "cannot tell". Olympus's own small wobble (+-25-50) would not do on a faint subject.
+- A separate wobble costs its moves and turns; a turn took about 50 ms in the camera's log (X).
+- **Idea: use the run-up.** S-AF first moves 313 pulses away from the sweep. Sharpness before and after it = a wobble of +-157 for free. Sharper after it: go on that way;
+  else sweep as planned; no clear answer: L16c's choice. Open: are there valid readings before and during the run-up (the log starts after it).
