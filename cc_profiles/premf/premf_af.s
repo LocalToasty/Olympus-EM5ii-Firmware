@@ -7,60 +7,71 @@
 	.text
 	.global premf_dist, premf_save, premf_touch, premf_ftaf, premf_pv
 	.global premf_ev, premf_tick, premf_drive, premf_get, premf_set, premf_lock, premf_judge, premf_mfs, premf_img, premf_on, premf_rec, premf_str, premf_idx, premf_scpl, premf_lvl, premf_info, premf_lvcode
+	.ifdef EXT_BLOCK
+	.equ IMG_CC, 3021               # here, before their use: a shorter compare
+	.equ IMG_CC2, 3422
+	.equ IMG_CCB, 3440
+	.equ IMG_CCM, 3463
+	.equ IMG_FN, 3419
+	.equ IMG_FNB, 3441
+	.equ LOOKS_AT, 0xa1c18afc       # LOOKS.BIN in memory, 0 = none
+	.endif
 premf_img:                       # d0 = image id; returns a0 = &table entry (callers load the record from it)
-	mov d0,d1
-	exthu d1
-	cmp 0,d1
-	beq 1f
-	cmp PMF_ID,d1
+	exthu d0
+	mov 0,a0
+	cmp 0,d0
+	beq 7f
+	cmp PMF_ID,d0
 	beq 2f
-	cmp PMF_ID+1,d1
+	cmp PMF_ID+1,d0
 	beq 3f
 	.ifdef EXT_BLOCK
-	cmp CF_ICON,d1           # the Custom Features tab's icon, bright / dim (cf_icon; 0 until the menu built it)
+	cmp CF_ICON,d0           # the Custom Features tab's icon, bright / dim (cf_icon; 0 until the menu built it)
 	beq 4f
-	cmp CF_ICON+1,d1
+	cmp CF_ICON+1,d0
 	beq 5f
-	cmp IMG_CC,d1            # Color Creator's two (equal) icons: Film's while there are looks
+	cmp IMG_CC,d0            # Color Creator's two (equal) icons: Film's while there are looks
 	beq 8f
-	cmp IMG_CC2,d1
+	cmp IMG_CC2,d0
 	beq 8f
-	cmp IMG_CCB,d1           # its icon where the picture mode bar is, and the menu row's (ext/film.s)
-	beq 10f
-	cmp IMG_CCM,d1
-	beq 11f
+	cmp IMG_CCB,d0           # its icon where the picture mode bar is, and the menu row's (ext/film.s): a0 = which handle word
+	beq 12f
+	inc4 a0
+	cmp IMG_CCM,d0
+	beq 12f
+	inc4 a0
+	cmp IMG_FN,d0            # and on the bar of the Fn2 button's functions: another one's turn, its own
+	beq 12f
+	inc4 a0
+	cmp IMG_FNB,d0
+	beq 12f
 9:
 	.endif
 	mov (0x615f553c),a0
-	exthu d0
 	asl2 d0
 	add d0,a0
-	retf [],0
-1:	mov 0,a0
 	retf [],0
 2:	mov premf_entry,a0
 	retf [],0
 3:	mov premf_entry2,a0
-	retf [],0
+7:	retf [],0
 	.ifdef EXT_BLOCK
 4:	clr d0
 	bra 6f
 5:	mov 4,d0
 6:	mov (cf_area),a0
 	cmp 0,a0
-	beq 7f
+	beq 7b
 	add 40,a0
 	add d0,a0
-7:	retf [],0
+	retf [],0
 8:	mov (LOOKS_AT),a0
 	cmp 0,a0
 	beq 9b
 	mov film_entry,a0
 	retf [],0
-10:	clr d1
-	bra 12f
-11:	mov 4,d1
-12:	mov (LOOKS_AT),a0
+12:	mov a0,d1
+	mov (LOOKS_AT),a0
 	cmp 0,a0
 	beq 9b
 	mov (film_at),a0
@@ -806,11 +817,6 @@ str_cell:  .string16 "P-MF"
 premf_entry: .long premf_rec + 0x40000000      # the uncached alias, as the stock entries
 premf_entry2: .long premf_rec2 + 0x40000000
 	.ifdef EXT_BLOCK
-	.equ IMG_CC, 3021
-	.equ IMG_CC2, 3422
-	.equ IMG_CCB, 3440
-	.equ IMG_CCM, 3463
-	.equ LOOKS_AT, 0xa1c18afc       # LOOKS.BIN in memory, 0 = none
 film_entry: .long film_rec + 0x40000000
 film_rec:                        # tools/make_film_icon.py
 	.short 0x0e, 50, 38, 8

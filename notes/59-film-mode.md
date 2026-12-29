@@ -20,6 +20,7 @@ Without `LOOKS.BIN` it is Color Creator as Olympus made it: wheel, icon and name
 | live view; the bar's other places | images 3021 and 3422, 50 x 38 (equal) | `film_icon.rle` |
 | the bar's current place (green) | image 3440, 64 x 48 | made from `film_icon.rle` |
 | the menu's row Picture Mode | image 3463, 44 x 32 | made from `film_sym.rle` |
+| the Fn2 button's bar (Fn2 held, a dial turned), another function chosen / Film chosen | images 3419, 50 x 38, and 3441, 64 x 48 (L17a) | made from `film_sym.rle` |
 | texts (`@A07D@`) | symbol 0x7d, 44 x 32 | `film_sym.rle` |
 
 - **Images** go through `premf_img` (hook 0x60bc57a3), which answers with ours while `LOOKS_AT` (0xa1c18afc) is not 0.
@@ -95,3 +96,12 @@ grain Fine) and saved as "P1 Astia v2": the first save from an extra pack, both 
 `.BAK` the same and valid), PC270217 pure grey with that name in EXIF.
 SHOT0179 and 0180 show the Super Control Panel with striped cells; the camera's own screen was fine (the user). The ten stripe colours are entries 68 to 79 of plane 2 in the picture mode bar's palette, which are the
 cells' shades in the panel's own: most likely a screenshot taken while the camera changes from one screen to the other. In om-emu each screen has the right palette before and after the menu page, the list and Film.
+
+### The bar of the Fn2 button's functions (L17a, 1.4.0-alpha.2, 2026-12-29)
+Reported by the user on L16g: with Fn2 as Multi Function, holding it and turning a dial still showed Olympus's Color Creator icon, though its label and what it opens were Film's.
+- **Found (X, om-emu):** a log of every id given to the lookup `0x60bc57a3` while the bar opens and moves. The four places ask for 2430 / 1054, 3419 / 3441 (Color Creator), 2431 / 2427 (Magnify) and
+  2432 / 2428 (Image Aspect): not chosen / chosen. The first draws a curve; which function it is was not looked up.
+- **Made at run time** by `fm_tile` in `film.s`: the symbol in black on a tile of our own (a rim with cut corners, filled white, or green by the row as image 3440), from 24 bytes of sizes and colours.
+  820 and 1300 B, in the same area as the other two, whose places were cut to what they need.
+- The first block had no room for four more tests in `premf_img`: its constants now stand before their use (compares 2 bytes shorter) and the paths share their ends. Same behaviour otherwise.
+- **Test:** `filmcheck.mjs` compares both pictures point by point with the drawing, checks that they fit, and finds them on the screen with the bar open.

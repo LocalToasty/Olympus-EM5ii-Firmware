@@ -36,7 +36,7 @@
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
 	.equ	B_TABS_END,	B_LVL + 96
 	.equ	B_FILM,		(B_TABS_END + 63) / 64 * 64	/* Film's pictures (film.s): uncached, so from a 64-B line of their own, as the icon */
-	.equ	BIG_SIZE,	B_FILM + 64 + 2048 + 1024
+	.equ	BIG_SIZE,	B_FILM + 64 + 1344 + 640 + 64 + 832 + 1312	/* film.s FM_* */
 	.global	B_FILM, film_at, b2_film
 	.global	B_PDESC, B_SCPL, B_LVL, big_ptr, s_off
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
