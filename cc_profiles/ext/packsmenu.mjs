@@ -1,4 +1,4 @@
-// packsmenu.mjs T B LOOKS.BIN PACKS [shots dir] : Custom Features' six rows (notes/49, 56) in om-emu, on packcards.mjs's card: all four switches by the keys,
+// packsmenu.mjs T B LOOKS.BIN PACKS [shots dir] : Custom Features' rows (notes/49, 56) in om-emu, on packcards.mjs's card: four of its switches by the keys (the fifth: halfinfomenu.mjs),
 // the page Extra Look Packs (packpage.s), and what its switch does: the packs load with the next half-press, and go again.
 import fs from 'node:fs';
 const [T,B,F,D,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
@@ -44,9 +44,10 @@ const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await
 const pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),opts=async()=>[await get(2287),await get(2288),await get(2289),await get(2290)];
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
 const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2.pk_tab+0x40000000,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i)?1:0).join('');};
-// the menu: six rows, four switches
+// the menu: the first four switches
 chk('at first: Distance Bar on, the others off',await opts(),[1,0,0,0]);
 const menu=async()=>{await key('menu',1200);for(let i=0;i<5;i++)await key('down',400);await key('right',500);},flip=async v=>{await key('right',600);await key(v?'down':'up',400);await key('ok',700);};
+for(let k=0;k<8&&!await u32(b2+S2.pk_tried);k++)await key('s1',2500);   // a half-press reads the packs' files, but not before the second block is there
 await menu();await shot('menu0');
 await key('down',400);await flip(1);chk('row 2 on: Stacking',await opts(),[1,1,0,0]);await key('down',400);await flip(1);chk('row 3 on: Movie Time Limit',await opts(),[1,1,1,0]);
 await key('down',400);await key('right',700);chk('Looks Pack: nothing to choose',await opts(),[1,1,1,0]);await shot('menu1');

@@ -6,6 +6,7 @@
  */
 	.am33_2
 	.equ	CF_FIRST, 2287			/* Custom Features' first row (block.s, notes/49) */
+	.equ	CF_HALF, 2317			/* its row Hide Info on Half-Press: 2293-2297 are Olympus's rows */
 	.equ	PAGE_ST, 0x1f			/* the page Extra Look Packs is GUI state 0x0e1f, which no stock menu opens */
 	.macro	GO n				/* entry n of the block, or fall through with nothing changed */
 	add	-8,sp
@@ -80,7 +81,7 @@ t_afmenu: GO	14				/* 0x60cddb23: the menu's AF Mode record */
 	jmp	AFM_BACK
 
 /* Custom Features (notes/49): the hidden Accessory Port tab (4) becomes ours. Its rows are settings CF_FIRST.. (2287-2292; only
-   the stock menu's own Accessory Port rows use those ids). CF_FIRST..+3 are Off/On pickers, +3 on a page of its own (PAGE_ST); what a choice does is in the
+   the stock menu's own Accessory Port rows use those ids) and CF_HALF. CF_FIRST..+3 and CF_HALF are Off/On pickers, +3 on a page of its own (PAGE_ST); what a choice does is in the
    block (t_act), and kept in property 0x919[2] */
 t_menu:	GO	15				/* 0x60c8d569, the main menu's builder: the tab descriptor */
 	add	0x60f6fb4c,d0
@@ -89,8 +90,10 @@ t_substyle:					/* 0x60c8e0e0: a picker row's style. Ours: 1, the stock Off/On s
 	mov	(8,sp),d0
 	add	-CF_FIRST,d0
 	cmp	4,d0
-	bcc	1f
-	mov	1,d0
+	bcs	2f
+	cmp	CF_HALF - CF_FIRST,d0
+	bne	1f
+2:	mov	1,d0
 	movhu	d0,(30,sp)
 	mov	(8,sp),d0
 	movhu	d0,(28,sp)
@@ -102,31 +105,38 @@ t_subitems: GO	22				/* 0x60c6cf67: a page's rows or a picker's choices (ext_sub
 	mov	a0,d0
 	add	70,d0
 	jmp	SUBITEMS_CONT
-t_act:	GO	21				/* 0x60c68827, a row's or a choice's action: our tab's list is in the block (cf_acts) */
+t_act:	GO	21				/* 0x60c68827, a row's or a choice's action: our tab's list is in the second heap block (B_CF_ACTS) */
 	mov	a0,a2
 	mov	a1,(20,sp)
 	mov	a0,(8,sp)
 	jmp	ACT_BACK
+	.global	t_half
+t_half:	GO	23				/* 0x60ca0e41, live view's layout: Hide Info on Half-Press */
+	mov	(4,sp),a1
+	mov	(a1),d0
+	cmp	3,d0
+	jmp	HALF_BACK
 	.balign	4
 cf_style:					/* tab 4's list A, 12 B each (0x60c469b2 steps 12): (3 = a picker row, its id, 0) */
 	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0
+	.long	3, CF_HALF, 0
 	.global	cf_none
 cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, PAGE_ST), the two status rows nothing (0) */
 	.long	1, CF_FIRST+3, 0, 14, PAGE_ST, 0
 	.long	0, CF_FIRST+4, 0, 15, 2, 0
 	.long	0, CF_FIRST+5, 0, 15, 2, 0
-
+	.global	cf_ids
+	.balign	2
+cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_FIRST+4, CF_FIRST+3, CF_HALF, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
 
 	.section .s1a, "ax"
-	.global	t_get, t_set, cf_ids
+	.global	t_get, t_set
 t_get:	GO	6				/* 0x602d6bcd */
 	mov	d0,d2
 	clr	d0
 	mov	d0,(4,sp)
 	exthu	d2
 	jmp	GET_BACK
-	.balign	2
-cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
 	.global	t_sym
 t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byte ours covers */
 	mov	(d0,a0),d1

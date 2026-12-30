@@ -222,7 +222,9 @@ hud_update:
 	movhu	(0x615f7be0),d0
 	cmp	240,d0
 	bne	.Lno_dist
-1:
+1:	call	half_bar,[],4                /* Hide Info on Half-Press: hidden while half-pressed */
+	cmp	0,d0
+	bne	.Lno_dist
 	.endif
 	clr	d0                           /* lens record, or 0 when no electronic lens is connected */
 	call	LensInfoGet,[d2],8           /* (the stock connection flag; a manual lens hides the bar) */
