@@ -5,14 +5,15 @@
  * record, rows and actions in place of the stock ones (ext_afmenu, ext_subitems, ext_act in block.s).
  */
 	.am33_2
-	.equ	NPK,		3
+	.equ	NPK,		4
 	.equ	TXT,		20
-	.equ	ROWS,		4			/* PG_N in block.s too! the slots with a file of their own; slot 1 has a row of its own in the menu, B&W is built in */
+	.equ	ROWS,		5			/* PG_N in block.s too! the switch and the slots with a file of their own; B&W is built in */
+	.equ	LOOKS_AT,	0xa1c18afc		/* LOOKS.BIN in memory, 0 = none */
 	.equ	NOSTR,		0x60f8dae4		/* the stock records' empty string */
 
 	.text
 /* pk_page() -> a0 = the page: its record, at +20 its rows' ids; a1 = a u16 per row: 1 = grey. The texts are made anew. In the menu's task */
-	.global	pk_page, pp_n2
+	.global	pk_page, pp_n3
 pk_page:
 	movm	[d2,d3,a2,a3],(sp)
 	add	-8,sp
@@ -24,7 +25,20 @@ pk_page:
 	mov	d0,(12,a0)
 	clr	d2				/* d2 = the pack, in the page's order */
 	mov	pp_txt,a2			/* a2 = its text */
-1:	mov	pp_file,a0
+1:	cmp	0,d2
+	bne	5f
+	mov	(LOOKS_AT),a3			/* slot 1: LOOKS.BIN, by the look engine */
+	cmp	0,a3
+	beq	7f
+	mov	(a3),d0
+	cmp	0x42375045,d0			/* "EP7B" */
+	bne	7f
+	movhu	(24,a3),d0
+	cmp	100,d0
+	bcs	8f
+7:	mov	3,d3				/* no file of packs.s: pk_why + 3 is 0 = not loaded */
+	bra	2f
+5:	mov	pp_file - 1,a0
 	add	d2,a0
 	movbu	(a0),d3				/* d3 = its file (packs.s) */
 	mov	d3,d0
@@ -35,7 +49,7 @@ pk_page:
 	cmp	0,a3
 	beq	2f
 	movhu	(24,a3),d0			/* it is in memory: "29 looks" */
-	mov	a2,a0
+8:	mov	a2,a0
 	mov	d0,(4,sp)
 	cmp	10,d0
 	bcs	4f
@@ -89,7 +103,7 @@ pk_page:
 
 	.balign	4
 pp_rec:	.long	0x10, pp_rows, ROWS, pp_title, 0x60f93e48	/* as the stock records at 0x60f94328; the last: the page's bottom line */
-	.hword	CF_SW, PK_ROW, PK_ROW+1, PK_ROW+2, 0
+	.hword	CF_SW, PK_ROW, PK_ROW+1, PK_ROW+2, PK_ROW+3
 	.balign	4
 pp_title: .long	5, pp_s
 	.macro	ROW id, name, vals, n
@@ -97,19 +111,20 @@ pp_title: .long	5, pp_s
 	.endm
 pp_rows:
 	ROW	CF_SW, pp_n, pp_vsw, 2
-	.irp	k, 0, 1, 2
+	.irp	k, 0, 1, 2, 3
 	ROW	PK_ROW+\k, pp_n\k, pp_v\k, 1
 	.endr
 pp_vsw:	.long	0, 5, pp_off, 1, 5, pp_on
-	.irp	k, 0, 1, 2
+	.irp	k, 0, 1, 2, 3
 pp_v\k:	.long	0, 5, pp_txt + TXT * \k
 	.endr
-pp_file: .byte	0, 1, 2, 0			/* slots 2 and 3, My Looks in pk_names */
+pp_file: .byte	0, 1, 2, 0			/* from the page's second slot row: slots 2 and 3, My Looks in pk_names */
 pp_s:	.asciz	"Extra Look Packs"
 pp_n:	.asciz	"Use Slots 2 and 3"
-pp_n0:	.asciz	"Slot 2: LOOKS_2.BIN"
-pp_n1:	.asciz	"Slot 3: LOOKS_3.BIN"
-pp_n2:	.asciz	"My Looks"
+pp_n0:	.asciz	"Slot 1: LOOKS.BIN"
+pp_n1:	.asciz	"Slot 2: LOOKS_2.BIN"
+pp_n2:	.asciz	"Slot 3: LOOKS_3.BIN"
+pp_n3:	.asciz	"My Looks"
 pp_off:	.asciz	"Off"
 pp_on:	.asciz	"On"
 pp_looks: .asciz	" looks"

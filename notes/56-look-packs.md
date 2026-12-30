@@ -176,3 +176,5 @@ Movie PC260213 (7.2 s, whole and readable): strong colours, the same in frames a
 **P-MF on this build:** the user switched from AF and the lens went to the set distance. **Two more by the user, same day, both good:** a card with only `LOOKS.BIN` and the switch on ("it failed gracefully"), then the switch turned off on the new page ("everything was fine"). Every check of this build is done.
 
 **Since L14b (notes/59): four slots.** The positions, file names and the menu page above are those of the 1.3 alphas.
+
+**Since L17b (notes/62): a fifth row.** Slot 1, `LOOKS.BIN`, stands above slot 2 and takes the place of the tab's row Looks Pack. It reads the look engine's copy at `0xa1c18afc`, not `pk_at`, and is grey (Not loaded) until that is there.

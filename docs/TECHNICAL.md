@@ -559,13 +559,13 @@ If any check fails, the state word becomes 1 and the camera goes on without the 
 | 1 | tried, no valid block: stays on the stock path |
 | else | the block's address |
 
-**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 23 entries of 16 B, then code, icons, texts and the
-relocation table. 15,872 B are stored; with the tables built behind them at load, 36 B of the heap block are left (L15f). Most tables, the largest
+**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 25 entries of 16 B (23 until L15f), then code, icons, texts and the
+relocation table. 15,422 B are stored; with the tables built behind them at load, 476 B of the heap block are left (L17c). Most tables, the largest
 being the setting bar (2,704 B) and the menu index (1,440 B), are built in a second heap block (since L6t; L10a asks for 10,796 B). If that one can't be had, the block declines and the camera stays stock.
 
 **The second block** (`E11Y`, since L10a; [`notes/46`](../notes/46-flash-ext-loader.md)). New code goes into a second block of up to 32 KiB at flash `0x41420000`, in the same format. The first
-block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks, Film's pictures and the lens at rest in P-MF: 17,134 B stored and 32,736 B at run
-time, which leaves 32 B (L15f). Without it, or if it fails its check, the rest works and the wheel is stock.
+block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks, Film's pictures and the lens at rest in P-MF: 19,400 B stored and 32,140 B at run
+time, which leaves 628 B (L17b). Without it, or if it fails its check, the rest works and the wheel is stock.
 
 **Hook shape.** Each hook site jumps to a small stub in the image. If the state word holds an address, the stub jumps to its entry in the block; if
 not, it runs the stock instructions it replaced and goes back. A stub sits in a section that boot loads no later than its hook's
@@ -592,6 +592,7 @@ not, it runs the stock instructions it replaced and goes back. A stub sits in a 
 | `ext_find` | `0x603f8304` | sec1 | `find_look`: which pack a look comes from (L11b) |
 | `ext_act` | `0x60c68827` | sec4 | the menu's list of actions, for our rows (L11b) |
 | `ext_subitems` | `0x60c6cf67` | sec4 | a menu page's rows, or a picker's choices (L11b; a stub without a block entry before) |
+| `ext_half` | `0x60ca0e41` | sec4 | live view's layout while half-pressed: Hide Info on Half-Press (L17b) |
 
 The loader (`ext_load`), `ext_init` and `ext_attach` are described above; what each Preset MF routine does is under
 [Preset MF](#preset-mf-p-mf-l6o). Two stock tables need no hook, because the camera keeps a pointer to them in memory: the GUI parent table (`*0x615e9970` + 4) and the records of settings 290
@@ -613,12 +614,14 @@ except as a constant (2287 only in the Accessory Port's own row code, which this
 | Distance Bar | 2287 | Off / On | On | the live-view distance bar; the Preset MF screen keeps its scale either way |
 | Stacking, Any Lens | 2288 | Off / On | Off | focus stacking for any lens that offers focus bracketing |
 | Unlock Movie Time Limit | 2289 | Off / On | Off | movies past 29 minutes: 32,400 s (4 GB files, at most 5, heat as stock) |
-| Looks Pack | 2290 | status | | the number of looks in `LOOKS.BIN`, or *Not loaded* |
+| Looks Pack (until L17a) | 2290 | status | | the number of looks in `LOOKS.BIN`, or *Not loaded* |
 | Firmware | 2291 | status | | this firmware's version (such as `1.3.0`) |
+
+Since L11b Extra Look Packs is 2290, Looks Pack 2291 and Firmware 2292. L16g adds Reduce AF Hunting, 2298, and L17b [Hide Info on Half-Press](#hide-info-on-half-press-l17b), 2317: 2293-2297 are rows of Olympus's own menus. L17b has no Looks Pack row: a tab can draw seven, so it is Slot 1 on the page Extra Look Packs.
 
 **The setting.** One u16, property `0x919` element 2, a spare slot already used for Preset MF's distances
 ([notes/45](../notes/45-preset-mf-backport.md)). The high byte is the tag `0x50`; untagged means the defaults (bit 1 only),
-so a camera that never opened the tab behaves as 1.1.2. Bits: 1 distance bar, 2 any-lens stacking, 4 no time limit.
+so a camera that never opened the tab behaves as 1.1.2. Bits: 1 distance bar, 2 any-lens stacking, 4 no time limit, 8 Extra Look Packs, `0x10` Reduce AF Hunting, `0x20` Hide Info on Half-Press.
 The settings getter and setter hooks (`premf_get`, `premf_set`) send ids 2287-2291 to `cf_get` / `cf_set`; `cf_bits`
 reads the word for the other code.
 
@@ -640,18 +643,17 @@ reads the word for the other code.
 - `t_menu` at `0x60c8d569`, the main menu's builder where it walks the menu descriptors (20 B each from `0x60f6fb4c`):
   for the main menu (index 0) `ext_menu` hands over our copy of the master descriptor. `ext_init` copied its three tables
   (names `0x60f6fa5c`, help `0x60f6faa4`, items `0x60f6f9b4`) into the heap and put in tab 4's name, help line and items.
-  The builder runs once per power-on, at the first menu open; `ext_menu` then also builds the tab icon (`cf_icon`) and the
-  Looks Pack text (`cf_looks`).
-- `t_substyle` at `0x60c8e0e0` (a picker row's style) gives ids 2287-2289 the stock Off / On style (1).
+  The builder runs once per power-on, at the first menu open; `ext_menu` then also builds the tab icon (`cf_icon`).
+- `t_substyle` at `0x60c8e0e0` (a picker row's style) gives ids 2287-2290, 2298 and 2317 the stock Off / On style (1).
   `t_subitems` at `0x60c6cf67` builds their two choices with the menu's own `MALLOC`, as the stock code does, and the current value from the getter.
-  Other ids go on to the stock code. Both are stubs only, with no block entry.
+  Other ids go on to the stock code. `t_substyle` is a stub only, with no block entry.
 - `ext_stack` at `0x60413af3` (`fcs_check_focus_stacking_enable`, after its search of Olympus's lens list): a listed lens
   stacks as stock; another lens that passed the stock focus-bracketing check (`0x604138f8`) stacks only with bit 2 set.
 - `ext_rec` at `0x60555877` (a movie's time limit by type): types 3, 4 and 6 get 32,400 s with bit 4 set, else the stock
   1,740 / 7,200 / 1,740 s. The 4 GB file split, the 5-file cap and the heat stop are stock and unchanged.
 - **Distance Bar Off:** `hud_dof` asks `cf_bits` before it shows its widgets, off the Preset MF screen only (GUI panel id
   at `0x615f7be0`: 240 = the Preset MF screen), and creates new widgets hidden so that nothing flashes up first.
-- **Looks Pack:** `cf_looks` writes "*N* looks" or "Not loaded" from the block at `0xa1c18afc` ("EP7B", the count at +24).
+- **Looks Pack** (until L17a; since L17b `pk_page` in `packpage.s`, for the row Slot 1): `cf_looks` writes "*N* looks" or "Not loaded" from the block at `0xa1c18afc` ("EP7B", the count at +24).
   `cf_get` reruns it each time the row's value is read, because `LOOKS.BIN` loads at the first half-press, possibly after
   the menu was built.
 
@@ -664,6 +666,22 @@ and the stock tab icons' grey steps (`cf_band`). `premf_img` answers both ids; u
 `followtest BAR_OFF=1`, stacking and limits per lens and type, Looks Pack before and after a half-press), the eight
 Preset MF tests, all pre-flash checks (outside the block only the hooks, the menu edits and the stubs differ from L6z),
 then three flashes on 2026-12-22, the last (`c129a55c…`) with every row working and kept after power-off.
+
+### Hide Info on Half-Press (L17b)
+
+A Custom Features row, Off (default) or On, in bit `0x20` of the same property. Design and tests: [`notes/62`](../notes/62-hide-info-on-half-press.md).
+
+- **Stock:** a half-press sets the app's state to 3 and, on Image Only, to 4 for 5 s after the release. Live view's builder (`0x60ca0a39`) works on a copy of the app's data made for each build; it picks a
+  layout from the INFO setting (0 = Image Only) and shows the exposure on layout 0 only in one of these states.
+- **Hook** `0x60ca0e41` (`t_half` → `ext_half`): with On the copy's state becomes 0, and in state 3 it picks layout 0.
+  Only the copy changes, so the camera's own state and the dials work as before.
+- **Dials:** a click arrives at `ext_hls` as event `0x02031902` or `0x02031903` and sets a counter, which a press clears; for the next 6 redraws (about 1.1 s in om-emu) `ext_half` lets stock's Image Only readout through, on every INFO screen.
+- **Distance bar:** `hud_dof` asks `half_bar`: On hides it in state 3, in every focus mode.
+- **Not covered:** Movie and Photo Story use layouts that never reach the hook.
+- **Room:** the row's texts and actions are a packed list (`cf_rows`) and the table copies a loop (`copies`), both unpacked by `ext_init`. `t_half` and `t_sym` are in the bar's old fourth cave (`0x6064af00`).
+
+**Checked:** om-emu (`halfinfomenu`, `halfinfocheck`, `halfinfoops`, `halfinfodial`; on 1.3.0 Off gave the same frames as L15f) and all pre-flash checks. The setting on the camera (L15g, 2026-12-29), with On: focus frame and mark, viewfinder, touch shutter,
+Bulb, Live Time, HDR, High Res Shot, magnified view and the value after a power cycle.
 
 ### Look info panel (L7b, editing since L10a)
 
@@ -870,13 +888,14 @@ A button press passes through five table-driven stages in three tasks before a s
 | 33 | `0x60bb09b4` → `t_sym` → block | `ext_sym` (L14e): a symbol in a text; Film's own icon |
 | 34 | `0x6047c960` → `t_ftaf` → block | `premf_ftaf` (L15a): Full-time AF reads as Off in P-MF ([Aperture preview](#aperture-preview-l15a-to-l15c)) |
 | 35 | inside `0x60148f1f` (`0x60148f79`, `0x60148fb9`, `0x60148ffe`) → block | `land_pv` (L15b, L15c): the lens command for the aperture carries the lens's position in P-MF |
+| 36 | `0x60ca0e41` → `t_half` → block | `ext_half` (L17b): what live view shows while half-pressed ([Hide Info on Half-Press](#hide-info-on-half-press-l17b)) |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
 ### Verification Status
 - **Offline real-ISA MN103 emulation ([`cc_profiles/verify_om_emu.mjs`](../cc_profiles/verify_om_emu.mjs)):** **`141/141 PASS`** using `om-emu` with the entire firmware mapped `K_ROM` (read-only) against unmodified official `LOOKS.BIN` v4 (`v0.36.1`) and v3 (`v0.33a`) — covering loader frames & CRC rejections, 12-sector H/S/L, 3×3 matrices, WB shifts, all 7 base curves, split toning, tone curves, Live View idempotence, EXIF, SCP/Menu & Wheel OSD, all 10 B&W linear-RGB mono presets (`R == G == B` bit-exact), hardware grain combiners 35/36, composable Grain+Bloom/Halation/Clarity combiners 11/12, grain-aware Noise Filter, the gated pool hook in both boot and post-half-press states, and SDRAM-pool / Live View fail-safe guards. The 141 cases include looks changed between two Live View passes (L10a), the one-shot pool switch and the playback look name (L6g) (`ap_post`). `verify_stubs.mjs` and `verify_pool_hook.mjs` check the entry stubs (3,072 cases each) and the pool hook (133,128 cases per state) against stock; `verify_fwver.mjs` checks the Firmware screen value (7/7); `verify_plugin.mjs` checks the parked plugin layer (24/24).
 - **Flashed on the camera:** every feature group was then flashed one at a time and passed (flash ladder L3–L15f, section 4). The user patch rebuilds the L15f update byte for byte.
-- **Feature block (L6o):** `verify_flash_ext.mjs` (35/35 then, 65/65 with the second block, 68/68 with L11b, 58/58 since L14e, without the grey wheel's), `ext/preflash.py` all checks, om-emu with a good, a missing and a damaged block, two camera RAM tests, then the flash ([The Feature Block](#the-feature-block-l6o)).
+- **Feature block (L6o):** `verify_flash_ext.mjs` (35/35 then, 65/65 with the second block, 68/68 with L11b, 58/58 since L14e, without the grey wheel's, 63/63 with L17b), `ext/preflash.py` all checks, om-emu with a good, a missing and a damaged block, two camera RAM tests, then the flash ([The Feature Block](#the-feature-block-l6o)).
 - **L6j (data only):** [`cc_profiles/verify_wb_cc_rule.mjs`](../cc_profiles/verify_wb_cc_rule.mjs) runs the camera's own restriction engine (`0x602a2a77`) in `om-emu` on the firmware bytes: stock refuses a non-Auto WB in Color Creator only, the patched image allows it (`PASS`, 8/8 cases). Then om-emu's player (WB cell opens in Color Creator), a RAM test of the 512-B sector with before/after dumps, and the flash.
 - **On-device zero-flash RAM verification (real E-M5 II 4.1):** **100% of Tier 0, Tier 1, and Tier 2 verified live on real hardware** (full log and quantitative JPEG analysis in [`notes/19-caduceus-on-device-verification.md`](../notes/19-caduceus-on-device-verification.md)) — including Wheel OSD, EXIF, B&W Mono (`R == G == B`), Grain-aware NR (`0 / -1 / -2`), Hardware Fine/Film Grain, Red Halation (`CineStill800`), Amber Bloom (`Polaroid`), Clarity (`Atrophy`), and clean Live View across all modes.
 
@@ -908,7 +927,7 @@ gitignored and stays local.
 4. For `flash_ladder.py`: the live-RAM-tested reference image `cc_profiles/build/ram_tested/00_0100_40300020.cc.patched.bin`,
    rebuilt from commit `a5dac41`.
 5. `mn10300-elf-as` / `mn10300-elf-ld` toolchain (GNU binutils 2.45 for `mn10300-elf` in
-   `C:\msys64\opt\mn10300\bin`, the path `cc_profiles/build.sh` expects; build recipe, pitfalls and smoke test in
+   `C:\msys64\opt\mn10300\bin`, the path `cc_profiles/build.sh` expects; the feature block's scripts take another folder from `MN10300_BIN`; build recipe, pitfalls and smoke test in
    [`notes/32`](../notes/32-msys2-toolchain-rebuild.md)), Python 3.10+, and Node.js 20+.
 
 ### Assemble, Patch & Verify Offline
@@ -959,8 +978,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe L15f.json and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L15f/ and run every pre-flash check:
+# writes the image, the recipe (L17c.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L17c/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1057,6 +1076,8 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L14e | the [list of looks, My Looks and Film](#list-of-looks-my-looks-and-film-l14e). Flashed in parts first, 2026-12-26 and 27: L12b, L12c (list), L13a to L13c (saving), L14b, L14d (Film, slots). Only the version text differs from L14d. Pre-release 1.3.0-alpha.3 | **PASS** — om-emu (24 tests), all pre-flash checks; flashed 2026-12-27 (Panasonic 20 mm): **PASS**: Film icon on live view and in the bar, the Extra Look Packs page, a B&W look saved (Acros v2, both files valid) and a pure grey photo with its name |
 | L15f | version 1.3.0: L14e, plus in P-MF the lens keeps its distance during aperture preview ([`notes/45`](../notes/45-preset-mf-backport.md) §46 to §48) and My Looks takes unchanged looks ([`notes/58`](../notes/58-my-looks.md)). The preview fix was flashed first, as L15a to L15c, 2026-12-28 (Panasonic 20 mm): L15c **PASS**. Against L15d: the version text, and long names keep their number | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): **PASS**: unchanged looks saved under their own names, Kodachrome64 changed and saved as Kodachro64v2, both files valid, Preset MF with aperture preview, photos |
 | L16g | version 1.4.0-alpha.1: L15f plus [Reduce AF Hunting](#reduce-af-hunting-l16g) ([`notes/61`](../notes/61-saf-quick-press-20mm.md)). Parts flashed first as L16a, 2026-12-29 | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): less hunting by feel; 3 of 26 photos out of focus, cause open. Pre-release |
+| L17b | L17a (1.4.0-alpha.2: Film's icon in the Fn2 bar) plus [Hide Info on Half-Press](#hide-info-on-half-press-l17b); Looks Pack moved to the page Extra Look Packs. Test build, version text `1.4.0-half1` | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-31 on an E-M5 Mark II (test build): seems to work; which steps were tried is not recorded. The setting itself was tested on the camera on 1.3.0 (L15g, 2026-12-29) |
+| L17c | L17b, with the distance bar hidden on a half-press in every focus mode, MF and Preset MF too. Test build, version text `1.4.0-half2` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).

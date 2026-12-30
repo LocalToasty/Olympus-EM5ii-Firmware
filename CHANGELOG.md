@@ -11,6 +11,14 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
+## Not released yet (test build L17c)
+
+**New: *Custom Features › Hide Info on Half-Press*,** Off by default ([how to use it](README.md#hide-info-on-half-press)). On hides all information in live view while the shutter button is half-pressed, on every INFO screen.
+Turn a dial while half-pressed, and the exposure shows for about a second.
+
+**Changed**
+- *Looks Pack* moved: how many looks are loaded from `LOOKS.BIN` is now the row *Slot 1* on the page *Extra Look Packs*. A menu tab has room for seven rows.
+
 ## 1.4.0-alpha.1 (2026-12-29, build L16g)
 
 A test version for autofocus with the Panasonic 20mm f/1.7 ([issue 10](https://github.com/yogihybo/Olympus-EM5ii-Firmware/issues/10)). It includes everything in 1.3.0.

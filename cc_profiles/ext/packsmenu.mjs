@@ -44,26 +44,28 @@ const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await
 const pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),opts=async()=>[await get(2287),await get(2288),await get(2289),await get(2290)];
 await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
 const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2.pk_tab+0x40000000,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i)?1:0).join('');};
-// the menu: seven rows, five switches (the fourth, Reduce AF Hunting, is setting 2298)
+const LOOKS1=fs.readFileSync(F).readUInt16LE(24)+' looks';
+// the menu: seven rows (the fourth, Reduce AF Hunting, is setting 2298)
 chk('at first: Distance Bar on, the others off',await opts(),[1,0,0,0]);
 const menu=async()=>{await key('menu',1200);for(let i=0;i<5;i++)await key('down',400);await key('right',500);},flip=async v=>{await key('right',600);await key(v?'down':'up',400);await key('ok',700);};
+for(let k=0;k<8&&!await u32(b2+S2.pk_tried);k++)await key('s1',2500);   // a half-press reads the packs' files, but not before the second block is there
 await menu();await shot('menu0');
 await key('down',400);await flip(1);chk('row 2 on: Stacking',await opts(),[1,1,0,0]);await key('down',400);await flip(1);chk('row 3 on: Movie Time Limit',await opts(),[1,1,1,0]);
 await key('down',400);await flip(1);chk('row 4 on: Reduce AF Hunting',[await get(2298),...await opts()],[1,1,1,1,0]);await flip(0);chk('and off',[await get(2298),...await opts()],[0,1,1,1,0]);
-await key('down',400);await key('right',700);chk('Looks Pack: nothing to choose',await opts(),[1,1,1,0]);await shot('menu1');
-// the page: its texts and which rows are grey, slots 2..4
-const page=async()=>{const t=await rd(b2+S2.pp_txt,60),g=await rd(b2+S2.pp_grey,16);return [...Array(3).keys()].map(i=>(g.readUInt16LE(2+2*i)?'~':'')+t.subarray(20*i,20*i+20).toString('latin1').replace(/\0.*$/s,''));},pn=async()=>(await st()).panel;
-await key('down',400);await shot('menu3');await key('right',900);chk('row 6 opens its page',await pn(),219);chk('the files are known already, with the switch off',await page(),['32 looks','5 looks','~No file']);
+await shot('menu1');
+// the page: its texts and which rows are grey, slots 1 to 3 and My Looks
+const page=async()=>{const t=await rd(b2+S2.pp_txt,80),g=await rd(b2+S2.pp_grey,16);return [...Array(4).keys()].map(i=>(g.readUInt16LE(2+2*i)?'~':'')+t.subarray(20*i,20*i+20).toString('latin1').replace(/\0.*$/s,''));},pn=async()=>(await st()).panel;
+await key('down',400);await shot('menu3');await key('right',900);chk('row 5 opens its page',await pn(),219);chk('the files are known already, with the switch off',await page(),[LOOKS1,'32 looks','5 looks','~No file']);
 await flip(1);await shot('menu4');chk('Use Slots 2 and 3 on',await opts(),[1,1,1,1]);for(const k of ['down','up'])await key(k,400);await flip(0);chk('every pack grey: the cursor stays on the switch',await opts(),[1,1,1,0]);await flip(1);chk('and on again',await opts(),[1,1,1,1]);await key('menu',700);
 await key('ok',900);chk('OK opens the page too',await pn(),219);await key('menu',700);chk('MENU: back in Custom Features',await pn(),211);
-for(let i=0;i<5;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
+for(let i=0;i<4;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
 await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
 chk('nothing is on yet',await tab(),'00000000');await key('s1',2500);chk('after a half-press: slots 2 and 3',await tab(),'01100000');
 await key('menu',1200);await key('down',400);await key('down',400);await shot('menu5');await key('right',900);await shot('page');
-chk('the page: what is known of each file',await page(),['32 looks','5 looks','~No file']);
+chk('the page: what is known of each file',await page(),[LOOKS1,'32 looks','5 looks','~No file']);
 await key('down',400);await key('ok',600);chk('a pack\'s row: nothing to choose',await opts(),[1,0,0,1]);if(await pn()===211)await key('right',900);
-for(let i=0;i<2;i++)await key('down',400);await shot('page-last');await key('down',400);await shot('page-round');await flip(0);await shot('page-flip');chk('down from the last good pack: round to the switch',await opts(),[1,0,0,0]);
+for(let i=0;i<3;i++)await key('down',400);await shot('page-last');await key('down',400);await shot('page-round');await flip(0);await shot('page-flip');chk('down from the last good pack: round to the switch',await opts(),[1,0,0,0]);
 
-chk('off again on the page',[await opts(),await page()],[[1,0,0,0],['32 looks','5 looks','~No file']]);await key('menu',700);await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);await key('s1',2000);
+chk('off again on the page',[await opts(),await page()],[[1,0,0,0],[LOOKS1,'32 looks','5 looks','~No file']]);await key('menu',700);await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);await key('s1',2000);
 chk('the table is empty',await tab(),'00000000');
 chk('running',(await st()).phase,'running');console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_ext as X             # noqa: E402
 import flash_ladder as F         # noqa: E402
 ROOT, OUT = X.ROOT, X.ROOT / "build" / X.STEP
-PREV = "L16g"                    # the step on the camera now
+PREV = "L17a"                    # the step on the camera now
 repack, sha = X.l6j.repack, X.sha
 bad = 0
 
@@ -52,7 +52,7 @@ def main():
     d = [i - tail for i in range(len(img)) if img[i] != prev[i]]
     t2 = X.EXT2_FLASH - X.FLASH_BASE
     d = [i for i in (j + tail for j in d) if not (tail <= i < tail + X.EXT_SIZE or t2 <= i < t2 + X.EXT2_SIZE)]
-    ours = [(X.HUD_JMP, X.hud.CAVE1_STR + X.hud.CAVE1_LEN), (X.S1A, X.S1A + X.S1_LEN), (X.S1B, X.S1B + X.S1_LEN)] + [(a, a + X.SITE_LEN[a]) for a, _, _ in X.SITES] + \
+    ours = [(X.HUD_JMP, X.hud.CAVE1_STR + X.hud.CAVE1_LEN), (X.S1A, X.S1A + X.S1_LEN), (X.S1B, X.S1B + X.S1_LEN), (X.hud.CAVE4_STR, X.hud.CAVE4_STR + X.hud.CAVE4_LEN)] + [(a, a + X.SITE_LEN[a]) for a, _, _ in X.SITES] + \
         [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), *[(a, a + len(w) // 2) for a, w, _ in X.PV_EDITS], (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
     d = [i for i in d if not any(a <= base + i < b for a, b in ours)]
     d = [i for i in d if not ((0x60F4DF4C <= base + i < 0x60F4DFDC or 0x60F510B8 <= base + i < 0x60F510C0) and img[i] == stock[i])]   # the tab's old action list: Olympus's own again
@@ -71,8 +71,14 @@ def main():
     stray = [hex(base + i) for i in diff if not any(a <= i < b for a, b in spans)]
     chk("only the caves, the hook sites, five table slots, the menu edits and the two blocks in the flash tail differ from L6n", not stray, f"{len(diff)} bytes {stray[:5]}")
     chk("Olympus's own data between the two blocks is untouched", img[t + X.EXT_SIZE:t2] == stock[t + X.EXT_SIZE:t2] and any(b != 255 for b in stock[t + X.EXT_SIZE:t2]))
-    chk("the bar's five other caves are stock again", all(img[off(getattr(X.hud, f"CAVE{i}_STR")):][:getattr(X.hud, f"CAVE{i}_LEN")] ==
-        stock[off(getattr(X.hud, f"CAVE{i}_STR")):][:getattr(X.hud, f"CAVE{i}_LEN")] for i in (2, 4, 5, 6, 7)))
+    chk("the bar's four other caves are stock again", all(img[off(getattr(X.hud, f"CAVE{i}_STR")):][:getattr(X.hud, f"CAVE{i}_LEN")] ==
+        stock[off(getattr(X.hud, f"CAVE{i}_STR")):][:getattr(X.hud, f"CAVE{i}_LEN")] for i in (2, 5, 6, 7)))
+    a, n, code = X.hud.CAVE4_STR, X.hud.CAVE4_LEN, X.hud.CAVE4_RO
+    size = int(re.search(r"\.s4 +([0-9a-f]+)", subprocess.check_output([str(X.MN / "mn10300-elf-objdump.exe"), "-h", str(X.OBJ / "image.elf")], text=True))[1], 16)
+    want = bytearray(stock[off(a):off(a) + n])
+    want[:len(X.hud.CAVE4_KEEP)] = X.hud.CAVE4_KEEP
+    want[code - a:code - a + size] = img[off(code):off(code) + size]
+    chk(f"the fourth cave: only its short name and the {size} B of code differ from Olympus's", img[off(a):off(a) + n] == want)
     chk("the section gaps are blank (no RAM-test code)", all(b == 255 for b in img[off(0x603F8800):off(0x60411000)]))
 
     # hls_hook's exit is in sec1 but runs only from 0x606cd4a8 (sec3, notes/23): judged by that
