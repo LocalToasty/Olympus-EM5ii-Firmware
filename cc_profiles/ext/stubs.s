@@ -7,7 +7,8 @@
 	.am33_2
 	.equ	CF_FIRST, 2287			/* Custom Features' first row (block.s, notes/49) */
 	.equ	CF_HALF, 2317			/* its row Hide Info on Half-Press: 2293-2297 are Olympus's rows */
-	.equ	CF_TELE, 2318			/* its row Digital Tele-converter */
+	.equ	CF_TELE, 2318			/* its row Digital Tele-converter: CF_HALF + 1, which t_substyle uses */
+	.equ	CF_SS, 2308			/* its row Minimum Shutter Speed: no row or setting of Olympus's has the id */
 	.equ	PAGE_ST, 0x1f			/* the page Extra Look Packs is GUI state 0x0e1f, which no stock menu opens */
 	.macro	GO n				/* entry n of the block, or fall through with nothing changed */
 	add	-8,sp
@@ -82,8 +83,8 @@ t_afmenu: GO	14				/* 0x60cddb23: the menu's AF Mode record */
 	jmp	AFM_BACK
 
 /* Custom Features (notes/49): the hidden Accessory Port tab (4) becomes ours. Its rows are settings CF_FIRST.. (2287-2292; only
-   the stock menu's own Accessory Port rows use those ids) and CF_HALF. CF_FIRST..+3 and CF_HALF are Off/On pickers, +3 on a page of its own (PAGE_ST), CF_TELE one of ten; what a choice does is in the
-   block (t_act), and kept in property 0x919[2] */
+   the stock menu's own Accessory Port rows use those ids) and CF_HALF. CF_FIRST..+3 and CF_HALF are Off/On pickers, +3 on a page of its own (PAGE_ST), CF_TELE one of ten, CF_SS of five; what a choice does is in the
+   block (t_act), and kept in property 0x919[2], CF_SS in [3] */
 t_menu:	GO	15				/* 0x60c8d569, the main menu's builder: the tab descriptor */
 	add	0x60f6fb4c,d0
 	jmp	MENU_CONT
@@ -92,10 +93,11 @@ t_substyle:					/* 0x60c8e0e0: a picker row's style. Ours: 1, the stock Off/On s
 	add	-CF_FIRST,d0
 	cmp	4,d0
 	bcs	2f
-	cmp	CF_HALF - CF_FIRST,d0
+	cmp	CF_SS - CF_FIRST,d0
 	beq	2f
-	cmp	CF_TELE - CF_FIRST,d0
-	bne	1f
+	add	-(CF_HALF - CF_FIRST),d0
+	cmp	1,d0
+	bhi	1f
 2:	mov	1,d0
 	movhu	d0,(30,sp)
 	mov	(8,sp),d0
@@ -122,7 +124,7 @@ t_half:	GO	23				/* 0x60ca0e41, live view's layout: Hide Info on Half-Press */
 	.balign	4
 cf_style:					/* tab 4's list A, 12 B each (0x60c469b2 steps 12): (3 = a picker row, its id, 0) */
 	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0
-	.long	3, CF_HALF, 0, 3, CF_TELE, 0
+	.long	3, CF_HALF, 0, 3, CF_TELE, 0, 3, CF_SS, 0
 	.global	cf_none
 cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, PAGE_ST), the two status rows nothing (0) */
 	.if	LOOKS_UI
@@ -132,16 +134,6 @@ cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, P
 	.long	0, CF_FIRST+4, 0, 15, 2, 0
 	.endif
 	.long	0, CF_FIRST+5, 0, 15, 2, 0
-	.global	cf_ids
-	.balign	2
-cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
-	.if	LOOKS
-	.hword	CF_FIRST+4
-	.endif
-	.if	LOOKS_UI
-	.hword	CF_FIRST+3
-	.endif
-	.hword	CF_HALF, CF_TELE, CF_FIRST+5
 
 	.section .s1a, "ax"
 	.global	t_get, t_set
@@ -334,3 +326,55 @@ t_frame_at:	clr	d0				/* 0x607b21ff: Olympus's own frame for the converter only 
 	bne	1f
 	call	TELE_ON,[],4
 1:	jmp	FRAME_AT
+
+	.section .s3c, "ax"
+	.global	cf_ids
+	.balign	2
+cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
+	.if	LOOKS
+	.hword	CF_FIRST+4
+	.endif
+	.if	LOOKS_UI
+	.hword	CF_FIRST+3
+	.endif
+	.hword	CF_HALF, CF_TELE, CF_SS, CF_FIRST+5
+	.global	t_minss
+t_minss: GO	25				/* 0x605b46da, the slowest shutter speed Auto ISO holds: Minimum Shutter Speed (notes/66) */
+	movhu	(a0),d1
+	mov	d0,d2
+	exth	d2
+	exth	d1
+	jmp	MINSS_BACK
+	.global	t_page, t_slot
+/* Olympus's drawer of a menu tab's rows with their values has 7 slots but no pages, so an 8th row overwrote the values of the first. (28,sp) = the row,
+   (80,sp) = where to stop, (94,sp) = the row chosen. Up to 7 rows: as stock (notes/49) */
+t_page:					/* 0x60c8dbf5, before the loop, a3 = how many rows: from the chosen row's page on, 7 at most */
+	mov	a3,d0
+	exthu	d0
+	clr	d2
+	movhu	(96,sp),d3			/* 0: the tab has the focus, not a row: the first page, as the scroll bar shows */
+	cmp	0,d3
+	beq	2f
+	movhu	(94,sp),d1
+	cmp	d0,d1				/* none chosen: the first page */
+	bcc	2f
+1:	mov	d2,d3
+	add	7,d3
+	cmp	d3,d1
+	bcs	2f
+	mov	d3,d2
+	bra	1b
+2:	mov	d2,(28,sp)
+	mov	d2,d3
+	add	7,d3
+	cmp	d3,d0
+	bls	3f
+	mov	d3,d0
+3:	jmp	PAGE_BACK
+t_slot:	cmp	7,d2				/* 0x60c8dc38, in the loop: d2 = the row, from here on only its slot */
+	bcs	1f
+	add	-7,d2
+	bra	t_slot
+1:	mov	(84,sp),a2
+	mov	(4,a0),a1
+	jmp	SLOT_BACK

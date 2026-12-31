@@ -27,10 +27,10 @@ chk('  and in playback',(await rd(0x60bd9c4d,3)).toString('hex'),'2ff604');
 chk('the white balance rules are stock\'s',await Promise.all([0x60372e8c,0x60372ec8,0x60372edc,0x60372ea0,0x60372eb4].map(async a=>(await rd(a,2)).readUInt16LE(0))),[1,1,1,1,1]);
 // the menu
 const big=await u32(blk+S.big_ptr),text=async a=>{const b=await rd(a,48);return b.toString('latin1',0,b.indexOf(0));};
-const names=[];for(let i=0;i<6;i++)names.push(await text(await u32(big+S.cf_names+12*i+8)));
-chk('Custom Features\' rows',names,['Distance Bar','Stacking, Any Lens','Unlock Movie Time Limit','Hide Info on Half-Press','Digital Tele-converter','Firmware']);
+const names=[];for(let i=0;i<7;i++)names.push(await text(await u32(big+S.cf_names+12*i+8)));
+chk('Custom Features\' rows',names,['Distance Bar','Stacking, Any Lens','Unlock Movie Time Limit','Hide Info on Half-Press','Digital Tele-converter','Minimum Shutter Speed','Firmware']);
 await key('menu',1200);for(let i=0;i<5;i++)await key('down',400);await key('right',500);await shot('menu');
-for(let i=0;i<5;i++)await key('down',400);await key('right',900);chk('Firmware, the last row, only shows its value',(await st()).panel,211);await shot('menu-last');
+for(let i=0;i<6;i++)await key('down',400);await key('right',900);chk('Firmware, the last row, only shows its value',(await st()).panel,211);await shot('menu-last');
 for(let k=0;k<4&&(await st()).gui!=='0x0108';k++)await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
 // the wheel
 await set(0x31,437);await set(437,6);for(let k=0;k<6&&!/^0x02/.test((await st()).gui);k++)await key('exp',1200);

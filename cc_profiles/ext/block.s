@@ -34,8 +34,8 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	CF_NROWS,	6 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
-	.equ	CF_NACTS,	19 + LOOKS_UI
+	.equ	CF_NROWS,	7 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
+	.equ	CF_NACTS,	24 + LOOKS_UI
 	.equ	CF_NPAGE,	2 * LOOKS_UI
 	.equ	B_CF_NAMES,	B_LVL + 96		/* 12 each: Custom Features' row names, rebuilt in ext_init */
 	.equ	B_CF_HELPS,	B_CF_NAMES + 12 * CF_NROWS	/* their help texts, right after the names */
@@ -49,7 +49,7 @@
 	.equ	cf_names,	B_CF_NAMES
 	.equ	cf_helps,	B_CF_HELPS
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), CF_HALF, CF_TELE: 2293-2297 are Olympus's rows */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), CF_HALF, CF_TELE, CF_SS: 2293-2297 are Olympus's rows */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16: 5, then 12 bits */
 
 	.section .header, "ax"
@@ -106,10 +106,12 @@ ext_entries:
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
 	ENTRY	ext_half			/* 23 live view's layout: Hide Info on Half-Press */
 	ENTRY	ext_ring			/* 24 the focus ring was turned: the distance bar as MF Assist */
+	ENTRY	ext_minss			/* 25 the slowest shutter speed Auto ISO holds: Minimum Shutter Speed */
 
 	.text
 	.balign	4
 find_at:	.long	0
+minss_at:	.long	0				/* the second block's ss_plan, 0 = no such block. The exposure task reads it: uncached, like find_at */
 half_left:	.long	0			/* ext_half's redraws left with the exposure line. Set by another task: uncached, like find_at, so not beside cached data */
 	.global	ring_left
 ring_left:	.long	0			/* the live-view ticks left with the distance bar after a turn of the focus ring (hud_dof.s): uncached too */
@@ -431,6 +433,8 @@ ext_init:
 	beq	9f
 	mov	(20,a0),d0
 	mov	d0,(b2_land)
+	mov	(24,a0),d0
+	mov	d0,(minss_at + 0x40000000)
 	.if	LOOKS_UI			/* the list of looks, its editor, packs, My Looks and Film (make_ext.py) */
 	mov	(28,a0),d0
 	mov	d0,(b2_msg)
@@ -635,6 +639,8 @@ cf_get:
 	.endif
 	cmp	CF_TELE - CF_FIRST,d2
 	beq	6f
+	cmp	CF_SS - CF_FIRST,d2
+	beq	7f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	4f
 	mov	5,d2				/* CF_HALF's bit is the sixth */
@@ -656,6 +662,8 @@ cf_get:
 6:	call	tele_n,[d2,d3],12
 	add	-1,d0
 	ret	[d2,d3],12
+7:	call	ss_get,[d2,d3],12
+	ret	[d2,d3],12
 5:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
 	ret	[d2,d3],12
@@ -670,6 +678,8 @@ cf_set:
 	bcs	2f
 	cmp	CF_TELE - CF_FIRST,d2
 	beq	4f
+	cmp	CF_SS - CF_FIRST,d2
+	beq	6f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	9f				/* status rows: nothing to store */
 	mov	5,d2
@@ -706,6 +716,39 @@ cf_set:
 5:	mov	8,d2
 	mov	15,d1
 	bra	3b
+6:	mov	d3,d0
+	add	0x5300,d0
+	mov	d0,a1
+	mov	CF_PROP,d0
+	mov	3,d1
+	mov	0,a0
+	call	PROP_WRITE,[d2],28
+	ret	[d2,d3],12
+/* ss_get -> d0 = Minimum Shutter Speed: 0 Stock, 1 to 3 = 1/30, 1/60, 1/125, 4 = 1/F. In the element after cf_bits's, as "S" + value; anything else is Stock.
+   call [d2,d3],12 */
+ss_get:
+	mov	CF_PROP,d0
+	mov	3,d1
+	mov	0,a0
+	call	PROP_READ,[d2,d3],12
+	exthu	d0
+	add	-0x5300,d0
+	cmp	4,d0
+	bls	1f
+	clr	d0
+1:	ret	[d2,d3],12
+
+/* 0x605b46da, the exposure plan's slowest shutter speed: the second block's (minss.s), or what the site did. a1 is free there */
+ext_minss:
+	mov	(minss_at + 0x40000000),a1
+	cmp	0,a1
+	beq	1f
+	jmp	(a1)
+1:	movhu	(a0),d1				/* what the jmp replaced */
+	mov	d0,d2
+	exth	d2
+	exth	d1
+	jmp	MINSS_BACK
 
 /* 0x60c68827(a0 = the page, a1 = its actions, d0 = how many) looks a chosen row or value up. Our tab's record still has the Accessory
    Port's list, which nothing else uses: ours instead (its place in the image is too small). The page Extra Look Packs has none */
@@ -728,7 +771,7 @@ ext_act:
 	jmp	ACT_BACK
 /* 0x60c6cf67(a0 = a new list; 60(a0) = a setting, or a page's list of rows): fills in how many (68), which are grey (72), their ids or
    values (76), the current one (70), the first and last not grey (80, 82). Ours: the pickers' values from 0 (two, Distance Bar
-   three, Digital Tele-converter ten) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
+   three, Digital Tele-converter ten, Minimum Shutter Speed five) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
 	.equ	PG_N,		4			/* rows of the page Extra Look Packs: ROWS in packpage.s */
 ext_subitems:
 	mov	(60,a0),d0
@@ -740,6 +783,9 @@ ext_subitems:
 	beq	1f
 	mov	10,d3
 	cmp	CF_TELE - CF_FIRST,d0
+	beq	1f
+	mov	5,d3
+	cmp	CF_SS - CF_FIRST,d0
 	beq	1f
 	mov	2,d3
 	cmp	4,d0
@@ -1187,6 +1233,8 @@ cf_pick:
 	.long	cf_offon
 	.hword	CF_TELE, 10
 	.long	cf_tele
+	.hword	CF_SS, 5
+	.long	cf_ss
 	.if	LOOKS
 	.hword	CF_FIRST+4, 1
 	.long	cf_c3
@@ -1201,6 +1249,7 @@ cf_tele:
 	.irp	k, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 	.long	\k, 5, s_tele + 5 * \k
 	.endr
+cf_ss:		.long	0, 5, s_stock, 1, 5, s_ss30, 2, 5, s_ss60, 3, 5, s_ss125, 4, 5, s_ssf
 	.if	LOOKS
 cf_c3:		.long	0, 5, cf_lbuf
 	.endif
@@ -1224,6 +1273,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.endif
 	ROW	CF_HALF - CF_FIRST, "Hide Info on Half-Press"
 	ROW	CF_TELE - CF_FIRST, "Digital Tele-converter"
+	ROW	CF_SS - CF_FIRST, "Minimum Shutter Speed"
 	ROW	5, "Firmware"
 	ROW	0, "The focus distance bar in live view."
 	ROW	1, "Focus stacking with any lens."
@@ -1236,11 +1286,15 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.endif
 	ROW	CF_HALF - CF_FIRST, "On: hides all while half-pressed."
 	ROW	CF_TELE - CF_FIRST, "How far it enlarges when on."
+	ROW	CF_SS - CF_FIRST, "P and A: the slowest before Auto ISO goes up."
 	ROW	5, "This firmware's version."
 	.byte	0, 0, 0, 1, 0, 2, 1, 0, 1, 1, 2, 0, 2, 1
 	.byte	CF_HALF - CF_FIRST, 0, CF_HALF - CF_FIRST, 1
 	.irp	k, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 	.byte	CF_TELE - CF_FIRST, \k
+	.endr
+	.irp	k, 0, 1, 2, 3, 4
+	.byte	CF_SS - CF_FIRST, \k
 	.endr
 	.if	LOOKS_UI
 	.byte	3, 0, 3, 0, 3, 1
@@ -1254,6 +1308,11 @@ s_off:		.asciz	"Off"
 s_on:		.asciz	"On"
 s_always:	.asciz	"Always"
 s_asmf:		.asciz	"As MF Assist"
+s_stock:	.asciz	"Stock"
+s_ss30:		.asciz	"1/30"
+s_ss60:		.asciz	"1/60"
+s_ss125:	.asciz	"1/125"
+s_ssf:		.asciz	"1/F"
 	.if	LOOKS
 s_nlooks:	.asciz	" looks"
 s_notloaded:	.asciz	"Not loaded"

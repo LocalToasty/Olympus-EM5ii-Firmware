@@ -1,6 +1,6 @@
 # 69: the build without the film looks (L16l)
 
-`LOOKS = 0` in `ext/make_ext.py`, 2026-12-31. The user wants `maru` without the looks for now; the sources stay, and `LOOKS = 1` builds with them.
+`LOOKS = 0` in `ext/make_ext.py`, 2026-12-31. The user wants `maru` without the looks for now; the sources stay, and with `LOOKS = 1` the build is L16k's, byte for byte.
 
 ## What goes
 
@@ -10,7 +10,7 @@
 - hooks 2 to 18 with 9b, 9d and 26 (the wheel's label and its Quit hint), and in the feature block 31 (`t_find`) and 33 (`t_sym`);
 - the five white balance rules of L6j and L6n. Olympus's Color Creator tints by shifting the white balance and wants Auto; only the engine's hook 4b took the tint away.
 
-The Looks Pack row leaves Custom Features.
+The Looks Pack row leaves Custom Features, which leaves seven: one page, so the second page of notes/49 is there but not in use.
 
 ## What the kept parts reached through the engine
 
