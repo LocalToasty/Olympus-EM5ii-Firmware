@@ -1,6 +1,9 @@
 # E-M5 Mark II 4.1: stock routines and settings we have identified (format and rules: AGENTS.md, "Naming firmware addresses")
 0x60076bc6    prop_get            sure    d0 = descriptor, d1 = index, a0 = object or 0; notes/45
 0x602d6bc4    setting_get         sure    d0 = setting id
+0x607aff44    focus_ring_notify   sure    CapTak_NotifyTurnFocusRingObserver, a0 = this; likely called for every turn the lens task reports; notes/49
+0x60ba86d8    focus_ring_event    sure    handler of OLY_CHANGE_FOCUS_RING (0x1020000) when idle, a0 = app, a1 = event; starts MF Assist if rule 78 allows it; others: 0x60ba8769, 0x60ba87e7; notes/49
+0x6182d0d2    focus_ring_gate     sure    1 = the lens task reports the focus ring; set by lens command modes 1 and 3, cleared by 2; notes/49
 0x602cc201    Disp_SetHiSh        likely  a0 = parameters; checks and logs the highlight / shadow warning's layer, levels and colours (named by its log strings)
 0x60301f81    hilight_set_regs    sure    a0 = {layer and levels}, a1 / d0 = the two colours; stores 0x9c000250 bit 0, 0x9c000254 (levels), 0x9c000258 and 0x9c00025c (colours). The display unit most likely compares the shown picture's Y (om-emu, A-HILIGHT-3)
 0x60301fe8    hilight_set_modes   sure    a0 = {highlight, shadow} modes; bits 0x330 of 0x9c000250

@@ -97,13 +97,14 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My
-  Looks and Film. New code goes into the second part; 1,700 B of run-time space are left in the
+  Looks and Film. New code goes into the second part; 1,444 B of run-time space are left in the
   first, 32,316 B in the second.
 - `LOOKS` in `make_ext.py` is 0: no film looks at all. `without_looks()` gives the engine's places (`LOOK_SPANS`) and the white balance rules back to Olympus
   and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. With 1,
   `LOOKS_UI` counts:
 - `LOOKS_UI` in `make_ext.py` is 0: no list of looks, editor, extra packs, My Looks or Film; Color Creator opens the stock
-  wheel, which picks looks 1 to 29. With 1 it builds too. The look tests in `ext/` need 1; `nolookscheck.mjs` needs `LOOKS = 1` and this 0.
+  wheel, which picks looks 1 to 29. With 1 the first part no longer fits since the distance bar's MF Assist
+  (L16b); the last merge that builds with it is Hide Info on Half-Press. The look tests in `ext/` need 1; `nolookscheck.mjs` needs `LOOKS = 1` and this 0.
 - `make_ext.py` holds the tables that tie it together: firmware addresses (`FW`), hook sites with the stock bytes expected there
   (`SITES`), and `STEP` / `VERSION`. A new hook needs its site there and a stub in `stubs.s`; `preflash.py` holds the step now on
   the camera (`PREV`) and rejects any byte changed outside the known places.

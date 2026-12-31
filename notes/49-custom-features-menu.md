@@ -5,7 +5,7 @@ icon. Its rows:
 
 | Row | Id | Kind | Default | Effect |
 |---|---|---|---|---|
-| Distance Bar | 2287 | Off / On | On | the live-view focus distance bar (hud_dof) |
+| Distance Bar | 2287 | Off / On (from L15m: Off / Always / As MF Assist, see the end) | On, Always | the live-view focus distance bar (hud_dof) |
 | Stacking, Any Lens | 2288 | Off / On | Off | focus stacking with any lens that offers focus bracketing (notes/47) |
 | Unlock Movie Time Limit | 2289 | Off / On | Off | On: movies past 29 minutes (32400 s; 4 GB files, at most 5, heat as stock). First named "Movie 29 min Limit" with On = stock; renamed so that On adds the feature, as in the other rows |
 | Looks Pack | 2290 | status | | LOOKS.BIN's look count, or "Not loaded" |
@@ -97,3 +97,40 @@ Block (with 1.1.2 merged in): 13258 B stored + 2872 B tables, 200 B of 16384 lef
   whenever the row's value is read. om-emu: "Not loaded", then a half-press, then the menu again shows "32 looks".
 - **Third flash (`c129a55c…`).** The user reports that Looks Pack now updates after the first half-press.
 - **Stacking, Any Lens on the camera** (same build): the user checked that the row takes effect: with it On, focus stacking is offered with a lens not on Olympus's list. Lens: Panasonic 20mm.
+
+## Distance Bar: Off / Always / As MF Assist (L15m, 2026-12-29)
+
+Asked for by the user: the bar should go by itself, as magnify and peaking do, as a choice in the menu; and not show on Image Only.
+
+- **Stock (D).** The focus ring's event (`OLY_CHANGE_FOCUS_RING`, `0x1020000`) starts MF Assist (`0x60ba86d8` → `0x60b9204e(1)`) when Magnify (setting 284) or Peaking (567) is on and the
+  focus mode is MF, or S-AF with MF (`CHECK_ENABLE_EXECUTE_MF_ASSIST`, `0x60b917ff`). The GUI keeps what runs in the word **`0x61983c24`: 0 nothing, 1 started by the ring, 2 by the
+  peaking button**. The ring's start carries a hold of 1000 ms (`0x60b9215f`; 0, no limit, for the button) to `0x608427ea`, which starts timer 4 with it, again on every further turn. When it
+  runs out, callback 231 (`CBS_MF_ASSIST_END`) becomes the event `0x3000065`, whose handler (`0x60ba885a`) clears the word.
+- **As MF Assist (value 2).** hud_dof shows the bar while that word is 1: no count of its own, and autofocus, zoom and the aperture don't bring it up. Not for 2: without a limit the bar would stay.
+  On every INFO screen, Image Only too, as stock's assists. L15j instead showed the bar on any change of distance, focal length or aperture for 7 live-view ticks; on the camera autofocus made it flash.
+- **Magnify's panel.** With Magnify, live view gives way to panel 13 (vtable `0x60ebe578`), and is built anew afterwards; the bar's widgets are made on whichever is up. Only with this value.
+- **Always (value 1, the default, the old On).** As before, but not on Image Only (setting 28 = 0).
+- **Store.** Bit `0x80` of property `0x919` element 2, with bit 1: `0x5081`. A build that doesn't know the bit reads On. L15g reads Info by half-pressing (now Hide Info on Half-Press) as Normal
+  while it is set.
+- **The Preset MF screen** keeps its scale with every value.
+- **Room.** The first block was full. cf_icon's scratch went to the second heap block (`B_ES`), and the 16 zeros for "none grey" are the bar descriptor's own.
+  The icon's two images are byte for byte as before. 12 B of 16384 are left.
+- **Tests (X).** `ext/barmenu.mjs`; `ext/bartimecheck.mjs`, which writes the word itself; `ext/barringcheck.mjs`, which sends the camera's own ring event and time-out callback (om-emu has no
+  focus ring, and its timer 4 doesn't fire). Each fails on the build before where it should. om-emu sends the live-view tick by itself, about 5 Hz.
+  The P-MF tests ran side by side with the build before: the same results. `fixtest` fails two checks on both ("never corrected", "pool at the end"), and
+  `previewtest` (13 checks from "seen standing" on), `postest` and `landtest` now and then, on both. Not yet on the camera.
+  Later: `previewtest` and `landtest` were races in the tests, fixed there: one half-press can bring enough messages for `land.s` to finish its count.
+
+## As MF Assist on every turn of the ring (L16e, 2026-12-30)
+
+- **Camera, L16d (user):** Always: the bar is always there, as meant. As MF Assist: it never came. Meant: about a second at every turn of the focus ring. L15m followed stock's word `0x61983c24`,
+  which the ring sets only with Magnify or Peaking on; whether they were on wasn't stated.
+- **Now (D).** `t_ring` hooks stock's notifier of a turn, `0x607aff44` (`CapTak_NotifyTurnFocusRingObserver`), reached only through its vtable (`0x609ddbd0`). `ext_ring` sets `ring_left` to 7
+  live-view ticks, which hud_dof counts down; each further turn starts it again. The bar also stays while stock's word is 1. Autofocus, zoom and the aperture shouldn't bring it up (I: the lens task
+  also reports without a turn when `0x6015267a(0)` is 1 and status bit `0x10000` is set; what that is was not found). A turn just before live view returns (menu, playback) can leave up to a second of bar.
+- **The path.** Lens task `0x6014c3d2`: ring counter moved by more than 1, and the gate `0x6182d0d2` is 1 (D: set by lens command modes 1 and 3, cleared by 2; I: MF starts and ends, so nothing in plain S-AF) → lens event `0x04060053` → callback
+  `0x6014cc74` → the notifier (subscribed at `0x607ae5c5`; I) → the event `0x1020000` (I) → the current state's handler. Neither setting is read in the focus control or the lens driver (D). There are three handlers: `0x60ba86d8` (idle),
+  `0x60ba8769` (while shooting, half-pressed too, I) and `0x60ba87e7` (movie state `0x5302`). A first try hooked only the idle one.
+- **Camera, RAM test on L16d, 2026-12-30 (C):** two sectors, the same hook (`0x607aff44`), whose code only sets stock's word `0x61983c24` to 1. The user was asked to turn the ring in MF, half-pressed,
+  S-AF+MF and plain S-AF, with Magnify and Peaking off, and reports that the bar "appears correctly". So the camera calls the notifier without the two settings. The bar stayed up, as nothing in the
+  test takes it away; the count-down of L16e has run in om-emu only, where `barringcheck` calls the notifier itself.

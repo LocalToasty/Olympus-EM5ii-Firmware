@@ -54,6 +54,7 @@ A menu tab can draw seven rows; `maru` has seven since L16j (notes/65), so the t
 - `halfinfocheck.mjs`: Off and On on Image Only, basic, histogram and level, as whole frames: before, held, 1 s and 7 s after; the bar in each AF mode. L15g with Normal gave the same frames as L15f.
 - `halfinfoops.mjs`: a series, the 12 s self timer, MENU while held (stock ignores it) and just after, INFO just after a half-press, the Fn lever.
 - `halfinfodial.mjs`: a dial while half-pressed, on each INFO screen; how long, more clicks, the release, a click before the half-press, a change of light.
+- `barmenu.mjs`, `bartimecheck.mjs`: beside Distance Bar's three values.
 - `verify_flash_ext.mjs` 61/61, `retfcheck.py` and `preflash.py` pass.
 
 **`halfinfocheck.mjs` and `halfinfodial.mjs` need a change to om-emu.** At `c679f51` a half-press on the E-M5 II doesn't open the picture sequence, so the exposure never shows on Image Only. The tests ran with the change on

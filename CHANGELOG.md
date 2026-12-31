@@ -11,10 +11,13 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## Not released yet (test build L16l-2)
+## Not released yet (test build L16l-3)
 
 **New: *Custom Features › Hide Info on Half-Press*,** Off by default ([how to use it](README.md#hide-info-on-half-press)). On hides all information in live view while the shutter button is half-pressed, on every INFO screen, and the distance bar in every focus mode.
 Turn a dial while half-pressed, and the exposure shows for about a second.
+
+**New: *Custom Features › Distance Bar* has three choices:** Always (the default), As MF Assist and Off. As MF Assist shows the bar for about
+a second whenever you turn the focus ring, on the magnified picture too. Magnify and Peaking may be on or off. Always no longer shows the bar on the Image Only screen.
 
 **Left out, for now: the film looks.** `LOOKS.BIN` on the card is not read, and pictures are Olympus's own in every picture mode. Color Creator is Olympus's again: its colours, its name, and white balance fixed at Auto. UP still opens its wheel. *Custom Features › Looks Pack* is gone.
 

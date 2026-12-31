@@ -7,7 +7,7 @@ The firmware is built in layers, each on top of the last:
 
 1. **The look engine** (up to L6h): `cc_stub.s`, built by `build.sh` and checked step by step by `flash_ladder.py`.
 2. **Small steps** (L6i1 to L6n): the distance bar, white balance, UP on Color Creator and the wheel's MENU, one `make_*.py` each.
-3. **The feature block** (L6o to now, L16l-2): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
+3. **The feature block** (L6o to now, L16l-3): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
 
 ## Build and check (host only, never flashes)
 
@@ -54,6 +54,7 @@ camera's time: om-emu's clock stands still but for their waits and inputs, so ho
 | `editcheck.mjs` | Changing every setting on the panel |
 | `packscheck.mjs`, `packnone.mjs`, `packsmenu.mjs`, `packspanel.mjs` | Extra look packs: choosing and loading, no files, the menu page, the panel (`packcards.mjs` makes the test cards) |
 | `halfinfomenu.mjs`, `halfinfocheck.mjs`, `halfinfoops.mjs`, `halfinfodial.mjs` | Hide Info on Half-Press: the menu row, Off and On on each INFO screen, other operations (series, self timer, MENU, INFO, the Fn lever), a dial turned while half-pressed |
+| `barmenu.mjs`, `bartimecheck.mjs`, `barringcheck.mjs` | Distance Bar: the menu row and its store; when each value shows and hides the bar, on each INFO screen (`live`) and the Preset MF screen (`pmf`); As MF Assist with the camera's own focus ring event, with Magnify and Peaking |
 | `tonecheck.mjs`, `graincheck.mjs` | Highlights, midtones and shadows; the grain list |
 | `lookinfocheck.mjs` | The panel's values for every colour look and B&W stock, against `LOOKS.BIN` |
 | `listpacks.mjs` (and `2`, `3`), `listedit.mjs`, `listgrain.mjs`, `listtone.mjs` | The list: rows, dials, slots, every way in and out; the editing tests on it |

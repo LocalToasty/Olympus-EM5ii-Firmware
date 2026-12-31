@@ -346,7 +346,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
     const ids = order.map((_, i) => M.ld32(B2 + S.cf_names + 12 * i)).filter(id => id > 2289), used = [];
     for (let a = 0x60f40000; a < 0x60fa0000; a += 2) { const v = IMG_STOCK.readUInt16LE(a - BASE); if (ids.includes(v)) used.push(`${v} at 0x${a.toString(16)}`); }
     check('feature block: Custom Features: no row has the id of an Olympus menu row', ids.length === n - 3 && used.length === 0, used.join(', '));
-    const act = i => [0, 4, 8, 12, 16, 20].map(o => M.ld32(B2 + S.B_CF_ACTS + 24 * i + o)), want = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [0, 30], [1, 30], ...(UI ? [null, [0, 3], [1, 3]] : [])];
+    const act = i => [0, 4, 8, 12, 16, 20].map(o => M.ld32(B2 + S.B_CF_ACTS + 24 * i + o)), want = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2], [1, 2], [0, 30], [1, 30], ...(UI ? [null, [0, 3], [1, 3]] : [])];
     check('feature block: Custom Features: what each choice does', want.every((w, i) => act(i).join() === (w ? [2, w[0] * 65536 + F + w[1], B + S.cf_act, 15, 2, 0] : [1, F + 3, 0, 14, 31, 0]).join()), '');
   }
   check('feature block: moved tables: the AF icon lists and our panel', same(B2 + S.B_SCPL, 0x60ec0b7c, 80) && own(B2 + S.B_SCPL + 80, 'ent_scp', 16) && same(B2 + S.B_LVL, 0x60f02608, 80) && own(B2 + S.B_LVL + 80, 'ent_lv', 16)
