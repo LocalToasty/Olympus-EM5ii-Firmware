@@ -7,6 +7,7 @@
 	.am33_2
 	.equ	CF_FIRST, 2287			/* Custom Features' first row (block.s, notes/49) */
 	.equ	CF_HALF, 2317			/* its row Hide Info on Half-Press: 2293-2297 are Olympus's rows */
+	.equ	CF_TELE, 2318			/* its row Digital Tele-converter */
 	.equ	PAGE_ST, 0x1f			/* the page Extra Look Packs is GUI state 0x0e1f, which no stock menu opens */
 	.macro	GO n				/* entry n of the block, or fall through with nothing changed */
 	add	-8,sp
@@ -81,7 +82,7 @@ t_afmenu: GO	14				/* 0x60cddb23: the menu's AF Mode record */
 	jmp	AFM_BACK
 
 /* Custom Features (notes/49): the hidden Accessory Port tab (4) becomes ours. Its rows are settings CF_FIRST.. (2287-2292; only
-   the stock menu's own Accessory Port rows use those ids) and CF_HALF. CF_FIRST..+3 and CF_HALF are Off/On pickers, +3 on a page of its own (PAGE_ST); what a choice does is in the
+   the stock menu's own Accessory Port rows use those ids) and CF_HALF. CF_FIRST..+3 and CF_HALF are Off/On pickers, +3 on a page of its own (PAGE_ST), CF_TELE one of ten; what a choice does is in the
    block (t_act), and kept in property 0x919[2] */
 t_menu:	GO	15				/* 0x60c8d569, the main menu's builder: the tab descriptor */
 	add	0x60f6fb4c,d0
@@ -92,6 +93,8 @@ t_substyle:					/* 0x60c8e0e0: a picker row's style. Ours: 1, the stock Off/On s
 	cmp	4,d0
 	bcs	2f
 	cmp	CF_HALF - CF_FIRST,d0
+	beq	2f
+	cmp	CF_TELE - CF_FIRST,d0
 	bne	1f
 2:	mov	1,d0
 	movhu	d0,(30,sp)
@@ -119,7 +122,7 @@ t_half:	GO	23				/* 0x60ca0e41, live view's layout: Hide Info on Half-Press */
 	.balign	4
 cf_style:					/* tab 4's list A, 12 B each (0x60c469b2 steps 12): (3 = a picker row, its id, 0) */
 	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0
-	.long	3, CF_HALF, 0
+	.long	3, CF_HALF, 0, 3, CF_TELE, 0
 	.global	cf_none
 cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, PAGE_ST), the two status rows nothing (0) */
 	.if	LOOKS_UI
@@ -138,7 +141,7 @@ cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2	/* tab 4's row ids (record 0x60f
 	.if	LOOKS_UI
 	.hword	CF_FIRST+3
 	.endif
-	.hword	CF_HALF, CF_FIRST+5
+	.hword	CF_HALF, CF_TELE, CF_FIRST+5
 
 	.section .s1a, "ax"
 	.global	t_get, t_set
@@ -269,6 +272,31 @@ t_comp:	cmp	0,d0				/* 0x605dd988, the metering's exposure compensation: 0 in M,
 2:	clr	d0
 	jmp	COMP_OUT
 
+	.global	t_spread, t_frame_at
+/* The corners of the Magnify frame (called at 0x607b2234) and of the frame in the overview box (0x607b1334), 8 words at d1 in 1/200 of the picture, middle 100:
+ * Olympus's, spread by the Digital Tele-converter's factor (notes/65). Also does the two moves before the call it replaces. */
+t_spread:
+	mov	a2,a1
+	mov	d2,d0
+	mov	d1,a3				/* the same already, or free */
+	call	FRAME_CORNERS,[d2,d3,a2,a3],52
+	mov	33,d0				/* the factor in percent; 100 with the converter off */
+	call	GETTER_W,[],4
+	mov	d0,d3
+	mov	a3,a0
+	mov	8,d2
+	mov	100,d1
+1:	mov	(a0),d0				/* (c - 100) * factor + 100, both edges rounded down, so that the frame keeps its size as it moves */
+	mul	d3,d0				/* leaves the upper half in mdr for div */
+	div	d1,d0
+	add	d1,d0
+	sub	d3,d0
+	mov	d0,(a0)
+	inc4	a0
+	add	-1,d2
+	bne	1b
+	ret	[d2,d3],12
+
 	.section .s3b, "ax"
 t_evnum:					/* 0x606d3e8d, the EV number and bar in M. Auto ISO: compensation, plus the meter reading (relative to it) at an ISO limit */
 	cmp	6,d2
@@ -301,3 +329,8 @@ t_ring:	GO	24				/* 0x607aff44, the focus ring was turned: the distance bar as M
 	movm	[d2,a2,a3],(sp)
 	add	-16,sp
 	jmp	RING_BACK
+t_frame_at:	clr	d0				/* 0x607b21ff: Olympus's own frame for the converter only at 2x, which is all it can do; a3 = factor */
+	cmp	200,a3
+	bne	1f
+	call	TELE_ON,[],4
+1:	jmp	FRAME_AT

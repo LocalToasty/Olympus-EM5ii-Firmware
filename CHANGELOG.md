@@ -11,7 +11,9 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## Not released yet (test build L16l-4)
+## Not released yet (test build L16l-5)
+
+**New: *Custom Features › Digital Tele-converter*:** how far the Digital Tele-converter enlarges, 1.1x to 2.0x in steps of 0.1 (2.0x, as before, unless you change it). The Magnify frame fits each factor. The icon says x2 at any factor. Before going back to an older version, set 2.0x and switch the converter off.
 
 **New: *Custom Features › Hide Info on Half-Press*,** Off by default ([how to use it](README.md#hide-info-on-half-press)). On hides all information in live view while the shutter button is half-pressed, on every INFO screen, and the distance bar in every focus mode.
 Turn a dial while half-pressed, and the exposure shows for about a second.

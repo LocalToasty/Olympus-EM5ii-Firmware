@@ -34,8 +34,8 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	CF_NROWS,	5 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
-	.equ	CF_NACTS,	9 + LOOKS_UI
+	.equ	CF_NROWS,	6 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
+	.equ	CF_NACTS,	19 + LOOKS_UI
 	.equ	CF_NPAGE,	2 * LOOKS_UI
 	.equ	B_CF_NAMES,	B_LVL + 96		/* 12 each: Custom Features' row names, rebuilt in ext_init */
 	.equ	B_CF_HELPS,	B_CF_NAMES + 12 * CF_NROWS	/* their help texts, right after the names */
@@ -49,8 +49,8 @@
 	.equ	cf_names,	B_CF_NAMES
 	.equ	cf_helps,	B_CF_HELPS
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), and CF_HALF: 2293-2297 are Olympus's rows */
-	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16, "P" + bits */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), CF_HALF, CF_TELE: 2293-2297 are Olympus's rows */
+	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16: 5, then 12 bits */
 
 	.section .header, "ax"
 	.ascii	"E11X"
@@ -389,12 +389,11 @@ ext_init:
 	mov	CF_NACTS + CF_NPAGE,d1		/* a0 = B_CF_ACTS now, a2 = the actions' bytes, which follow the texts */
 4:	movbu	(a2),d0
 	inc	a2
-	mov	d0,d2
-	and	63,d0
 	add	CF_FIRST,d0
 	movhu	d0,(4,a0)
-	lsr	6,d2
-	movhu	d2,(6,a0)
+	movbu	(a2),d0
+	inc	a2
+	movhu	d0,(6,a0)
 	mov	2,d0
 	mov	d0,(a0)
 	mov	d0,(16,a0)
@@ -591,7 +590,7 @@ ext_rec:
 3:	jmp	REC_7200
 
 /* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, with 0x80 as MF Assist, 2 any lens may stack, 4 no movie time limit, 8 extra look packs,
-   0x20 Hide Info on Half-Press (0x10 is Reduce AF Hunting in 1.4.0-alpha.1). Not saved
+   0x20 Hide Info on Half-Press (0x10 is Reduce AF Hunting in 1.4.0-alpha.1), 0xf00 the Digital Tele-converter's factor (tele_n). Not saved
    yet: 1. call [d2,d3],12 */
 	.global	cf_bits, cf_get, cf_set, cf_area
 cf_bits:
@@ -600,14 +599,31 @@ cf_bits:
 	mov	0,a0
 	call	PROP_READ,[d2,d3],12
 	mov	d0,d1
-	lsr	8,d1
-	and	0xff,d1
-	cmp	0x50,d1
+	lsr	12,d1
+	and	15,d1
+	cmp	5,d1
 	beq	1f
 	mov	1,d0
-1:	and	0xff,d0
+1:	and	0xfff,d0
 	ret	[d2,d3],12
-/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; Distance Bar 1 = Always, 2 = As MF Assist; the status rows 0. call [d2,d3],12 */
+/* tele_n -> d0 = the Digital Tele-converter's factor: 1 to 9 = 1.1 to 1.9, 10 = 2.0 (kept as 0, what a store without it holds). call [d2,d3],12 */
+tele_n:	call	cf_bits,[d2,d3],12
+	lsr	8,d0
+	beq	2f
+	cmp	9,d0
+	bls	1f
+2:	mov	10,d0
+1:	ret	[d2,d3],12
+/* tele_pct -> d0 = the same in percent, for the setter: Olympus sets setting 33 to 200 when the converter goes on (notes/65). call [d2,d3],12 */
+	.global	tele_pct
+tele_pct:
+	call	tele_n,[d2,d3],12
+	mov	10,d1
+	mul	d1,d0
+	add	100,d0
+	ret	[d2,d3],12
+/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; Distance Bar 1 = Always, 2 = As MF Assist;
+   Digital Tele-converter 0 to 9 = 1.1x to 2.0x; the status rows 0. call [d2,d3],12 */
 cf_get:
 	mov	d0,d2
 	call	cf_bits,[d2,d3],12
@@ -617,6 +633,8 @@ cf_get:
 	.if	LOOKS
 	beq	2f
 	.endif
+	cmp	CF_TELE - CF_FIRST,d2
+	beq	6f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	4f
 	mov	5,d2				/* CF_HALF's bit is the sixth */
@@ -632,7 +650,11 @@ cf_get:
 	btst	1,d0				/* Distance Bar On: 1, with bit 0x80 2 */
 	beq	5f
 	lsr	7,d0
+	and	1,d0
 	inc	d0
+	ret	[d2,d3],12
+6:	call	tele_n,[d2,d3],12
+	add	-1,d0
 	ret	[d2,d3],12
 5:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
@@ -646,6 +668,8 @@ cf_set:
 	add	-CF_FIRST,d2
 	cmp	4,d2
 	bcs	2f
+	cmp	CF_TELE - CF_FIRST,d2
+	beq	4f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	9f				/* status rows: nothing to store */
 	mov	5,d2
@@ -667,7 +691,21 @@ cf_set:
 	mov	2,d1
 	mov	0,a0
 	call	PROP_WRITE,[d2],28
+	mov	34,d0				/* the converter is on: its factor anew (tele_pct makes it ours) */
+	call	GETTER_W,[],4
+	cmp	1,d0
+	bne	9f
+	mov	33,d0
+	mov	200,d1
+	call	TELE_W,[d2,d3,a2],16
 9:	ret	[d2,d3],12
+4:	inc	d3				/* 1 to 9, and 2.0 as 0 */
+	cmp	9,d3
+	bls	5f
+	clr	d3
+5:	mov	8,d2
+	mov	15,d1
+	bra	3b
 
 /* 0x60c68827(a0 = the page, a1 = its actions, d0 = how many) looks a chosen row or value up. Our tab's record still has the Accessory
    Port's list, which nothing else uses: ours instead (its place in the image is too small). The page Extra Look Packs has none */
@@ -690,7 +728,7 @@ ext_act:
 	jmp	ACT_BACK
 /* 0x60c6cf67(a0 = a new list; 60(a0) = a setting, or a page's list of rows): fills in how many (68), which are grey (72), their ids or
    values (76), the current one (70), the first and last not grey (80, 82). Ours: the pickers' values from 0 (two, Distance Bar
-   three) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
+   three, Digital Tele-converter ten) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
 	.equ	PG_N,		4			/* rows of the page Extra Look Packs: ROWS in packpage.s */
 ext_subitems:
 	mov	(60,a0),d0
@@ -699,6 +737,9 @@ ext_subitems:
 	add	-CF_FIRST,d0
 	mov	3,d3				/* how many values (stock sets d3 before it reads it) */
 	cmp	0,d0
+	beq	1f
+	mov	10,d3
+	cmp	CF_TELE - CF_FIRST,d0
 	beq	1f
 	mov	2,d3
 	cmp	4,d0
@@ -733,17 +774,17 @@ ext_subitems:
 	mov	a0,d2
 	add	20,d2
 	mov	a1,d3
-5:	mov	16,d0
+5:	mov	VALS_LEN,d0
 	call	GMALLOC,[],4
 	mov	a0,(72,a2)
 	mov	d3,a1
-	mov	16,d0
+	mov	VALS_LEN,d0
 	call	cpy,[],0
-	mov	16,d0
+	mov	VALS_LEN,d0
 	call	GMALLOC,[],4
 	mov	a0,(76,a2)
 	mov	d2,a1
-	mov	16,d0
+	mov	VALS_LEN,d0
 	call	cpy,[],0
 	clr	d0
 	movhu	d0,(80,a2)
@@ -1144,6 +1185,8 @@ cf_pick:
 	.endif
 	.hword	CF_HALF, 2
 	.long	cf_offon
+	.hword	CF_TELE, 10
+	.long	cf_tele
 	.if	LOOKS
 	.hword	CF_FIRST+4, 1
 	.long	cf_c3
@@ -1152,15 +1195,20 @@ cf_pick:
 	.long	cf_c4
 cf_offon:	.long	0, 5, s_off, 1, 5, s_on
 cf_bar:		.long	0, 5, s_off, 1, 5, s_always, 2, 5, s_asmf
-cf_vals:	.hword	0, 1, 2, 0			/* the pickers' values; 16 B are copied, the rest is not looked at */
+cf_vals:	.hword	0, 1, 2, 3, 4, 5, 6, 7, 8, 9	/* the pickers' values */
+	.equ	VALS_LEN,	. - cf_vals
+cf_tele:
+	.irp	k, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+	.long	\k, 5, s_tele + 5 * \k
+	.endr
 	.if	LOOKS
 cf_c3:		.long	0, 5, cf_lbuf
 	.endif
 cf_c4:		.long	0, 5, s_build
 s_title:	.asciz	"Custom Features"
 s_tabhelp:	.asciz	"Features of this firmware."
-cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names, the helps; then what each choice does: value << 6 |
-		   row, the page's row (3) once for the tab and twice for the page */
+cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names, the helps; then what each choice does: row, value;
+		   the page's row (3) once for the tab and twice for the page */
 	.macro	ROW k, text
 	.byte	\k
 	.asciz	"\text"
@@ -1175,6 +1223,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	ROW	3, "Extra Look Packs"
 	.endif
 	ROW	CF_HALF - CF_FIRST, "Hide Info on Half-Press"
+	ROW	CF_TELE - CF_FIRST, "Digital Tele-converter"
 	ROW	5, "Firmware"
 	ROW	0, "The focus distance bar in live view."
 	ROW	1, "Focus stacking with any lens."
@@ -1186,11 +1235,21 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	ROW	3, "On: more looks on the rear dial."
 	.endif
 	ROW	CF_HALF - CF_FIRST, "On: hides all while half-pressed."
+	ROW	CF_TELE - CF_FIRST, "How far it enlarges when on."
 	ROW	5, "This firmware's version."
-	.byte	0x00, 0x40, 0x80, 0x01, 0x41, 0x02, 0x42, 0x1e, 0x5e
+	.byte	0, 0, 0, 1, 0, 2, 1, 0, 1, 1, 2, 0, 2, 1
+	.byte	CF_HALF - CF_FIRST, 0, CF_HALF - CF_FIRST, 1
+	.irp	k, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+	.byte	CF_TELE - CF_FIRST, \k
+	.endr
 	.if	LOOKS_UI
-	.byte	0x03, 0x03, 0x43
+	.byte	3, 0, 3, 0, 3, 1
 	.endif
+s_tele:						/* 5 B each */
+	.irp	k, 1, 2, 3, 4, 5, 6, 7, 8, 9
+	.asciz	"1.\k\()x"
+	.endr
+	.asciz	"2.0x"
 s_off:		.asciz	"Off"
 s_on:		.asciz	"On"
 s_always:	.asciz	"Always"
@@ -1272,6 +1331,6 @@ cf_lbuf:	.space	16
 cf_area:	.space	4				/* cf_icon */
 cf_es:		.space	16
 cf_rs:		.space	32				/* cf_icon's row: ink lo / hi, rim lo / hi, colour, rim colour, colour 2, y & 1 */
-cf_nogrey:	.space	16			/* stays 0 */
+cf_nogrey:	.space	VALS_LEN		/* stays 0 */
 work_end:
 	.equ	work_words, (work_end - work) / 4

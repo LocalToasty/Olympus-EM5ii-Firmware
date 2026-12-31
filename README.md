@@ -461,6 +461,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Hide Info on Half-Press | Off | *Not in a release yet.* On hides all information in live view while the shutter button is half-pressed ([below](#hide-info-on-half-press)) |
+| Digital Tele-converter | 2.0x | *After 1.3.0.* How far Olympus's Digital Tele-converter enlarges when it is on: 1.1x to 2.0x. The icon says x2 at any factor |
 | Firmware | | This firmware's version |
 
 Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2, and the list has slots B&W, 1 and My Looks.
