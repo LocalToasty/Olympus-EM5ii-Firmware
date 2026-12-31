@@ -30,8 +30,8 @@ OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
 LOOKS = 0         # 0: no film looks at all: the look engine, its hooks and what only it needed are Olympus's own bytes again (without_looks)
 LOOKS_UI = 0      # needs LOOKS; 1: the list of looks with its settings and editor, extra packs, My Looks and Film; 0: looks on the Color Creator wheel only
 assert LOOKS or not LOOKS_UI
-BASE_STEP, STEP = "L6n", "L16l-4"
-VERSION = "1.3.0-maru9-4"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16l-5"
+VERSION = "1.3.0-maru9-5"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -64,9 +64,10 @@ FW = dict(
     REC_7200=0x6055588B, TIMER_START=0x60CEDBB0,
     POST_EVT=0x60CED764, MODE_OBJ=0x60707036, GUI_SET=0x60744FD7, GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A, FILEIF_FWRITE=0x6058C5B7,
-    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, HALF_BACK=0x60CA0E46, RING_BACK=0x607AFF49, HALF_SET=0x60CA0E92, FILEIF_REMOVE=0x6058C8FA)
+    SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, HALF_BACK=0x60CA0E46, RING_BACK=0x607AFF49, HALF_SET=0x60CA0E92, FILEIF_REMOVE=0x6058C8FA,
+    TELE_W=0x602A60F9)
 # constants used as immediates: known to the assembler, so no relocation
-CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_HALF=2317, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
+CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_HALF=2317, CF_TELE=2318, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
              SET_VIS_ALL="set_vis_all", HUD_ITEMS="hud_items", HUD_HOOK="hud_hook", PREMF_HOOK="premf_hook",
              GOTO="premf_goto", BUILD="premf_build")
@@ -77,7 +78,8 @@ IMG_FW = dict(STATE=STATE, PROP_READ=0x60076BC6, GETTER_W=0x602D6BC4, EVENT_FILT
               MENU_CONT=0x60C8D56F, SUBITEMS_CONT=0x60C6CF6D, SUBSTYLE_CONT=0x60C8E0E6,
               SUBSTYLE_HIT=0x60C8E100, SUBSTYLE_TBL=0x60F6FE38, STACK_YES=0x60413AF9, STACK_NO=0x60413AFC, REC_BACK=0x6055587D,
               REC_1740=0x60555885, FIND_BACK=0x603F830A, ACT_BACK=0x60C6882C, SYM_BACK=0x60BB0ACB,
-              COMP_READ=0x605DD98D, COMP_OUT=0x605DD9DC, EVNUM_BACK=0x606D3E94, EVNUM_VAL=0x606D3E9B, RING_BACK=0x607AFF49, IMG_GET=0x60BC57A3, HALF_BACK=0x60CA0E46, WANT_YES=0x60644B7C, WANT_NO=0x60644BA6)
+              COMP_READ=0x605DD98D, COMP_OUT=0x605DD9DC, EVNUM_BACK=0x606D3E94, EVNUM_VAL=0x606D3E9B, RING_BACK=0x607AFF49, IMG_GET=0x60BC57A3, HALF_BACK=0x60CA0E46, WANT_YES=0x60644B7C, WANT_NO=0x60644BA6,
+              FRAME_CORNERS=0x607B6897, FRAME_AT=0x607B2204, TELE_ON=0x607B274E)
 # hook sites: address, stub, bytes expected there in L6n (the 5 a jmp replaces, no more)
 SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", "811da500c9"), (0x60BC57E0, "t_str", jmp(0x60BC57E0, 0x605F6440)),
          (0x60CD8FA0, "t_idx", "8292ba00c8"), (0x60C53A6C, "t_lvcode", "f04392a000"), (0x60C7DF22, "t_bar", "9000040c1c"),
@@ -93,7 +95,8 @@ SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", 
          (0x60C68827, "t_act", "9247144308"),   # the menu's action lookup (notes/56)
          (0x60CA0E41, "t_half", "5d0471a003"),   # live view's layout: Hide Info on Half-Press (notes/62)
          (0x605DD988, "t_comp", "8100a1c951"), (0x606D3E8D, "t_evnum", "2cbc0bca04"),   # exposure compensation in M (notes/63)
-         (0x607AFF44, "t_ring", "cfb0f8fef0")]   # the focus ring was turned: the distance bar as MF Assist (notes/49)
+         (0x607AFF44, "t_ring", "cfb0f8fef0"),   # the focus ring was turned: the distance bar as MF Assist (notes/49)
+         (0x607B21FF, "t_frame_at", "cd4f050004")]   # the Magnify frame at any tele-converter factor (notes/65)
 if not LOOKS:
     SITES = [x for x in SITES if x[1] not in ("t_find", "t_sym")]    # the engine's find_look; Film's icon
 SITE_LEN = {a: (5 if isinstance(b, bytes) else len(b) // 2) for a, _, b in SITES}
@@ -102,11 +105,13 @@ for _a, _, _b in SITES:                        # nothing may return into the mid
     assert SITE_LEN[_a] in (5, 6), hex(_a)
     for _t in (*FW.values(), *IMG_FW.values()):
         assert not _a < _t < _a + SITE_LEN[_a], f"{_t:#x} is inside the hook site {_a:#x}"
+SPREAD = (0x607B1334, 0x607B2234)              # the two calls of the Magnify frames' corners, sent to t_spread (notes/65)
+call_spread = lambda at: lambda s: b"\xdd" + struct.pack("<i", s["t_spread"] - at) + b"\xc0\x0c"    # call t_spread,[d2,d3],12
 # Custom Features (notes/49): stock bytes the menu needs changed, as (address, stock, ours or a function of the stubs' symbols)
 MENU_EDITS = [
     (0x60C6BCCB, "04", "05"), (0x60C6BCD0, "90", "a2"),   # Custom Menu hidden: 5 tabs from 0x60f51ca2 (was 4 from 0x60f51c90)
     (0x60C6BCDB, "05", "06"), (0x60C6BCE0, "98", "ac"),   # Custom Menu shown: 6 tabs from 0x60f51cac (was 5 from 0x60f51c98)
-    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", (5 + LOOKS + LOOKS_UI) << 16, s["cf_ids"])),  # tab 4's row ids: ours (were 3: 0x8ef-0x8f1)
+    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", (6 + LOOKS + LOOKS_UI) << 16, s["cf_ids"])),  # tab 4's row ids: ours (were 3: 0x8ef-0x8f1)
     # the tab icon list (15 equal copies, 0x144 B apart; entry 5 / 11 / 17 = tab 4's normal / current / dim image, 31 /
     # 37 / 25): our images, CF_ICON (bright, both) and CF_ICON+1 (dim)
     *[(0x60E41E34 + 0x144 * k + 16 * e + 12, struct.pack("<I", old), struct.pack("<I", new))
@@ -116,9 +121,13 @@ MENU_EDITS = [
     (0x60F51CB4, "04000500", "05000400"),                 # ... {0, 1, 2, 3, 5, 4} (was {0, 1, 2, 3, 4, 5}): the same
     (0x60C8DB51, "04", "09"), (0x60C8DDF2, "04", "09"),   # tab 4's rows by the generic code, as tabs 0-2 and 5, not the Accessory Port's
     # tab 4's handler lists (record 0x60f51098): pickers (A) = cf_style, B = the status rows (type 0)
-    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 4)),
+    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 5)),
     (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 1 + LOOKS + LOOKS_UI)),
     (0x60F5028C, struct.pack("<II", 0, 0x46), struct.pack("<II", 3, 2290)),   # the page Extra Look Packs (record 0x60f50e38, state 0x0e1f, unused in stock): its picker row
+    # the Magnify frames at any tele-converter factor (notes/65), not the menu's
+    (SPREAD[0], "9988cd6155f034", call_spread(SPREAD[0])),
+    (SPREAD[1] - 2, "88f1dd99cd6146f034", lambda s: b"\xf1\xdd" + call_spread(SPREAD[1])(s)),
+    (0x607B1507, "1cf2d0f26c", "8001cbcbcb"), (0x607B1518, "c8", "ca"),   # the overview box: the corners hold the factor, so as without the converter
     # actions (C) stay the Accessory Port's in the record: the block puts its own in their place (ext_act)
 ]
 REC_AT = 0x60E161B8
@@ -265,7 +274,7 @@ def build_image_code(flash_op):
         print(f"  {a:#x}: {len(b)} of {room[a]} B")
     assert load_index(s["t_hls"]) <= 4, "the loader's trigger runs during start-up: not in sec4"
     assert not LOOKS or load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
-    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring")), "called before their code is loaded"
+    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]), "called before their code is loaded"
     assert s["t_gui"] == HUD_JMP and s["t_get"] >> 9 == (S1A + S1_OFF) >> 9
     return code, s
 
@@ -452,7 +461,7 @@ def main():
     update = l6j.repack.reconstruct([l6j.repack.replace_payload(oem, bytes(img))])
     assert l6j.repack.parse(update)[0].payload == bytes(img) == l6j.build(r2, oem, penf)
     if not LOOKS_UI:
-        r2["notes"] = (f"{STEP}: with Hide Info on Half-Press (notes/62), Distance Bar as MF Assist (notes/49) and exposure compensation in M with Auto ISO (notes/63), "
+        r2["notes"] = (f"{STEP}: with Hide Info on Half-Press (notes/62), Distance Bar as MF Assist (notes/49) and exposure compensation in M with Auto ISO (notes/63), the Digital Tele-converter's factor (notes/65), "
                        + ("and without the list of looks, its editor, extra packs, My Looks and Film, which the text below still describes. " if LOOKS else
                           "and without the film looks: no look engine, LOOKS.BIN is not read, Color Creator is Olympus's. The text below still describes them. ")) + r2["notes"]
     r2["patched_main_sha256"], r2["update_sha256"] = sha(img), sha(update)

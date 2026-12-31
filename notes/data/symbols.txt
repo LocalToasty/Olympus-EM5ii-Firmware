@@ -27,6 +27,20 @@ setting 319   histogram_shadow_level    sure  MODE_HISTOGRAM_SHADOW_LEVEL; the l
 setting 815   custom1_highlight_shadow  sure  MODE_RECINFO_PATTERN_CUSTOM1_HIGHLIGHT_SHADOW; puts the warning on the Custom1 live view screen
 0x604ddad9    gamma_select        sure    a0 = image request; picks the RGB curves by colour mode (bytes 8-11); the hook at 0x604de05f sits on a call to it
 0x60607904    gamma_flat_curve    likely  256 u16, 0..1023; gamma_select's only curve for colour mode 2000 (Flat, by its shape); 2001 has no case and gets the default curve
+0x602a60f9    setting_set_ntfy    likely  d0 = setting id, d1 = value: the setter the rules use, tells others of the change; notes/65
+0x602aa7c2    tele_factor_rule    sure    runs when setting 34 changes; writes setting 33: 200 when on, 100 when off; notes/65
+0x607b274e    tele_is_on          sure    1 when setting 34 = 1 and setting 33 > 100
+0x602e7643    frame_zoom_scale    likely  inside a routine that scales frames on the screen by setting 33 / 100, whole numbers only; 0x602e8f32 the same
+setting 33    digital_zoom        sure    MODE_DIGITAL_ZOOM; the Digital Tele-converter's factor in percent
+setting 34    digital_zoom_onoff  sure    MODE_DIGITAL_ZOOM_ONOFF; 1 = Digital Tele-converter on
+0x607b729a    magnify_frame_tele  likely  the Magnify frame's corners while the converter is on; d1 = setting 33, cut to whole numbers; notes/65
+0x607b7092    tele_factor_int     sure    a1 = where to; setting 33 / 100 as a whole number, 1 when the converter is off
+0x607b7fed    magnify_table_get   likely  the frame table for the Magnify rate and Image Aspect; another set while the converter is on, for 2x
+0x60cef74a    magnify_rate_index  sure    300, 500, 700, 1000, 1400 -> 1 to 5, else 0
+0x607b21db    magnify_frame       sure    the green Magnify frame's corners on the screen; d0 = rate in percent, a0 = object; notes/65
+0x607b12ff    magnify_box_frame   sure    the frame in the overview box of the magnified view, and which arrows can still move it; notes/65
+0x607b6897    magnify_corners     sure    d0 = rate, a1 = middle (100 added to it), d1 = where to: 8 words in 1/200 of the picture; notes/65
+0x607b19e1    magnify_touch_area  likely  the touch area around the Magnify frame; doubles the picture's size when the tele-converter is on; notes/65
 0x602d4211    wait_event          sure    the next event for a task, in d0; the half-press task's call is at 0x606cd4a8; notes/69
 0x60bc57e0    gui_get_string      sure    d0 = string id -> a0 = its text (UTF-16) in the camera's language; notes/69
 0x60bc57f7    gui_get_language    likely  d0 = the language's number (0x615e9b08); notes/69

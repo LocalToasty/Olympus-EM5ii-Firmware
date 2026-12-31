@@ -233,7 +233,7 @@ premf_save:                      # d0 = a side, d1 = its new distance. call [d2]
 premf_get:                       # the getter wrapper 0x602d6bcd (d0 = setting id): PreMF's flags, settings 2001 and 2002, a fourth
 	mov d0,d1                # AF-group member after 290 / 1019 / 1024 and 537 / 538 / 539 (the store has neither), from
 	exthu d1                 # premf_word. PreMF is S-AF's own {0, 0, 0} plus this flag, which reads 0 while 290 (537)
-	cmp CF_FIRST,d1          # (Custom Features' rows, 2287-2292 and CF_HALF: block.s; only the stock Accessory Port rows read them)
+	cmp CF_FIRST,d1          # (Custom Features' rows, 2287-2292, CF_HALF and CF_TELE: block.s; only the stock Accessory Port rows read them)
 	bcs 5f
 	cmp CF_FIRST+6,d1
 	bcc 6f
@@ -241,6 +241,8 @@ premf_get:                       # the getter wrapper 0x602d6bcd (d0 = setting i
 	call cf_get,[d2,d3],12
 	ret [d2,d3,a2],20
 6:	cmp CF_HALF,d1
+	beq 7b
+	cmp CF_TELE,d1
 	beq 7b
 	cmp PK_ROW,d1            # the page Extra Look Packs: rows that only show a text (ext/packpage.s)
 	bcs 5f
@@ -279,6 +281,8 @@ premf_set:                       # the setter 0x602d6c2e (d0 = id, d1 = value): 
 	cmp CF_FIRST+6,d2
 	bcs 4f
 	cmp CF_HALF,d2
+	beq 4f
+	cmp CF_TELE,d2
 	bne 5f
 4:	mov d2,d0
 	call cf_set,[d2,d3],12
@@ -306,7 +310,14 @@ premf_set:                       # the setter 0x602d6c2e (d0 = id, d1 = value): 
 	xor d2,d0
 4:	call premf_put,[],4
 	ret [d2,d3,a2],20
-1:	mov d1,a2                # the 7 bytes the jmp replaced
+1:	cmp 33,d2                # the Digital Tele-converter goes on at 200 %: the factor of its Custom Features row (block.s)
+	bne 6f
+	cmp 200,d1
+	bne 6f
+	call tele_pct,[d2,d3],12
+	mov d0,d1
+	mov d2,d0
+6:	mov d1,a2                # the 7 bytes the jmp replaced
 	mov d0,d2
 	clr d0
 	mov d0,(4,sp)
