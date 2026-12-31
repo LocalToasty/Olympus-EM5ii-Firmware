@@ -1,9 +1,22 @@
 # E-M5 Mark II 4.1: stock routines and settings we have identified (format and rules: AGENTS.md, "Naming firmware addresses")
 0x60076bc6    prop_get            sure    d0 = descriptor, d1 = index, a0 = object or 0; notes/45
 0x602d6bc4    setting_get         sure    d0 = setting id
+0x605dcd34    is_manual_mode      likely  d0 = setting 24; 1 for 6, 58 and 90, else 0
+0x605dd982    ae_get_exp_comp     sure    d0 = setting 24; setting 2's value, but 0 when is_manual_mode (called in om-emu: 3, 4, 5, 6, 58, 90)
+0x606d3e6c    ev_number_choice    sure    the EV number and the exposure bar on the live view screen: setting 3004 in modes 6 and 90, else setting 2; also setting 2 in mode 6 when 15210 is 1; from 0x606d3e9b on it works with the value in d0
+0x605dda60    ae_get_iso          likely  setting 6 (0 = Auto); a fixed value instead when Auto and the flag 0x618acc08 is 1
+0x602e7d8c    bracket_ev_list     likely  the AE bracketing frames around the same choice; not the bar
+0x60af2390    ev_choice_other     likely  the same choice, reached through the pointer at 0x60d874f8; did not run on the live view screen
 0x607aff44    focus_ring_notify   sure    CapTak_NotifyTurnFocusRingObserver, a0 = this; likely called for every turn the lens task reports; notes/49
 0x60ba86d8    focus_ring_event    sure    handler of OLY_CHANGE_FOCUS_RING (0x1020000) when idle, a0 = app, a1 = event; starts MF Assist if rule 78 allows it; others: 0x60ba8769, 0x60ba87e7; notes/49
 0x6182d0d2    focus_ring_gate     sure    1 = the lens task reports the focus ring; set by lens command modes 1 and 3, cleared by 2; notes/49
+setting 2     exposure_comp       sure    signed, 256 = 1 EV; property 0x80b; one value for all modes, kept through a turn to M
+setting 6     iso                 sure    0 = Auto
+setting 24    shooting_mode       sure    3 P, 4 A, 5 S, 6 M, 7 iAUTO; property 0xc011
+setting 112   iso_auto_upper      sure    256 per EV, 2304 = ISO 1600 (blank camera); set in om-emu, notes/63
+setting 239   iso_auto_range      likely  1 = no Auto ISO in M (the ISO rule at 0x60373730 then forces 200)
+setting 3004  m_meter_reading     likely  how far off the exposure is, shown as the EV number in M; signed, 256 = 1 EV
+setting 15210 movie_state         likely  property 0xea51; 1 limits exposure_comp to +-3 EV (rule 0x60373c30)
 0x602cc201    Disp_SetHiSh        likely  a0 = parameters; checks and logs the highlight / shadow warning's layer, levels and colours (named by its log strings)
 0x60301f81    hilight_set_regs    sure    a0 = {layer and levels}, a1 / d0 = the two colours; stores 0x9c000250 bit 0, 0x9c000254 (levels), 0x9c000258 and 0x9c00025c (colours). The display unit most likely compares the shown picture's Y (om-emu, A-HILIGHT-3)
 0x60301fe8    hilight_set_modes   sure    a0 = {highlight, shadow} modes; bits 0x330 of 0x9c000250

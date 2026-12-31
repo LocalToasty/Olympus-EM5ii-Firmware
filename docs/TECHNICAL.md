@@ -771,6 +771,12 @@ While looks are loaded, a screen of our own takes the Color Creator wheel's plac
 **Checked:** 24 om-emu tests, 58 offline checks of the loader and all pre-flash checks. On the camera, 2026-12-27, build by build (L12b to L14d; Panasonic 20 mm in the last): the slots, saving from slots 1
 and 2, updating, deleting, My Looks after a power cycle, a photo with look 31, Preset MF; with L14e a B&W look saved and used for a photo. With L15f, 2026-12-29: looks saved as they are, and a long name.
 
+### Exposure compensation in M (L15l, not flashed)
+
+In M with Auto ISO, the compensation set in P, A or S stays active, and the EV number and bar show it. While Auto ISO is stopped at one of its limits they
+show the exposure one gets: the compensation plus the meter reading (L16d; before, the meter reading alone). With a fixed ISO, the meter reading, as stock. Needs *ISO-Auto: All*. Two stubs in freed help texts, no feature block (hooks 37 and 38).
+Details and the camera test: [`notes/63`](../notes/63-exposure-comp-in-m.md).
+
 
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
@@ -873,7 +879,9 @@ With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and th
 | 34 | `0x6047c960` → `t_ftaf` → block | `premf_ftaf` (L15a): Full-time AF reads as Off in P-MF ([Aperture preview](#aperture-preview-l15a-to-l15c)) |
 | 35 | inside `0x60148f1f` (`0x60148f79`, `0x60148fb9`, `0x60148ffe`) → block | `land_pv` (L15b, L15c): the lens command for the aperture carries the lens's position in P-MF |
 | 36 | `0x60ca0e41` → `t_half` → block | `ext_half` (L15g): what live view shows while half-pressed ([Hide Info on Half-Press](#hide-info-on-half-press-l16i)) |
-| 39 | `0x607aff44` → `t_ring` (`0x6062fdf4`) → block | `ext_ring` (L16e): the focus ring was turned; the distance bar as MF Assist |
+| 37 | `0x605dd988` → `t_comp` (`0x605f96ac`) | L15l: the metering's compensation is not dropped in M with Auto ISO ([Exposure compensation in M](#exposure-compensation-in-m-l15l-not-flashed)) |
+| 38 | `0x606d3e8d` → `t_evnum` (`0x6062fdf4`) | L15l: the EV number and bar in M with Auto ISO show compensation, plus the meter reading at an ISO limit (L16d) |
+| 39 | `0x607aff44` → `t_ring` (`0x6062fe38`) → block | `ext_ring` (L16e): the focus ring was turned; the distance bar as MF Assist |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
@@ -963,8 +971,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe (L16l-3.json) and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L16l-3/ and run every pre-flash check:
+# writes the image, the recipe (L16l-4.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16l-4/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1015,7 +1023,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-3, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-4, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1063,6 +1071,9 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L15g | L15f plus *Info by half-pressing*, with three values (now [Hide Info on Half-Press](#hide-info-on-half-press-l16i)). Test build, version text `1.3.0-half3` | om-emu and all pre-flash checks: **PASS**; the setting tested on the camera 2026-12-29 |
 | L15n | L15g plus the exposure for about a second after a dial turn while half-pressed. Test build, version text `1.3.0-half7` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
 | L15m | L15g plus Distance Bar: Off / Always / As MF Assist ([`notes/49`](../notes/49-custom-features-menu.md)). Test build, version text `1.3.0-bar5`. | om-emu and all pre-flash checks: **PASS**; not flashed yet |
+| L15l | L15f plus [exposure compensation in M](#exposure-compensation-in-m-l15l-not-flashed) ([`notes/63`](../notes/63-exposure-comp-in-m.md)) | om-emu and all pre-flash checks: **PASS**. **Not flashed** |
+| L16c | L15n, L15m and L15l together, without the looks list, its editor, extra packs, My Looks and Film (`LOOKS_UI = 0`): the wheel is stock and picks looks 1 to 29. L16a and L16b are the steps between, never meant for the camera. Test build, version text `1.3.0-maru3` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
+| L16d | L16c with the number in M at an ISO limit as compensation plus meter reading. Test build, version text `1.3.0-maru4` | om-emu (`expmcheck`), all pre-flash checks and a RAM test of the exposure compensation part: **PASS**; not flashed yet |
 | L16e | L16d with the distance bar as MF Assist on every turn of the focus ring, Magnify and Peaking on or off ([`notes/49`](../notes/49-custom-features-menu.md)). Test build, version text `1.3.0-maru5` | om-emu (`barringcheck`) and all pre-flash checks: **PASS**; not flashed yet |
 | L16i | L16e with Info by half-pressing simplified to [Hide Info on Half-Press](#hide-info-on-half-press-l16i), Off / On, as offered upstream (L15o, L17c): No change is gone, and On hides the distance bar in MF and Preset MF too. Test build, version text `1.3.0-maru6` | om-emu (`halfinfo*`, `bar*`) and all pre-flash checks: **PASS**; not flashed yet |
 | L7 | plugin layer | replaced by L6o's feature block |

@@ -94,6 +94,7 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 
 - `stubs.s` is all that stays in the image: each hook site jumps to a stub, which jumps into the block if the state word
   `0xa1c18af4` holds its address, and otherwise runs the stock instructions it replaced.
+  Exception: `t_comp` and `t_evnum` (exposure compensation in M) hold their whole feature and run without the block, from power-on.
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My

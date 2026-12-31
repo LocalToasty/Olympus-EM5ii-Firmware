@@ -7,7 +7,7 @@ The firmware is built in layers, each on top of the last:
 
 1. **The look engine** (up to L6h): `cc_stub.s`, built by `build.sh` and checked step by step by `flash_ladder.py`.
 2. **Small steps** (L6i1 to L6n): the distance bar, white balance, UP on Color Creator and the wheel's MENU, one `make_*.py` each.
-3. **The feature block** (L6o to now, L16l-3): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
+3. **The feature block** (L6o to now, L16l-4): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
 
 ## Build and check (host only, never flashes)
 
@@ -63,6 +63,7 @@ camera's time: om-emu's clock stands still but for their waits and inputs, so ho
 | `holdcheck.mjs` | That the list stays open |
 | `noenginecheck.mjs` | A build with `LOOKS = 0`: `LOOKS.BIN` is not read, Color Creator is Olympus's, no Looks Pack row, the camera goes on after Screenshot (look for its file with `card.mjs ls`) |
 | `nolookscheck.mjs` | A build with `LOOKS = 1` and `LOOKS_UI = 0`: no Extra Look Packs row, the stock wheel picks the looks |
+| `expmcheck.mjs` | Exposure compensation in M with Auto ISO: exposure, limits, what the EV number shows (also needs the scene file) |
 | `lookinfotest.mjs`, `wheelkeys.mjs` | Helpers: run a list of key presses on the wheel with screenshots; show what each key does there |
 
 ## The look engine
