@@ -559,13 +559,13 @@ If any check fails, the state word becomes 1 and the camera goes on without the 
 | 1 | tried, no valid block: stays on the stock path |
 | else | the block's address |
 
-**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 25 entries of 16 B (23 until L15f), then code, icons, texts and the
-relocation table. 15,872 B are stored; with the tables built behind them at load, 36 B of the heap block are left (L15f). Most tables, the largest
+**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 26 entries of 16 B (23 until L15f), then code, icons, texts and the
+relocation table. 15,456 B are stored; with the tables built behind them at load, 400 B of the heap block are left (L16k); without the film looks 15,198 B and 672 B (L16l). Most tables, the largest
 being the setting bar (2,704 B) and the menu index (1,440 B), are built in a second heap block (since L6t; L10a asks for 10,796 B). If that one can't be had, the block declines and the camera stays stock.
 
 **The second block** (`E11Y`, since L10a; [`notes/46`](../notes/46-flash-ext-loader.md)). New code goes into a second block of up to 32 KiB at flash `0x41420000`, in the same format. The first
 block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks, Film's pictures and the lens at rest in P-MF: 17,134 B stored and 32,736 B at run
-time, which leaves 32 B (L15f). From L16c on it is built without the looks part (`LOOKS_UI = 0` in `make_ext.py`): 398 B stored, 32,316 B left (L16c). Without the block, or if it fails its check, the rest works and the wheel is stock.
+time, which leaves 32 B (L15f). From L16c on it is built without the looks part (`LOOKS_UI = 0` in `make_ext.py`): 564 B stored, 32,188 B left (L16k). Without the block, or if it fails its check, the rest works and the wheel is stock.
 
 **Hook shape.** Each hook site jumps to a small stub in the image. If the state word holds an address, the stub jumps to its entry in the block; if
 not, it runs the stock instructions it replaced and goes back. A stub sits in a section that boot loads no later than its hook's
@@ -619,6 +619,8 @@ except as a constant (2287 only in the Accessory Port's own row code, which this
 
 Since L11b Extra Look Packs is 2290, Looks Pack 2291 and Firmware 2292. L15g adds [Hide Info on Half-Press](#hide-info-on-half-press-l16i), 2317: 2293-2297 are rows of Olympus's own menus, and 2298 is Reduce AF Hunting in 1.4.0-alpha.1. L16g adds Digital Tele-converter, 2318: 1.1x to 2.0x, default 2.0x. `premf_set` puts the row's factor in place of 200 when the camera
 sets setting 33, so without the block the converter is Olympus's 2x ([notes/65](../notes/65-digital-tele-converter.md)).
+L16k adds [Minimum Shutter Speed](#minimum-shutter-speed-l16k), 2308, kept in element 3 of the property below.
+
 **The setting.** One u16, property `0x919` element 2, a spare slot already used for Preset MF's distances
 ([notes/45](../notes/45-preset-mf-backport.md)). The top four bits are the tag 5 (builds without the tele-converter row want `0x50` in the high byte and read a store with a tele-converter factor other than 2.0x as untagged); untagged means the defaults (bit 1 only),
 so a camera that never opened the tab behaves as 1.1.2. Bits: 1 distance bar (with `0x80`: as MF Assist), 2 any-lens stacking, 4 no time limit, `0xf00` the tele-converter's factor (1 to 9 = 1.1 to 1.9, 0 = 2.0).
@@ -632,8 +634,8 @@ reads the word for the other code.
 | `0x60c6bccb` / `0x60c6bcd0`, `0x60c6bcdb` / `0x60c6bce0` | visible-tab count and list: 4 tabs from `0x60f51c90` (Custom Menu hidden), 5 from `0x60f51c98` (shown) | 5 from `0x60f51ca2`, 6 from `0x60f51cac`: the stock lists that include tab 4 |
 | `0x60f51ca8`, `0x60f51cb4` | those lists end 4, 5 | 5, 4: Custom Features shows last, after Setup |
 | `0x60c8db51`, `0x60c8ddf2` | tab 4 drawn by the Accessory Port's own code (4) | by the generic code, as tabs 0-2 and 5 (9) |
-| `0x60f53bd8` | tab 4's row ids: 3 (`0x8ef`-`0x8f1`) | `{count << 16, cf_ids}`: our ids (five, six since L11b, seven since L15g; six again without Extra Look Packs, L16c). This record is the only thing that drops ids not in it |
-| `0x60f51098` +16 (list A) | none | `cf_style`: five 12-byte `{3 = picker, id, 0}` entries (the reader at `0x60c469b2` steps 12 bytes) |
+| `0x60f53bd8` | tab 4's row ids: 3 (`0x8ef`-`0x8f1`) | `{count << 16, cf_ids}`: our ids (five, six since L11b, seven since L15g; six again without Extra Look Packs, L16c; eight with L16k, so on two pages). This record is the only thing that drops ids not in it |
+| `0x60f51098` +16 (list A) | none | `cf_style`: six 12-byte `{3 = picker, id, 0}` entries (the reader at `0x60c469b2` steps 12 bytes) |
 | `0x60f51098` +24 (list B) | Accessory Port submenus | `cf_none`: the two status rows, `{0, id, 0, 15, 2, 0}` (type 1 would open a submenu; a count of 0 traps) |
 | `0x60f51098` +32 (list C) and `0x60f4df4c` | 3 Accessory Port entries | six `{2, value << 16 \| id, t_tog k}`: what Off and On write. Since L11b the entries are in the block and `0x60f4df4c` is stock again ([Extra look packs](#extra-look-packs-l11b)) |
 | `0x60e41e34` + `0x144 k` (15 copies), entries 5 / 11 / 17 | tab 4's normal / current / dim images 31 / 37 / 25 | 4402 / 4402 / 4403: our icon |
@@ -778,6 +780,15 @@ In M with Auto ISO, the compensation set in P, A or S stays active, and the EV n
 show the exposure one gets: the compensation plus the meter reading (L16d; before, the meter reading alone). With a fixed ISO, the meter reading, as stock. Needs *ISO-Auto: All*. Two stubs in freed help texts, no feature block (hooks 37 and 38).
 Details and the camera test: [`notes/63`](../notes/63-exposure-comp-in-m.md).
 
+### Minimum Shutter Speed (L16k)
+
+*Custom Features › Minimum Shutter Speed*, id 2308: Stock, 1/30, 1/60, 1/125, 1/F. Record: [`notes/66`](../notes/66-minimum-shutter-speed.md).
+
+- **Stock.** The exposure plan (`0x605b46b0`-`0x605b46fb`) works out the slowest shutter speed Auto ISO holds: 1/(2 x focal length), at least 1/32, then not slower than Flash Slow Limit (setting 174) and
+  not faster than the flash sync speed, which wins. The electronic shutter's is 1/20, flash or not.
+- **Ours.** Hook 41 sits before those two limits. In P and A (not iAUTO, which plans as P), with no flash to fire, no movie and no High Res Shot, the choice is the limit instead; 1/F is the value as it comes. Else the replaced instructions.
+- **The setting** is element 3 of property `0x919`: `0x5300` + 0 to 4. Anything else reads as Stock. A build without the row leaves it alone.
+- **Without the second block** the hook does what stock did.
 
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
@@ -884,6 +895,8 @@ With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and th
 | 38 | `0x606d3e8d` → `t_evnum` (`0x6062fdf4`) | L15l: the EV number and bar in M with Auto ISO show compensation, plus the meter reading at an ISO limit (L16d) |
 | 39 | `0x607aff44` → `t_ring` (`0x6062fe38`) → block | `ext_ring` (L16e): the focus ring was turned; the distance bar as MF Assist |
 | 40 | `0x607b21ff` → `t_frame_at` (in `.s3b`, after `t_ring`); calls at `0x607b1334` and `0x607b2234` → `t_spread` (`0x605f96ea`) | the Magnify frame and the overview box's at any Digital Tele-converter factor (notes/65); no block needed |
+| 41 | `0x605b46da` → `t_minss` (`0x6063dc2e`) → block → second block | `ss_plan` (L16k): the slowest shutter speed Auto ISO holds ([Minimum Shutter Speed](#minimum-shutter-speed-l16k)) |
+| 42 | `0x60c8dbf5` → `t_page`, `0x60c8dc38` → `t_slot` (after `t_minss`) | a menu tab with more than 7 rows, in pages (L16k; [notes/49](../notes/49-custom-features-menu.md)); no block needed |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
@@ -973,8 +986,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe (L16l-5.json) and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L16l-5/ and run every pre-flash check:
+# writes the image, the recipe (L16l.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16l/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1025,7 +1038,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-5, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1080,6 +1093,8 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L16g | L16e plus the Custom Features row Digital Tele-converter and the Magnify frames at any factor ([notes/65](../notes/65-digital-tele-converter.md)). Test build, version text `1.3.0-tele1` | om-emu and all pre-flash checks: **PASS**; the frames and the crop at 1.5x in RAM tests on the camera: **PASS**; flashed (2026-12-31), works on the camera |
 | L16i | L16e with Info by half-pressing simplified to [Hide Info on Half-Press](#hide-info-on-half-press-l16i), Off / On, as offered upstream (L15o, L17c): No change is gone, and On hides the distance bar in MF and Preset MF too. Test build, version text `1.3.0-maru6` | om-emu (`halfinfo*`, `bar*`) and all pre-flash checks: **PASS**; not flashed yet |
 | L16j | L16i and L16g together. Test build, version text `1.3.0-maru7` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
+| L16k | L16j with *Minimum Shutter Speed* ([`notes/66`](../notes/66-minimum-shutter-speed.md)) and a second page for the eighth Custom Features row. Test build, version text `1.3.0-maru8` | om-emu (`minsscheck`, `menurows`, the tests of all other rows) and all pre-flash checks: **PASS**; not flashed yet. *Minimum Shutter Speed* on L16i (version text `1.3.0-ss2`): flashed (2026-12-31), works on the camera |
+| L16l | L16k without the film looks (`LOOKS = 0` in `make_ext.py`; [notes/69](../notes/69-without-film-looks.md)): the engine, its hooks and the white balance rules are Olympus's bytes again. Test build, version text `1.3.0-maru9` | om-emu (`noenginecheck`, all tests of the kept features) and all pre-flash checks: **PASS**; flashed 2026-12-31, the user reports that it works on the camera (no list of what was tried) |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).

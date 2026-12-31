@@ -94,13 +94,13 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 
 - `stubs.s` is all that stays in the image: each hook site jumps to a stub, which jumps into the block if the state word
   `0xa1c18af4` holds its address, and otherwise runs the stock instructions it replaced.
-  Exception: `t_comp` and `t_evnum` (exposure compensation in M), and `t_spread` and `t_frame_at` (the Magnify frames at any Digital Tele-converter
-  factor), hold their whole feature and run without the block, from power-on.
+  Exception: `t_comp` and `t_evnum` (exposure compensation in M), `t_spread` and `t_frame_at` (the Magnify frames at any Digital Tele-converter
+  factor), and `t_page` and `t_slot` (a menu tab with more than 7 rows) hold their whole feature and run without the block, from power-on.
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My
-  Looks and Film. New code goes into the second part; 992 B of run-time space are left in the
-  first, 32,316 B in the second.
+  Looks and Film. New code goes into the second part; 672 B of run-time space are left in the
+  first, 32,188 B in the second.
 - `LOOKS` in `make_ext.py` is 0: no film looks at all. `without_looks()` gives the engine's places (`LOOK_SPANS`) and the white balance rules back to Olympus
   and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. With 1,
   `LOOKS_UI` counts:

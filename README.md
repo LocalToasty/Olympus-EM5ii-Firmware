@@ -462,9 +462,11 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Hide Info on Half-Press | Off | *Not in a release yet.* On hides all information in live view while the shutter button is half-pressed ([below](#hide-info-on-half-press)) |
 | Digital Tele-converter | 2.0x | *After 1.3.0.* How far Olympus's Digital Tele-converter enlarges when it is on: 1.1x to 2.0x. The icon says x2 at any factor |
+| Minimum Shutter Speed | Stock | *After 1.3.0.* The slowest shutter speed in P and A before Auto ISO goes up ([below](#minimum-shutter-speed)) |
 | Firmware | | This firmware's version |
 
 Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2, and the list has slots B&W, 1 and My Looks.
+
 ### Hide Info on Half-Press
 
 *Not in a release yet.* In stock firmware a half-press brings the exposure back, even on the Image Only screen, and most of it stays for about 5 seconds.
@@ -483,6 +485,19 @@ Your INFO screen is back as soon as you let go. Off, the default, is as in stock
 - **Dials** work while half-pressed. Turn one, and the exposure line appears for about a second: shutter speed, aperture, exposure compensation, ISO and focal length.
 - **Distance bar:** it is hidden too, in every focus mode. In the self timer's countdown it is hidden until the photo.
 - **Movie and Photo Story** have screens of their own and stay as in stock firmware.
+
+### Minimum Shutter Speed
+
+*New after 1.3.0, not in a release yet.* In P and A with Auto ISO the camera keeps a slowest shutter speed and raises ISO first. *Custom Features › Minimum Shutter Speed* sets it:
+
+| Value | Slowest shutter speed before ISO goes up |
+| --- | --- |
+| **Stock** (default) | mechanical shutter: 1/F, but no slower than *Flash Slow Limit* (1/60 unless you changed it) and no faster than *Flash X-Sync* (1/250). Electronic shutter: 1/20 with every lens |
+| **1/30, 1/60, 1/125** | this speed, with either shutter and every lens |
+| **1/F** | one over the focal length in 35 mm terms: 1/50 at 25 mm, 1/150 at 75 mm. 1/30 at 16 mm and wider |
+
+- **In very dark scenes** the shutter still gets slower, once ISO has reached the upper limit of *ISO-Auto Set*.
+- Flash, movies, High Res Shot and all other modes are as stock.
 
 
 ## Make and share looks

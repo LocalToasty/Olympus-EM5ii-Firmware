@@ -134,3 +134,11 @@ Asked for by the user: the bar should go by itself, as magnify and peaking do, a
 - **Camera, RAM test on L16d, 2026-12-30 (C):** two sectors, the same hook (`0x607aff44`), whose code only sets stock's word `0x61983c24` to 1. The user was asked to turn the ring in MF, half-pressed,
   S-AF+MF and plain S-AF, with Magnify and Peaking off, and reports that the bar "appears correctly". So the camera calls the notifier without the two settings. The bar stayed up, as nothing in the
   test takes it away; the count-down of L16e has run in om-emu only, where `barringcheck` calls the notifier itself.
+
+## More than seven rows (L16k)
+
+With an eighth row the first one lost its name and showed "-m Firmware". Stock has two drawers for a tab's rows: `0x60c8dd85`, for tabs 3 and 4, has pages of seven but shows no values;
+`0x60c8da87`, for the others and since L7a for ours, shows values but has seven slots and no pages, so it wrote row 8 into the memory behind the slots. No stock tab with values has more than seven rows.
+
+`t_page` (`0x60c8dbf5`) starts its loop at the chosen row's page and stops after seven; `t_slot` (`0x60c8dc38`) makes the row a slot. With the tab icon chosen, the first page shows. The cursor, the scroll bar, the pickers and the help follow pages by themselves.
+Tabs with up to seven rows are drawn as before (the first five rows of tabs 0 to 4: the same pixels as L16j). Test: `ext/menurows.mjs`; since L16l (no Looks Pack row, notes/69) the tab has seven rows, so it tests the second page only in a build with `LOOKS = 1`. All other menu tests read only values, and passed with the broken picture.

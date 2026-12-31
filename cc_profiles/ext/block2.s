@@ -13,7 +13,7 @@
 	.long	0
 	.long	b2_init				/* +16 */
 	.long	land_ev				/* +20 after P-MF moved the lens by distance (land.s) */
-	.long	0				/* +24 free */
+	.long	ss_plan				/* +24 the slowest shutter speed Auto ISO holds (minss.s) */
 	.if	LOOKS_UI
 	.long	b2_ev				/* +28 on every GUI message (grain.s) */
 	.long	0				/* +32 free */
@@ -81,4 +81,5 @@ film_symb:
 	.equ	film_symn,	. - film_symb - 4
 	.endif
 	.include	"land.s"
+	.include	"minss.s"
 	.balign	4
