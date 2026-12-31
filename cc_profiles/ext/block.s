@@ -34,8 +34,8 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	CF_NROWS,	4 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
-	.equ	CF_NACTS,	6 + LOOKS_UI
+	.equ	CF_NROWS,	5 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
+	.equ	CF_NACTS,	8 + LOOKS_UI
 	.equ	CF_NPAGE,	2 * LOOKS_UI
 	.equ	B_CF_NAMES,	B_LVL + 96		/* 12 each: Custom Features' row names, rebuilt in ext_init */
 	.equ	B_CF_HELPS,	B_CF_NAMES + 12 * CF_NROWS	/* their help texts, right after the names */
@@ -49,7 +49,7 @@
 	.equ	cf_names,	B_CF_NAMES
 	.equ	cf_helps,	B_CF_HELPS
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49) */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), and CF_HALF: 2293-2297 are Olympus's rows */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16, "P" + bits */
 
 	.section .header, "ax"
@@ -104,10 +104,13 @@ ext_entries:
 	PLAIN	ext_hls				/* 20 an event of the half-press task */
 	ENTRY	ext_act				/* 21 the menu's list of actions */
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
+	ENTRY	ext_half			/* 23 live view's layout: Hide Info on Half-Press */
 
 	.text
 	.balign	4
 find_at:	.long	0
+half_left:	.long	0			/* ext_half's redraws left with the exposure line. Set by another task: uncached, like find_at, so not beside cached data */
+	.equ	HALF_REDRAWS, 6			/* about 1.1 s in om-emu */
 
 	.if	LOOKS
 /* 0x60bb09b4, a symbol's picture: d0 = 4 x its number, a0 = the table; its record to (16,sp). Color Creator's (0x7d) is Film's while there are looks */
@@ -140,8 +143,15 @@ ext_find:
 ext_hls:
 	cmp	0x02000100,d0
 	beq	1f
-	retf	[],0
-1:	add	-4,sp
+	add	-0x02031902,d0			/* a click of a command dial: 0x02031902 main, ..03 sub */
+	cmp	1,d0
+	bhi	3f
+	mov	HALF_REDRAWS,d0
+	mov	d0,(half_left + 0x40000000)
+3:	retf	[],0
+1:	clr	d0				/* a click before the press is none, also if live view has not redrawn since */
+	mov	d0,(half_left + 0x40000000)
+	add	-4,sp
 	mov	(b2_sync),d0
 	cmp	0,d0
 	beq	2f
@@ -563,7 +573,8 @@ ext_rec:
 	jmp	REC_1740
 3:	jmp	REC_7200
 
-/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs. Not saved
+/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs,
+   0x20 Hide Info on Half-Press (0x10 is Reduce AF Hunting in 1.4.0-alpha.1). Not saved
    yet: 1. call [d2,d3],12 */
 	.global	cf_bits, cf_get, cf_set, cf_area
 cf_bits:
@@ -587,8 +598,14 @@ cf_get:
 	cmp	4,d2
 	bcs	5f
 	.if	LOOKS
+	beq	2f
+	.endif
+	cmp	CF_HALF - CF_FIRST,d2
 	bne	4f
-	call	cf_looks,[d2,d3],12		/* Looks Pack: its text again, as LOOKS.BIN may have loaded since the menu was
+	mov	5,d2				/* CF_HALF's bit is the sixth */
+	bra	5f
+	.if	LOOKS
+2:	call	cf_looks,[d2,d3],12		/* Looks Pack: its text again, as LOOKS.BIN may have loaded since the menu was
 						   built (the builder runs once: opened before the first half-press, the row kept "Not loaded") */
 	.endif
 4:	clr	d0
@@ -604,8 +621,11 @@ cf_set:
 	mov	1,d1
 	add	-CF_FIRST,d2
 	cmp	4,d2
-	bcc	9f				/* status rows: nothing to store */
-	and	d1,d3
+	bcs	3f
+	cmp	CF_HALF - CF_FIRST,d2
+	bne	9f				/* status rows: nothing to store */
+	mov	5,d2
+3:	and	d1,d3
 	asl	d2,d3
 	asl	d2,d1
 	not	d1
@@ -650,6 +670,8 @@ ext_subitems:
 	mov	2,d3				/* how many values (stock sets d3 before it reads it) */
 	cmp	4,d0
 	bcs	1f
+	cmp	CF_HALF - CF_FIRST,d0
+	beq	1f
 8:	mov	a0,(4,sp)			/* what the jmp replaced */
 	mov	a0,d0
 	add	70,d0
@@ -705,6 +727,61 @@ ext_subitems:
 	mov	(4,sp),d0
 	mov	d0,mdr
 	jmp	SUBITEMS_RET
+/* 0x60ca0e41, where live view's builder (0x60ca0a39, a3 = its object) picks the layout (+1908, a0 = its address) from the INFO setting ((4,sp)).
+   (8,sp) = its own copy of the app's data, filled anew for each build: +24 = 3 while the shutter is half-pressed, 4 for 5 s after on Image Only.
+   On: not half-pressed, for all that is drawn, and layout 0, Image Only (notes/62). d3 = 1 there, d1 and d2 are free */
+ext_half:
+	mov	(8,sp),a1
+	mov	(24,a1),d0
+	cmp	3,d0
+	beq	3f
+	clr	d1				/* a dial counts only while half-pressed */
+	mov	d1,(half_left + 0x40000000)
+	cmp	4,d0
+	bne	1f
+3:	mov	a0,d2
+	mov	CF_HALF,d0
+	call	cf_get,[d2,d3],12
+	mov	d2,a0
+	cmp	0,d0
+	beq	1f
+	mov	(8,sp),a1
+	mov	(24,a1),a0
+	cmp	3,a0				/* a click may have come since the clear above */
+	bne	6f
+	mov	(half_left + 0x40000000),d1
+	add	-1,d1
+	bcc	6f				/* no carry: it was 0 */
+	mov	d1,(half_left + 0x40000000)
+	bra	5f				/* stock's half-press on Image Only, its exposure line */
+6:	clr	d1
+	mov	d1,(24,a1)
+	mov	d1,(936,a3)			/* set from it further up */
+	cmp	3,a0				/* in the 5 s after a release the screen may be another by now: its own layout */
+	bne	4f
+5:	mov	d2,a0
+	clr	d0
+	jmp	HALF_SET
+4:	mov	d2,a0
+1:	mov	(4,sp),a1			/* the five bytes the jmp replaced */
+	mov	(a1),d0
+	cmp	3,d0
+	jmp	HALF_BACK
+/* half_bar -> d0 = 1: no distance bar now. Hide Info on Half-Press is On and the shutter half-pressed.
+   (0x615e78dc) = the app's data, 0 = not made yet; +48 as in ext_half. call [],4 */
+	.global	half_bar
+half_bar:
+	mov	(0x615e78dc),a0
+	cmp	0,a0
+	beq	8f
+	mov	(48,a0),d0
+	cmp	3,d0
+	bne	8f
+	mov	CF_HALF,d0
+	call	cf_get,[d2,d3],12
+	ret	[],4
+8:	clr	d0
+	ret	[],4
 /* an action, called by it with a2 = the entry found: the setting to its value. d0 = 0: the menu goes on as usual */
 cf_act:
 	add	-4,sp
@@ -1030,6 +1107,8 @@ cf_pick:
 	.hword	CF_FIRST+3, 2
 	.long	cf_offon
 	.endif
+	.hword	CF_HALF, 2
+	.long	cf_offon
 	.if	LOOKS
 	.hword	CF_FIRST+4, 1
 	.long	cf_c3
@@ -1059,6 +1138,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.if	LOOKS_UI
 	ROW	3, "Extra Look Packs"
 	.endif
+	ROW	CF_HALF - CF_FIRST, "Hide Info on Half-Press"
 	ROW	5, "Firmware"
 	ROW	0, "The focus distance bar in live view."
 	ROW	1, "Focus stacking with any lens."
@@ -1069,8 +1149,9 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.if	LOOKS_UI
 	ROW	3, "On: more looks on the rear dial."
 	.endif
+	ROW	CF_HALF - CF_FIRST, "On: hides all while half-pressed."
 	ROW	5, "This firmware's version."
-	.byte	0x00, 0x40, 0x01, 0x41, 0x02, 0x42
+	.byte	0x00, 0x40, 0x01, 0x41, 0x02, 0x42, 0x1e, 0x5e
 	.if	LOOKS_UI
 	.byte	0x03, 0x03, 0x43
 	.endif

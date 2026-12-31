@@ -65,8 +65,8 @@ curl -sS -H 'X-Token: TOKEN' -H 'Content-Type: application/json' --data-binary @
 ```
 
 `build/scene.json` is gitignored: in a worktree, use the main checkout's copy. If it is missing, ask the user for it; do not
-substitute another picture. Exceptions, which need the black picture om-emu starts with: the tests
-that plant a lens's answers (below) can fail with a photo, as a half-press then focuses and om-emu rewrites the lens record.
+substitute another picture. Exceptions, which need the black picture om-emu starts with: `halfinfocheck.mjs` and `halfinfodial.mjs` compare pixels;
+the tests that plant a lens's answers (below) can fail with a photo, as a half-press then focuses and om-emu rewrites the lens record.
 The exposure is planned again only after an input: after setting a value through the debug API, turn the
 mode dial away and back and half-press before reading the exposure or taking a screenshot.
 
@@ -97,7 +97,7 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My
-  Looks and Film. New code goes into the second part; 2,020 B of run-time space are left in the
+  Looks and Film. New code goes into the second part; 1,700 B of run-time space are left in the
   first, 32,316 B in the second.
 - `LOOKS` in `make_ext.py` is 0: no film looks at all. `without_looks()` gives the engine's places (`LOOK_SPANS`) and the white balance rules back to Olympus
   and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. With 1,
