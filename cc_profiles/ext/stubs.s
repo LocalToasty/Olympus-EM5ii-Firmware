@@ -243,7 +243,59 @@ t_rec:	GO	17
 	jmp	REC_BACK
 1:	jmp	REC_1740
 
+/* exposure compensation in M with Auto ISO (notes/63): no block needed */
+	.section .s3a, "ax"
+	.global	t_comp, t_evnum
+t_comp:	cmp	0,d0				/* 0x605dd988, the metering's exposure compensation: 0 in M, unless ISO is Auto */
+	beq	1f
+	cmp	6,d1
+	bne	2f
+	mov	0x810a,d0			/* setting 6, ISO: 0 = Auto */
+	mov	0,a0
+	clr	d1
+	call	PROP_READ,[d2,d3],12
+	exth	d0
+	cmp	0,d0
+	bne	2f
+	mov	0xea51,d0			/* setting 15210, movie: as stock */
+	mov	0,a0
+	clr	d1
+	call	PROP_READ,[d2,d3],12
+	extbu	d0
+	cmp	0,d0
+	bne	2f
+1:	clr	d1				/* the stock code goes on with 0 in d1 */
+	jmp	COMP_READ
+2:	clr	d0
+	jmp	COMP_OUT
+
 	.section .s3b, "ax"
+t_evnum:					/* 0x606d3e8d, the EV number and bar in M. Auto ISO: compensation, plus the meter reading (relative to it) at an ISO limit */
+	cmp	6,d2
+	bne	1f
+	mov	6,d0
+	call	GETTER_W,[],4
+	exth	d0
+	cmp	0,d0
+	bne	1f
+	mov	2,d0
+	call	GETTER_W,[],4
+	exth	d0
+	cmp	0,d0				/* no compensation: as stock */
+	beq	1f
+	mov	d0,d2				/* free: stock's next instruction overwrites it */
+	mov	3004,d0
+	call	GETTER_W,[],4
+	exth	d0
+	mov	d0,d1
+	add	84,d1				/* under 1/3 EV (85) either way: on target, no flicker */
+	cmp	168,d1
+	bhi	2f
+	clr	d0
+2:	add	d2,d0
+	jmp	EVNUM_VAL
+1:	mov	3004,d0
+	jmp	EVNUM_BACK
 	.global	t_ring
 t_ring:	GO	24				/* 0x607aff44, the focus ring was turned: the distance bar as MF Assist (notes/49) */
 	movm	[d2,a2,a3],(sp)
