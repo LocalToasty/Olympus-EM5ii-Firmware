@@ -29,8 +29,8 @@ const flip=async v=>{await key('right',600);await key(v?'down':'up',400);await k
 await key('menu',1200);for(let i=0;i<5;i++)await key('down',400);await key('right',500);await shot('menu');
 await key('down',400);await flip(1);chk('row 2 on: Stacking',await opts(),[1,1,0]);
 await key('down',400);await flip(1);chk('row 3 on: Movie Time Limit',await opts(),[1,1,1]);
-for(const [r,n] of [[4,1],[5,1]]){for(let i=0;i<n;i++)await key('down',400);await key('right',900);chk(`row ${r} only shows its value`,[await opts(),(await st()).panel],[[1,1,1],211]);}
-await shot('menu5');
+for(const [r,n] of [[4,1],[6,2]]){for(let i=0;i<n;i++)await key('down',400);await key('right',900);chk(`row ${r} only shows its value`,[await opts(),(await st()).panel],[[1,1,1],211]);} // 5: halfinfomenu.mjs
+await shot('menu6');
 await key('down',400);await flip(0);chk('one more DOWN is row 1 again: Distance Bar off',await opts(),[0,1,1]);await flip(1);
 for(let i=0;i<2;i++){await key('down',400);await flip(0);}chk('as at first',await opts(),[1,0,0]);
 for(let k=0;k<4&&(await st()).gui!=='0x0108';k++)await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');

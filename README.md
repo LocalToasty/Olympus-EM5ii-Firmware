@@ -180,7 +180,7 @@ All versions are in the [changelog](CHANGELOG.md).
     <sub>Film in the Picture Mode bar, with the ▲ above it: press UP to open the list.</sub>
   </p>
 - **Custom Features:** a sixth menu tab, after Setup, with this firmware's settings: the distance bar,
-  focus stacking with any lens, movies past 29 minutes and extra look packs, each Off or On. It also shows the looks loaded and the firmware version
+  focus stacking with any lens, movies past 29 minutes, extra look packs and no information on a half-press. It also shows the looks loaded and the firmware version
   ([how to use it](#custom-features)).
 
   <p align="center">
@@ -460,9 +460,29 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Unlock Movie Time Limit | Off | On lets a movie run past 29 minutes. The camera still splits files at 4 GB, stops after 5 files, and can stop when it gets hot |
 | Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
+| Hide Info on Half-Press | Off | *Not in a release yet.* On hides all information in live view while the shutter button is half-pressed ([below](#hide-info-on-half-press)) |
 | Firmware | | This firmware's version |
 
 Settings are kept when the camera is off. With everything at its default, the distance bar, focus stacking and movies work as in 1.1.2, and the list has slots B&W, 1 and My Looks.
+### Hide Info on Half-Press
+
+*Not in a release yet.* In stock firmware a half-press brings the exposure back, even on the Image Only screen, and most of it stays for about 5 seconds.
+With *Custom Features › Hide Info on Half-Press* On, all information disappears instead, on every INFO screen:
+
+<p align="center">
+  <img src="docs/img/hide_info_on_half_press.webp" width="720"
+       alt="The basic INFO screen with the setting On: before, with all information, and on a half-press, with only the picture">
+  <br>
+  <sub>Before, and on a half-press, in the emulator with a photo as the scene. It doesn't draw the focus frame.</sub>
+</p>
+
+Your INFO screen is back as soon as you let go. Off, the default, is as in stock firmware.
+
+- **Focus frame and focus mark** still appear.
+- **Dials** work while half-pressed. Turn one, and the exposure line appears for about a second: shutter speed, aperture, exposure compensation, ISO and focal length.
+- **Distance bar:** it is hidden too, in every focus mode. In the self timer's countdown it is hidden until the photo.
+- **Movie and Photo Story** have screens of their own and stay as in stock firmware.
+
 
 ## Make and share looks
 
