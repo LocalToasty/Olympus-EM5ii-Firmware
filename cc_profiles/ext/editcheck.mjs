@@ -1,17 +1,18 @@
 // editcheck.mjs T B LOOKS.BIN [shots dir] : saturation, glow, WB shift, the tints and the B&W filter on the look info panel in om-emu (edit.s, notes/55):
 // what each step writes, against a model of the records; the two parts; cancelling; every arrow; and all of it back to the file's bytes.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const G='0x0206'; // the list of looks, with the panel beside it
 const [T,B,F,DIR]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'),u32=async a=>(await rd(a,4)).readUInt32LE(0),w32=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return dbg({op:'write',addr:hx(a),hex:b.toString('hex')});};
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0,set=(id,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});
 const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}},dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,detents});await sleep(300);};
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
-await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0){await key('s1');await sleep(2500);}
-for(let k=0;k<9&&(await st()).gui!==G;k++){await key('exp');await sleep(900);}
+await set(0x6f,21);await set(0x31,437);await set(437,6);await key('s1');await sleep(2500);
+if((await st()).gui!==G){await key('exp');await sleep(900);}
 const B2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,P=await u32(0xa1c18afc),li=async s=>(await rd(B2+S2[s],4)).readInt32LE(0);
 const goto=async(h,v)=>{for(let k=0;k<12&&await get(618)!==v;k++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const text=async i=>{const b=await rd(await u32(await u32(B2+S2.li_w+4*i)+0x9c),40);let t='';for(let k=0;k<20;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};

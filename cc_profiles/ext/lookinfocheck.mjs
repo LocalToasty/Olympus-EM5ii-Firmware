@@ -1,11 +1,12 @@
 // lookinfocheck.mjs T B LOOKS.BIN : every look's panel in om-emu against the file (notes/51): the texts the labels hold, and the 12 bars' rectangles.
 // Then INFO, opening and closing over and over, and stock behaviour where the panel does not belong.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B,F]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
 const {block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q); if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300)); return r;};
-const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'), u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
@@ -15,7 +16,7 @@ const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,de
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++) await key('exp',1200);await sleep(400);};
+const open=async()=>{if((await st()).gui!=='0x0206')await key('exp',1200);await sleep(400);};
 
 // what the panel should say, from the file alone
 const f=fs.readFileSync(F), s8=v=>v<<24>>24, sg=v=>v?(v>0?'+':'-')+Math.abs(v):'0';
@@ -24,7 +25,7 @@ const tint=b=>{const c=b&15,v=s8(b)>>4;return c<12&&v&&Math.abs(v)<=5?`${TINT[c]
 const tone=r=>[35,36,37].map(o=>r[32]===1&&Math.abs(s8(r[o]))<=7?sg(s8(r[o])):'0');
 const grain=r=>['Off','Fine','Film'][r[24]]??'Off';
 const sat=r=>[...Array(12).keys()].map(i=>{const v=r[44]===1?((r[38+(i>>1)]>>(i&1?4:0)&15)<<28>>28):0;return Math.abs(v)<=5?v:0;});
-const p2=n=>String(n).padStart(2,'0'), name=r=>r.subarray(48,60).toString('latin1').replace(/\0.*$/,'');
+const p2=n=>String(n).padStart(2,'0'), name=r=>r.subarray(48,60).toString('latin1').replace(/\0.*$/,'').trimEnd(); // the camera trims names (t2_name_len, cc_stub.s)
 const colour=n=>{const r=f.subarray(64*n,64*n+64), s=sat(r), sum=s.reduce((a,b)=>a+b,0), t=Math.floor((10*Math.abs(sum)+6)/12);
   const ab=(r[25]&0x81)===1?s8(r[26]):0, gm=(r[25]&0x81)===1?s8(r[27]):0;
   return {bars:s, text:[`${p2(n)}: ${name(r)}`,t?`${sum<0?'-':'+'}${(t/10).toFixed(1)}`:'0',grain(r),r[28]>=1&&r[28]<=3&&r[29]>=1&&r[29]<=5?`${['Bloom','Halation','Clarity'][r[28]-1]} ${r[29]}`:'Off',
@@ -42,7 +43,7 @@ const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(l
 
 if((await st()).gui!=='0x0108'&&(await st()).gui!=='0x0206') throw Error('start from live view');
 await set(0x6f,21);await set(0x31,437);await set(437,6);
-if(await u32(0xa1c18afc)===0){await key('s1',2500);}
+await key('s1',2500);
 await open(); for(let k=0;k<8&&await get(618)!==0;k++) await vivid([-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(0)?1:-1);
 for(let k=0;k<31&&await get(617)!==1;k++) await slot(1);
 if(!await li('li_on')) await key('info');
@@ -59,7 +60,7 @@ chk('after the last stock comes the first',[await get(617),await li('li_mode'),a
 await key('info');chk('INFO hides it',[(await st()).gui,await li('li_mode'),await shown(0)],['0x0206',0,false]);
 await key('info');chk('and shows it again',[await li('li_mode'),await shown(0)],[2,true]);
 // dials as fast as they come
-for(let k=0;k<20;k++) await post('/api/input',{type:'dial',id:k%3?'main':'sub',detents:k%2?3:-5}); await sleep(4000);
+for(let k=0;k<20;k++) await post('/api/input?sync=1',{type:'dial',id:k%3?'main':'sub',detents:k%2?3:-5}); await sleep(4000);
 chk('after 20 fast dial turns: running, still the list',[(await st()).phase,(await st()).gui],['running','0x0206']);
 // over and over
 const at=new Set(); for(let k=0;k<25;k++){ at.add(await w(0)); at.add(await w(S2.NWID-1)); await key(k%2?'menu':'ok',500); if((await st()).gui!=='0x0108'){chk('closed '+k,(await st()).gui,'0x0108');break;} await open(); if(k%5===4) await key('info'); }

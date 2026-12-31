@@ -1,11 +1,12 @@
 // packsmenu.mjs T B LOOKS.BIN PACKS [shots dir] : Custom Features' six rows (notes/49, 56) in om-emu, on packcards.mjs's card: all four switches by the keys,
 // the page Extra Look Packs (packpage.s), and what its switch does: the packs load with the next half-press, and go again.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B,F,D,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
 const {block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q); if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300)); return r;};
-const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'), u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
@@ -15,7 +16,7 @@ const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,de
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++) await key('exp',1200);};
+const open=async()=>{if((await st()).gui!=='0x0206')await key('exp',1200);};
 
 // what the panel should say, from the file alone
 const f=fs.readFileSync(F), s8=v=>v<<24>>24, sg=v=>v?(v>0?'+':'-')+Math.abs(v):'0';
@@ -42,7 +43,7 @@ const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(l
 
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 const pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),opts=async()=>[await get(2287),await get(2288),await get(2289),await get(2290)];
-await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
+await set(0x6f,21);await set(0x31,437);await set(437,6);await key('s1',2500);
 const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2.pk_tab+0x40000000,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i)?1:0).join('');};
 // the menu: six rows, four switches
 chk('at first: Distance Bar on, the others off',await opts(),[1,0,0,0]);
@@ -56,13 +57,13 @@ await key('down',400);await shot('menu3');await key('right',900);chk('row 5 open
 await flip(1);await shot('menu4');chk('Use Slots 2 and 3 on',await opts(),[1,1,1,1]);for(const k of ['down','up'])await key(k,400);await flip(0);chk('every pack grey: the cursor stays on the switch',await opts(),[1,1,1,0]);await flip(1);chk('and on again',await opts(),[1,1,1,1]);await key('menu',700);
 await key('ok',900);chk('OK opens the page too',await pn(),219);await key('menu',700);chk('MENU: back in Custom Features',await pn(),211);
 for(let i=0;i<4;i++)await key('up',400);await flip(0);chk('row 1 off: Distance Bar',await opts(),[0,1,1,1]);await flip(1);await key('down',400);await flip(0);await key('down',400);await flip(0);chk('1 on, 2 and 3 off again',await opts(),[1,0,0,1]);
-await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
+await key('menu',900);chk('back in live view',(await st()).gui,'0x0108');
 chk('nothing is on yet',await tab(),'00000000');await key('s1',2500);chk('after a half-press: slots 2 and 3',await tab(),'01100000');
 await key('menu',1200);await key('down',400);await key('down',400);await shot('menu5');await key('right',900);await shot('page');
 chk('the page: what is known of each file',await page(),['32 looks','5 looks','~No file']);
-await key('down',400);await key('ok',600);chk('a pack\'s row: nothing to choose',await opts(),[1,0,0,1]);if(await pn()===211)await key('right',900);
+await key('down',400);await key('ok',600);chk('a pack\'s row: nothing to choose, still on the page',[await opts(),await pn()],[[1,0,0,1],219]);
 for(let i=0;i<2;i++)await key('down',400);await shot('page-last');await key('down',400);await shot('page-round');await flip(0);await shot('page-flip');chk('down from the last good pack: round to the switch',await opts(),[1,0,0,0]);
 
-chk('off again on the page',[await opts(),await page()],[[1,0,0,0],['32 looks','5 looks','~No file']]);await key('menu',700);await key('menu',900);if((await st()).gui!=='0x0108')await key('menu',900);await key('s1',2000);
+chk('off again on the page',[await opts(),await page()],[[1,0,0,0],['32 looks','5 looks','~No file']]);await key('menu',700);await key('menu',900);await key('s1',2000);
 chk('the table is empty',await tab(),'00000000');
 chk('running',(await st()).phase,'running');console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

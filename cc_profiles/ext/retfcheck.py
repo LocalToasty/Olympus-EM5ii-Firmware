@@ -1,8 +1,8 @@
 """retfcheck.py: does any path in our two blocks reach retf after a call or a mul/div? retf goes back by mdr, which those change (notes/58).
 Routines that put mdr back themselves (mov ..,mdr) are followed no further. Run after make_ext.py."""
-import re, subprocess, sys
+import os, re, subprocess, sys
 from pathlib import Path
-OD = "C:/msys64/opt/mn10300/bin/mn10300-elf-objdump.exe"
+OD = os.environ.get("MN10300_BIN", "C:/msys64/opt/mn10300/bin") + "/mn10300-elf-objdump.exe"
 OUT = Path(__file__).resolve().parents[1] / "build" / "ext"
 bad = 0
 for f in ("block.elf", "block2.elf"):

@@ -2,17 +2,18 @@
 // The lens record gets the Panasonic 14-42's own table, read from the camera at 14 mm. om-emu has no lens task: the sender
 // 0x6014e751 only returns (0 = taken), and an answer is premf_done, the message's callback, called on it. Restart afterwards. Start the emulator fresh if levertest ran before: its probe stays.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'};
 const S=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))).block;
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,600));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'),wr=(a,h)=>dbg({op:'write',addr:hx(a),hex:h});
 const w4=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return wr(a,b.toString('hex'));};
 const w2s=(a,...v)=>{const b=Buffer.alloc(2*v.length);v.forEach((x,i)=>b.writeInt16LE(x,2*i));return wr(a,b.toString('hex'));};
 const set=(i,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:i,d1:v}});
-const poke=async()=>{for(const action of ['down','up']){await post('/api/input',{type:'key',id:'s1',action});for(let i=0;i<50&&(await st()).queue;i++)await sleep(100);await sleep(400);}};
+const poke=async()=>{for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id:'s1',action});}; // about 4 GUI messages; no wait: at 7 with the lens still, P-MF takes it as landed (ext/land.s)
 const REC=0xa1c00640,POOL=0x6182dd20,CONN=0xa1c00364;
 const block=(await rd(0xa1c18af4,4)).readUInt32LE(0);if(block<3) throw Error('no feature block');
 const free=async()=>(await rd(POOL+6,2)).readUInt16LE(0);
@@ -68,10 +69,10 @@ await polling(0);await off();await on();await poke();chk('lens not polled: not s
 await polling(1);await poke();chk('polled again: sent',(await sent()).length,1);await answer();
 await wr(0x6014e751,'2c1364dfe018');await off();await on();         // sender: mov 0x6413,d0 / ret (lens power off)
 chk('not taken: request given back each time',[(await sent()).length>0,await free()],[true,16]);msg=[];
-await wr(0x6014e751,'00dfe018');await poke();a=await sent();msg=msg.slice(-1);                 // (one more refused try may come before the write)
-await poke();chk('taken again: sent, and not repeated',[a.length>0,await sent()],[true,[]]);await answer();
+await wr(0x6014e751,'00dfe018');await poke();a=await sent();
+await poke();chk('taken again: sent, and not repeated',[a.length,await sent()],[1,[]]);await answer();
 await off();await w2s(REC+22,0,0,0,0,0,0);await on();chk('no table: by distance, as before (u16, mm / 5)',await sent(),['dst 1000']);await answer();
 await off();await table(T14,0);await on();chk('no nearest focus known: by distance',(await sent()).length,1);await answer();
-await off();await table(T14,300);await wr(0xa1c09848,'0a0b');await on();chk('an adapted Four Thirds lens: by distance',(await sent()).every(x=>(''+x).startsWith('dst')),true);await answer();
+await off();await table(T14,300);await wr(0xa1c09848,'0a0b');await on();chk('an adapted Four Thirds lens: by distance',await sent(),['dst 1000']);await answer();
 chk('pool at the end, camera running',[await free(),(await st()).phase],[16,'running']);
 console.log(bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

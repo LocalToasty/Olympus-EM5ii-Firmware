@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """pack_flash_ext.parse_relocs against small assembled cases: what it relocates and what it must refuse."""
-import subprocess, sys, tempfile
+import os, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_flash_ext as p
 
-MN = r"C:\msys64\opt\mn10300\bin\mn10300-elf-"
+MN = os.environ.get("MN10300_BIN", r"C:\msys64\opt\mn10300\bin") + "/mn10300-elf-"
 CASES = [  # name, source, expected [(offset, kind)] or None = refused
     ("address inside the blob", "mov lab,a0\nlab: .long lab", [(2, 0), (6, 0)]),
     ("stock address in a register stays", "mov STOCK,a1\n.long STOCK+4", []),

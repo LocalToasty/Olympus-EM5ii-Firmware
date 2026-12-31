@@ -24,6 +24,7 @@ Checks per step:
      a 1-bit flip is rejected 0x3211; a header/trailer mismatch is rejected
   6. static store audit: no absolute store from our code into the image range
 """
+import os
 import argparse
 import json
 import re
@@ -48,7 +49,7 @@ OFFICIAL_SHA = "c03050db130b051e446fa08dec1ad6f29afc890308888383428f4938a57edef0
 _RAM_REF = B / "ram_tested/00_0100_40300020.cc.patched.bin"
 RAM_TESTED = _RAM_REF if _RAM_REF.exists() else None
 RAM_TESTED_SHA = "6de0660be02073298ec5846896779964503c20688fb82fea32cc03763c9b61a3"
-MN = Path("C:/msys64/opt/mn10300/bin")
+MN = Path(os.environ.get("MN10300_BIN", "C:/msys64/opt/mn10300/bin"))
 sys.path.insert(0, str(ROOT / "cc_profiles"))
 import build_and_patch as bp  # noqa: E402  (constants only; its main() is not run)
 

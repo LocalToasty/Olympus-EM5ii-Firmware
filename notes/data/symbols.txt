@@ -1,0 +1,13 @@
+# E-M5 Mark II 4.1: stock routines and settings we have identified (format and rules: AGENTS.md, "Naming firmware addresses")
+0x60076bc6    prop_get            sure    d0 = descriptor, d1 = index, a0 = object or 0; notes/45
+0x602d6bc4    setting_get         sure    d0 = setting id
+0x602cc201    Disp_SetHiSh        likely  a0 = parameters; checks and logs the highlight / shadow warning's layer, levels and colours (named by its log strings)
+0x60301f81    hilight_set_regs    sure    a0 = {layer and levels}, a1 / d0 = the two colours; stores 0x9c000250 bit 0, 0x9c000254 (levels), 0x9c000258 and 0x9c00025c (colours). The display unit most likely compares the shown picture's Y (om-emu, A-HILIGHT-3)
+0x60301fe8    hilight_set_modes   sure    a0 = {highlight, shadow} modes; bits 0x330 of 0x9c000250
+0x60601504    gamma_base_curve    sure    256 u16, 0..1023; the stock default RGB curve; reaches 1023 at entry 237
+setting 310   mode_guide_onoff    sure    MODE_ICON_GUIDE_ONOFF; 1 = a mode dial turn shows the mode guide (GUI state 0x0109, panel 203) for about 3 s, 0 = live view with the new mode at once (stock, L15f and L16e alike in om-emu)
+setting 318   histogram_highlight_level sure  MODE_HISTOGRAM_HIGHLIGHT_LEVEL in the name table; the warning's upper level
+setting 319   histogram_shadow_level    sure  MODE_HISTOGRAM_SHADOW_LEVEL; the lower level
+setting 815   custom1_highlight_shadow  sure  MODE_RECINFO_PATTERN_CUSTOM1_HIGHLIGHT_SHADOW; puts the warning on the Custom1 live view screen
+0x604ddad9    gamma_select        sure    a0 = image request; picks the RGB curves by colour mode (bytes 8-11); the hook at 0x604de05f sits on a call to it
+0x60607904    gamma_flat_curve    likely  256 u16, 0..1023; gamma_select's only curve for colour mode 2000 (Flat, by its shape); 2001 has no case and gets the default curve

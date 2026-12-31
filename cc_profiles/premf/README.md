@@ -18,6 +18,7 @@ The tables and icons of the stock firmware are copied from the running image; no
 ## Emulator tests of the current build
 
 They need a running om-emu with the feature block loaded (`../ext/emuload.mjs`): `<test> TOKEN BASE`.
+All but `lensreal.mjs` and `lensreview.mjs` wait in the camera's time, not the PC's (`../labtime.mjs`): the firmware counts GUI messages, and om-emu drops time when the PC is busy. With `play.mjs --idle off` the time before the test is exact too.
 
 | File | Checks (notes/45) |
 | --- | --- |
@@ -30,7 +31,8 @@ They need a running om-emu with the feature block loaded (`../ext/emuload.mjs`):
 | `lensreal.mjs`, `lensreview.mjs` | P-MF against om-emu's simulated lens: where the lens ends up. They start their own om-emu (see their headers) |
 
 The tests that plant a lens's answers (`postest`, `fixtest`, `taketest`, `levertest`, `lensdroptest`, `landtest`, `previewtest`) need `OM_EMU_LENS=stand-in` on an
-om-emu whose E118 runs its own lens driver.
+om-emu whose E118 runs its own lens driver, and the black picture om-emu starts with: with a photo, a half-press focuses on it and the stand-in
+writes its own distance (3 m) and an empty table over the planted ones (`postest`, `fixtest` and `previewtest` then fail).
 
 ## The older RAM-only prototype
 

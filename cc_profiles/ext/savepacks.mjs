@@ -1,12 +1,13 @@
 // savepacks.mjs T B LOOKS.BIN PACKS [shots dir] : My Looks (save.s, notes/58) in om-emu, on packcards.mjs's card: looks changed and saved with the keys, the file read
 // off the card and compared byte for byte, the look engine's stages for a saved look against the changed original, every reason not to save, a damaged file.
 // CPFMT = the Control Panel's webapp/src/format.ts as one module (esbuild --bundle --format=esm): then its own reader must take every file.
-import fs from 'node:fs';import zlib from 'node:zlib';import {pathToFileURL} from 'node:url';
+import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';import zlib from 'node:zlib';import {pathToFileURL} from 'node:url';
 const [T,B,F,D,DIR]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const CP=process.env.CPFMT?await import(pathToFileURL(process.env.CPFMT)):null;
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json(),gui=async()=>(await st()).gui;
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json(),gui=async()=>(await st()).gui;
 const rd=async(a,n)=>{const r=[];for(let o=0;o<n;o+=1024)r.push(Buffer.from((await dbg({op:'read',addr:hx(a+o),size:Math.min(1024,n-o)})).hex,'hex'));return Buffer.concat(r);};
 const wr=async(a,b)=>{for(let o=0;o<b.length;o+=256)await dbg({op:'write',addr:hx(a+o),hex:b.subarray(o,o+256).toString('hex')});};
 const u32=async a=>(await rd(a,4)).readUInt32LE(0),w32=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return wr(a,b);};
@@ -15,7 +16,7 @@ const key=async(id,ms=400)=>{for(const action of ['down','up'])await post('/api/
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g).slice(0,500)+' want '+JSON.stringify(w).slice(0,500)}`);return ok;};
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/save-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 await dbg({op:'write',addr:'0x0',hex:'70563412'.repeat(16)});
-await set(0x6f,9);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
+await set(0x6f,9);await set(0x31,437);await set(437,6);await key('s1',2500);
 const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),b2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,C=n=>{if(S2[n]===undefined)throw Error('no symbol '+n);return S2[n];};
 const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),w=i=>u32(b2+C('li_w')+4*i),shown=async i=>!!(await u32(await w(i)+16)&1);
 const text=async i=>{const b=await rd(await u32(await w(i)+0x9c),80);let t='';for(let k=0;k<40;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t.trimEnd();},col=async i=>u32(await w(i)+0x84);
@@ -30,7 +31,7 @@ const pack=L=>{const h=Buffer.from(file.subarray(0,64)),R=Buffer.concat(L.map(l=
 const named=(r,s)=>{const b=Buffer.from(r);b.fill(0,48,61);b.write(s,48,'latin1');return b;},mono=r=>{const b=Buffer.from(r);if(b[45]!==1)return b;b[46]=2;b.fill(0,38,45);b.copy(b,38,0,3);b.fill(0,0,12);return b;},inmem=r=>{const b=Buffer.from(r);if(b[45]===1&&b[38]+b[39]+b[40]===128){b.copy(b,0,38,41);b.fill(0,38,41);}return b;};
 const same=async(l,L)=>{const w=pack(L),a=await card('MYLOOKS.BIN'),b=await card('MYLOOKS.BAK');chk(`${l}: MYLOOKS.BIN and .BAK byte for byte`,[a?.equals(w),b?.equals(w)],[true,true]);if(CP&&a){let r;try{r=CP.decodeLooksBin(new Uint8Array(a)).looks.map(x=>x.name+'/'+x.kind);}catch(e){r=e.message;}chk('  the Control Panel opens it',r,L.map(x=>nm(x.rec)+'/'+(x.rec[45]?'mono':'colour')));}
   const t=await u32(b2+C('pk_tab')+0x40000000+12),m=Buffer.from(w);L.forEach((x,i)=>inmem(x.rec).copy(m,64+64*i));const g=t?await rd(t,m.length):m;if(!g.equals(m))console.log('differs at',[...m].flatMap((x,i)=>x!==g[i]?[`look ${(i-64>>6)+1} byte ${i-64&63}`]:[]).slice(0,8));chk('  and in memory at +3',t?g.equals(m):null,true);};
-const open=async()=>{for(let k=0;k<4&&await gui()!=='0x0206';k++)await key('exp',1200);if(!await li('li_on'))await key('info');},go=async(v,h)=>{for(let k=0;k<14&&await get(618)!==v;k++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
+const open=async()=>{if(await gui()!=='0x0206')await key('exp',1200);if(!await li('li_on'))await key('info');},go=async(v,h)=>{for(let k=0;k<14&&await get(618)!==v;k++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);for(let k=0;k<32&&await get(617)!==h;k++)await dial('main',(h-await get(617)+32)%32<=16?1:-1);};
 const clr=async()=>{if(await li('sv_msg'))await key('ok',300);};
 const row=async n=>{await clr();for(let k=0;k<12&&await li('li_sel')!==n;k++){const a=await li('li_sel');await key(a<n?'down':'up',200);if(await li('li_sel')===a)break;}return li('li_sel');};
 const msg=async()=>[!!await li('sv_msg'),...await Promise.all([0,1].map(async k=>await shown(C('W_MT')+k)?text(C('W_MT')+k):null))],want=async(i)=>rd(b2+C('want_rec')+64*i,64),own=async(i)=>rd(b2+C('own_rec')+64*i,64);

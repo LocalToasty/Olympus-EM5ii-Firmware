@@ -2,15 +2,16 @@
 // feature block loaded (ext/emuload.mjs T B). om-emu has no lens task: the camera's own pool set-up (0x6016cef2; 16 requests of 256 B,
 // shared by every lens command) is called here, the dispatcher (0x6014b295) only returns, and an answer is the camera's own
 // done-handler (0x6016a6f5) called on the message. The dispatcher takes a third slot per drive, not counted here. Restart afterwards.
+import {labTime} from '../labtime.mjs';
 const [T,B]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'};
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,600));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'),wr=(a,h)=>dbg({op:'write',addr:hx(a),hex:h});
 const w4=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return wr(a,b.toString('hex'));};
 const set=(i,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:i,d1:v}});
-const poke=async()=>{for(const action of ['down','up']){await post('/api/input',{type:'key',id:'s1',action});for(let i=0;i<50&&(await st()).queue;i++)await sleep(100);await sleep(400);}};
+const poke=async()=>{for(const action of ['down','up']){await post('/api/input?sync=1',{type:'key',id:'s1',action});await sleep(400);}};
 const CONN=0xa1c00364,POOL=0x6182dd20,LFLAG=0xa1c00644;
 const free=async()=>(await rd(POOL+6,2)).readUInt16LE(0),conn=v=>wr(CONN,v?'0100':'0000');
 // P-MF off and on as the camera does it, by the Fn lever (its other side is S-AF); a clear of 2001 in live view is ignored (premf_set)

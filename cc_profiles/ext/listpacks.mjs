@@ -1,11 +1,12 @@
 // listpacks.mjs T B LOOKS.BIN PACKS [shots dir] : the list of looks (list.s, notes/57) in om-emu, on packcards.mjs's card: what it shows against the pack files, both
 // dials and the arrows; as listpacks2.mjs, every way in (Fn2, UP in the picture mode bar) and out (OK, MENU, half-press, mode dial).
-import fs from 'node:fs';import zlib from 'node:zlib';
+import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';import zlib from 'node:zlib';
 const [T,B,F,D,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
 const {block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q); if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300)); return r;};
-const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json(), gui=async()=>(await st()).gui;
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'), u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
@@ -17,7 +18,7 @@ let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);ba
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/list-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 // what lies at address 0 is not zeros on the camera: a pointer that is not there must not be used (the half-press on the list, notes/57)
 await dbg({op:'write',addr:'0x0',hex:'70563412'.repeat(16)});
-await set(0x6f,9);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
+await set(0x6f,9);await set(0x31,437);await set(437,6);await key('s1',2500);
 const b2=await u32(await u32(await u32(0xa1c18af4)+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter, W=S2.li_w, C=n=>S2[n];
 const w=i=>u32(b2+W+4*i), shown=async i=>!!(await u32(await w(i)+16)&1), rect=async i=>{const b=await rd(await w(i)+8,8);return [0,2,4,6].map(o=>b.readInt16LE(o));};
 const text=async i=>{const b=await rd(await u32(await w(i)+0x9c),80);let t='';for(let k=0;k<40;k++){const c=b.readUInt16LE(2*k);if(!c)break;t+=String.fromCharCode(c);}return t;};
@@ -38,7 +39,7 @@ const screen=async(l,v,slot,word=WORD[v])=>{const all=['',...L[v].map(x=>x.trimE
   chk('  bar, heading, settings, picture side',[(await rect(C('LW_MARK')))[1],(await text(C('LW_HEAD'))),await get(617),await get(618),await prop(59633),await prop(59657)],[57+41*(slot-top),'@A07C@ '+word,slot,v,slot,v]);
   const px=await pixels(),blue=([a,b,c])=>c>a+30&&c>90,col=[];for(const x of [47,85,294]){const rows=[];for(let k=0;k<9;k++){let n=0;for(let y=57+41*k;y<Math.min(98+41*k,430);y++)n+=blue(px(x,y));if(n)rows.push([k,n]);}col.push(rows);}chk('  on the picture: the bar whole, and nowhere else',col,Array(3).fill([[slot-top,35]]));
   const n=all.length-1,t0=top-1,r=await rect(C('LW_THM')),sh=await shown(C('LW_THM'));chk('  scroll bar',n>9?[sh,r[1],r[3],...[r[1]-3,r[1]+3,r[1]+r[3]-4,r[1]+r[3]+3].map(y=>y<60||y>419?null:px(301,y)[0]>220)]:[sh],n>9?[true,60+Math.floor(360*t0/n),Math.floor(3240/n),...((a,h)=>[a-3<60?null:false,true,true,a+h+3>419?null:false])(60+Math.floor(360*t0/n),Math.floor(3240/n))]:[false]);};
-const open=async()=>{for(let k=0;k<4&&await gui()!=='0x0206';k++)await key('exp',1200);};
+const open=async()=>{if(await gui()!=='0x0206')await key('exp',1200);};
 const packs=async on=>{await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0x9192,d1:2,a0:0,a1:on?0x5009:0x5001}});await key('s1',2500);};
 await packs(1);await set(617,1);await set(618,0);
 const li=async n=>(await rd(b2+C(n),4)).readInt32LE(0),NW=C('LW_BOX'),foot=async()=>text(C('LW_WHL'));

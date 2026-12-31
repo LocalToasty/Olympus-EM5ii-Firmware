@@ -889,7 +889,7 @@ gitignored and stays local.
 4. For `flash_ladder.py`: the live-RAM-tested reference image `cc_profiles/build/ram_tested/00_0100_40300020.cc.patched.bin`,
    rebuilt from commit `a5dac41`.
 5. `mn10300-elf-as` / `mn10300-elf-ld` toolchain (GNU binutils 2.45 for `mn10300-elf` in
-   `C:\msys64\opt\mn10300\bin`, the path `cc_profiles/build.sh` expects; build recipe, pitfalls and smoke test in
+   `C:\msys64\opt\mn10300\bin`, the path `cc_profiles/build.sh` expects; the feature block's scripts take another folder from `MN10300_BIN`; build recipe, pitfalls and smoke test in
    [`notes/32`](../notes/32-msys2-toolchain-rebuild.md)), Python 3.10+, and Node.js 20+.
 
 ### Assemble, Patch & Verify Offline

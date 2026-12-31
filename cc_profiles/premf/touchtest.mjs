@@ -1,10 +1,11 @@
 // touchtest.mjs T B : what a tap on live view does (getTouchAction, 0x606e80a1: 2 = move the AF frame and focus, 1 = move the frame
 // only, 0 = target AF) per still AF mode, for both lever positions, with the feature block loaded (ext/emuload.mjs). P-MF must give MF's 1.
 // The function is called by itself: om-emu's live-view tap handler (0x60d02478) takes every tap as outside the AF area.
+import {labTime} from '../labtime.mjs';
 const [T,B]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'};
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(90000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B);
 const get=async i=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:i}})).regs.d0;
 const set=(i,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:i,d1:v}});
 const lever=async v=>{await dbg({op:'call',fn:N(0x602a296d),frame:[0,4],regs:{d0:536,d1:v}});await sleep(1200);};
