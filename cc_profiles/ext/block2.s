@@ -14,6 +14,7 @@
 	.long	b2_init				/* +16 */
 	.long	land_ev				/* +20 after P-MF moved the lens by distance (land.s) */
 	.long	0				/* +24 free */
+	.if	LOOKS_UI
 	.long	b2_ev				/* +28 on every GUI message (grain.s) */
 	.long	0				/* +32 free */
 	.long	pk_look				/* +36 which pack (packs.s): find_look's entry; on the other processor too */
@@ -27,6 +28,9 @@
 	.long	ls_exit				/* +68 exit hook of the state 0x0206 */
 	.long	film_sym + UNC			/* +72 Film's icon as a symbol in a text */
 	.long	film_make			/* +76 and two more pictures of it (film.s) */
+	.else
+	.space	52
+	.endif
 
 	.text
 /* every byte of .work is written here first: no stale line can show */
@@ -40,6 +44,7 @@ b2_init:
 	bne	1b
 	retf	[],0
 
+	.if	LOOKS_UI
 /* a0 = create_hud_widget(a3 = panel, a1 = descriptor), as hud_dof.s's: made, added to the panel, created */
 	.global	create_hud_widget
 create_hud_widget:
@@ -74,5 +79,6 @@ film_symb:
 	.incbin	"ext/film_sym.rle"
 	.global	film_symb, film_symn
 	.equ	film_symn,	. - film_symb - 4
+	.endif
 	.include	"land.s"
 	.balign	4

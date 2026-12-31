@@ -102,7 +102,7 @@ t_subitems: GO	22				/* 0x60c6cf67: a page's rows or a picker's choices (ext_sub
 	mov	a0,d0
 	add	70,d0
 	jmp	SUBITEMS_CONT
-t_act:	GO	21				/* 0x60c68827, a row's or a choice's action: our tab's list is in the block (cf_acts) */
+t_act:	GO	21				/* 0x60c68827, a row's or a choice's action: our tab's list is in the second heap block (B_CF_ACTS) */
 	mov	a0,a2
 	mov	a1,(20,sp)
 	mov	a0,(8,sp)
@@ -112,26 +112,39 @@ cf_style:					/* tab 4's list A, 12 B each (0x60c469b2 steps 12): (3 = a picker 
 	.long	3, CF_FIRST, 0, 3, CF_FIRST+1, 0, 3, CF_FIRST+2, 0
 	.global	cf_none
 cf_none:					/* its list B: Extra Look Packs opens its page (type 1: state 14, PAGE_ST), the two status rows nothing (0) */
+	.if	LOOKS_UI
 	.long	1, CF_FIRST+3, 0, 14, PAGE_ST, 0
+	.endif
+	.if	LOOKS
 	.long	0, CF_FIRST+4, 0, 15, 2, 0
+	.endif
 	.long	0, CF_FIRST+5, 0, 15, 2, 0
-
+	.global	cf_ids
+	.balign	2
+cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
+	.if	LOOKS
+	.hword	CF_FIRST+4
+	.endif
+	.if	LOOKS_UI
+	.hword	CF_FIRST+3
+	.endif
+	.hword	CF_FIRST+5
 
 	.section .s1a, "ax"
-	.global	t_get, t_set, cf_ids
+	.global	t_get, t_set
 t_get:	GO	6				/* 0x602d6bcd */
 	mov	d0,d2
 	clr	d0
 	mov	d0,(4,sp)
 	exthu	d2
 	jmp	GET_BACK
-	.balign	2
-cf_ids:	.hword	CF_FIRST, CF_FIRST+1, CF_FIRST+2, CF_FIRST+4, CF_FIRST+3, CF_FIRST+5	/* tab 4's row ids (record 0x60f53bd8; notes/49) */
+	.if	LOOKS
 	.global	t_sym
 t_sym:	GO	18				/* 0x60bb09b4: a symbol in a text, up to the jmp whose first byte ours covers */
 	mov	(d0,a0),d1
 	mov	d1,(16,sp)
 	jmp	SYM_BACK
+	.endif
 	.global	t_ftaf
 t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property read for Full-time AF, 0x6047c960 (a1 is free there): */
 	cmp	2,a1				/* the jump at +20 in the block's header, which keeps this short */
@@ -157,10 +170,12 @@ t_set:	GO	7				/* 0x602d6c2e */
 	exthu	d2
 	jmp	SET_BACK
 
+	.if	LOOKS
 	.global	t_find
 t_find:	GO	19				/* 0x603f8304, find_look: which pack (packs.s) */
 	mov	(0xa1c18afc),a0
 	jmp	FIND_BACK
+	.endif
 
 	.section .s2, "ax"
 	.global	t_lock, t_judge, t_mfs, t_hls, t_touch, t_stack, t_rec

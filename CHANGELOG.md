@@ -11,6 +11,10 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
+## Not released yet (test build L16l-1)
+
+**Left out, for now: the film looks.** `LOOKS.BIN` on the card is not read, and pictures are Olympus's own in every picture mode. Color Creator is Olympus's again: its colours, its name, and white balance fixed at Auto. UP still opens its wheel. *Custom Features › Looks Pack* is gone.
+
 ## 1.3.0 (2026-12-29, build L15f)
 
 The 1.3 test versions below, finished: **a major overhaul of how you choose, change and keep looks.**

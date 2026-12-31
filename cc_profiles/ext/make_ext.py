@@ -27,8 +27,11 @@ import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
 MN = Path(os.environ.get("MN10300_BIN", r"C:\msys64\opt\mn10300\bin"))
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
-BASE_STEP, STEP = "L6n", "L15f"
-VERSION = "1.3.0"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+LOOKS = 0         # 0: no film looks at all: the look engine, its hooks and what only it needed are Olympus's own bytes again (without_looks)
+LOOKS_UI = 0      # needs LOOKS; 1: the list of looks with its settings and editor, extra packs, My Looks and Film; 0: looks on the Color Creator wheel only
+assert LOOKS or not LOOKS_UI
+BASE_STEP, STEP = "L6n", "L16l-1"
+VERSION = "1.3.0-maru9-1"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -62,7 +65,7 @@ FW = dict(
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A, FILEIF_FWRITE=0x6058C5B7,
     SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, FILEIF_REMOVE=0x6058C8FA)
 # constants used as immediates: known to the assembler, so no relocation
-CONST = dict(CF_FIRST=2287, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
+CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
              SET_VIS_ALL="set_vis_all", HUD_ITEMS="hud_items", HUD_HOOK="hud_hook", PREMF_HOOK="premf_hook",
              GOTO="premf_goto", BUILD="premf_build")
@@ -87,6 +90,8 @@ SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", 
          (0x603F8304, "t_find", "fca0fc8ac1a1"),
          (0x60BB09B4, "t_sym", "f3104610cc"),   # a symbol in a text: Film's icon (notes/59)
          (0x60C68827, "t_act", "9247144308")]   # the menu's action lookup (notes/56)
+if not LOOKS:
+    SITES = [x for x in SITES if x[1] not in ("t_find", "t_sym")]    # the engine's find_look; Film's icon
 SITE_LEN = {a: (5 if isinstance(b, bytes) else len(b) // 2) for a, _, b in SITES}
 
 for _a, _, _b in SITES:                        # nothing may return into the middle of a site: the jmp's bytes are there
@@ -97,7 +102,7 @@ for _a, _, _b in SITES:                        # nothing may return into the mid
 MENU_EDITS = [
     (0x60C6BCCB, "04", "05"), (0x60C6BCD0, "90", "a2"),   # Custom Menu hidden: 5 tabs from 0x60f51ca2 (was 4 from 0x60f51c90)
     (0x60C6BCDB, "05", "06"), (0x60C6BCE0, "98", "ac"),   # Custom Menu shown: 6 tabs from 0x60f51cac (was 5 from 0x60f51c98)
-    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", 0x60000, s["cf_ids"])),  # tab 4's row ids: 6 of ours (were 3: 0x8ef-0x8f1)
+    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", (4 + LOOKS + LOOKS_UI) << 16, s["cf_ids"])),  # tab 4's row ids: ours (were 3: 0x8ef-0x8f1)
     # the tab icon list (15 equal copies, 0x144 B apart; entry 5 / 11 / 17 = tab 4's normal / current / dim image, 31 /
     # 37 / 25): our images, CF_ICON (bright, both) and CF_ICON+1 (dim)
     *[(0x60E41E34 + 0x144 * k + 16 * e + 12, struct.pack("<I", old), struct.pack("<I", new))
@@ -108,11 +113,22 @@ MENU_EDITS = [
     (0x60C8DB51, "04", "09"), (0x60C8DDF2, "04", "09"),   # tab 4's rows by the generic code, as tabs 0-2 and 5, not the Accessory Port's
     # tab 4's handler lists (record 0x60f51098): pickers (A) = cf_style, B = the status rows (type 0)
     (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 3)),
-    (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 3)),
+    (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 1 + LOOKS + LOOKS_UI)),
     (0x60F5028C, struct.pack("<II", 0, 0x46), struct.pack("<II", 3, 2290)),   # the page Extra Look Packs (record 0x60f50e38, state 0x0e1f, unused in stock): its picker row
     # actions (C) stay the Accessory Port's in the record: the block puts its own in their place (ext_act)
 ]
 REC_AT = 0x60E161B8
+# what the film looks put into the L6n image (address, length); without them these are Olympus's own bytes, but for what without_looks() puts there
+AVM, HLS_CALL, OSD_NEXT, SHOT_NEXT = 0x605F62EB, 0x603F8128, 0x605F6440, 0x6064A62A
+LOOK_SPANS = [
+    (0x601D6C54, 0x3AC), (HLS_CALL, 0x6D8), (0x60A5F3B0, 0x450), (0x60FE2200, 0x600), (0x61123EA0, 0x160), (0x6068F790, 0x70),   # the engine, in the sections' free ends
+    (AVM, 0x605F6660 - AVM), (0x603B9E7C, 115), (0x60644EA0, 77),       # its entry stubs, ap_post and the playback name; nr_get_stub; the wheel's Quit hint (L6m)
+    # its hooks (docs/TECHNICAL.md, hook map 2 to 18); hook 1, the half-press task's, stays: Screenshot and the block's loader follow it
+    (0x6062CBE0, 4), (0x604DF2B6, 9), (0x604E3A5D, 6), (0x604E3BD6, 7), (0x604E0304, 5), (0x604DE05F, 5), (0x604E036D, 5), (0x60537DE4, 7),
+    (0x60C77556, 6), (0x60BD9C4D, 3), (0x604AE733, 8), (0x604AD605, 8), (0x604E35D3, 8), (0x604D2406, 8), (0x604A9FF7, 9), (0x604AD9B7, 8),
+    (0x6023FB30, 7), (0x604AB138, 8), (0x60520B34, 8), (0x60BB09B4, 5),   # the last: Film's icon, a hook of the block's
+    # white balance in Color Creator (L6j, L6n): stock's wheel tints by the white balance, from Auto; only the engine took that away
+    *[(a, 2) for a in (0x60372E8C, 0x60372EC8, 0x60372EDC, 0x60372EA0, 0x60372EB4)]]
 TOUCH = 0x606E80EF                             # getTouchAction: call GETTER_W,[],4 (7 B), sent to t_touch
 FTAF = 0x6047C960                              # the focus task's read of Full-time AF: call PROP_READ,[d2,d3],12 (7 B), sent to t_ftaf
 # the lens command for the aperture only (0x60148f1f), "focus as it is": P-MF gives it the lens's position (land.s). This code is in sec1 and may run
@@ -122,6 +138,27 @@ PV_EDITS = [(0x60148F79, "fcccffff0000f87302", "80fff87302cc8000cb"),       # mo
             (0x60148FFE, "80014204f0604208fccc06200014dda2b1edfff02c", "fca1" + struct.pack("<I", STATE).hex() + "b502c505cc7aff2119f0f5cbcbcbcb"),
             (0x60148FB9, "ca45", "ca5a")]               # that other kind of request: to 0x60149013, which gives the packet back
 assert all(len(a) == len(b) for _, a, b in PV_EDITS)
+
+
+def without_looks(r):
+    """the L6n recipe without the film looks: nothing in LOOK_SPANS, and what the kept parts reached through the engine"""
+    r = copy.deepcopy(r)
+    inside = lambda a, n: [s for s in LOOK_SPANS if a < s[0] + s[1] and a + n > s[0]]
+    keep = []
+    for e in r["edits"]:
+        a, n = int(e["addr"], 16), len(e["new"]) // 2
+        hit = inside(a, n)
+        assert all(s <= a and a + n <= s + m for s, m in hit), e["addr"]
+        if not hit:
+            keep.append(e)
+    r["penf_copies"] = []
+    assert not any(inside(int(c["to"], 16), c["len"]) for c in r["stock_copies"])
+    call = lambda at, to, regs, size: b"\xdd" + struct.pack("<i", to - at) + bytes((regs, size))
+    new = [(HLS_CALL, call(HLS_CALL, 0x602D4211, 0xF0, 0x54) + b"\xca" + bytes((HLS_EXIT - HLS_CALL - 7,))),   # the call hook 1 replaced (Wait_Event), bra HLS_EXIT
+           (HLS_EXIT, jmp(HLS_EXIT, SHOT_TRY)), (SHOT_NEXT, jmp(SHOT_NEXT, 0x606CD4AF)),                # ... Screenshot, then back (was ap_post)
+           (AVM, b"avm\n\0"), (OSD_NEXT, b"\x82" + call(OSD_NEXT + 1, 0x60BC57F7, 0, 0) + jmp(OSD_NEXT + 8, 0x60BC57E6))]   # GetString's first two instructions, which hook 9 replaced
+    r["edits"] = keep + [{"addr": hex(a), "new": b.hex()} for a, b in new]
+    return r
 
 
 def run(*a):
@@ -174,14 +211,14 @@ def check_calls():
 
 def build_block2():
     check_calls()
-    objs = [asm(CC / "ext" / f, "b2_" + f[:-2], CF_SW=CONST["CF_SW"], PK_ROW=CONST["PK_ROW"]) for f in ("block2.s", "lookinfo.s", "packs.s", "packpage.s")]
+    objs = [asm(CC / "ext" / f, "b2_" + f[:-2], CF_SW=CONST["CF_SW"], PK_ROW=CONST["PK_ROW"], LOOKS_UI=LOOKS_UI) for f in ("block2.s", *(("lookinfo.s", "packs.s", "packpage.s") if LOOKS_UI else ()))]
     script = ("SECTIONS {\n . = 0;\n .header : { *(.header) }\n .text : { *(.text) *(.rodata*) }\n"
               " .work %#x (NOLOAD) : { work2 = .; *(.work); . = ALIGN(4); work2_end = .; }\n}\n")
     size = 0
     for _ in range(2):
         blob, s, used = link(objs, "block2", script, 0x5000, {**FW, "work2_words": size // 4})
         size = s["work2_end"] - s["work2"]
-    assert s["work2_end"] <= EXT2_SIZE and s["work2"] >= used
+    assert s["work2_end"] <= EXT2_SIZE and s["work2"] >= used and size >= 4    # b2_init clears at least one word
     at = s["land_ev"] - 2                      # premf_pv calls it there
     assert blob[at] == 0xCA and at + struct.unpack_from("<b", blob, at + 1)[0] == s["land_pv"]
     print(f"block 2: {used} B stored + {size} B at run time; {EXT2_SIZE - s['work2_end']} B left of {EXT2_SIZE}")
@@ -208,7 +245,7 @@ def build_block(flash_op):
 
 def build_image_code(flash_op):
     """loader + stubs; flash_op = the read function the loader calls -> ({address: bytes}, symbols)"""
-    o1 = asm(CC / "ext/stubs.s", "stubs")
+    o1 = asm(CC / "ext/stubs.s", "stubs", LOOKS=LOOKS, LOOKS_UI=LOOKS_UI)
     o2 = asm(CC / "flash_ext_loader.s", "loader", EXT_BLOCK=1)
     elf, s2 = OBJ / "image.elf", hud.CAVE3_TEXT
     at = {".text": HUD_JMP, ".s1a": S1A + S1_OFF, ".s1b": S1B + S1_OFF, ".s2": s2}
@@ -222,7 +259,7 @@ def build_image_code(flash_op):
         assert len(b) <= room[a], f"{a:#x}: {len(b)} B in {room[a]}"
         print(f"  {a:#x}: {len(b)} of {room[a]} B")
     assert load_index(s["t_hls"]) <= 4, "the loader's trigger runs during start-up: not in sec4"
-    assert load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
+    assert not LOOKS or load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
     assert s["t_gui"] == HUD_JMP and s["t_get"] >> 9 == (S1A + S1_OFF) >> 9
     return code, s
 
@@ -239,6 +276,12 @@ def main():
     stock, penf = oem.payload, l6j.repack.parse(pf)[0].payload
     old = l6j.build(r, oem, penf)
     assert sha(old) == r["patched_main_sha256"], f"{BASE_STEP} recipe does not rebuild"
+    if not LOOKS:
+        assert old[off(SHOT_NEXT):off(SHOT_NEXT) + 5] == jmp(SHOT_NEXT, 0x605F63D0) and stock[off(HLS_CALL):off(HLS_CALL) + 0x6D8] == b"\xff" * 0x6D8
+        assert stock[off(0x606CD4A8):off(0x606CD4AF)] == b"\xdd" + struct.pack("<i", 0x602D4211 - 0x606CD4A8) + b"\xf0\x54"      # hook 1's
+        assert stock[off(0x60BC57E0):off(0x60BC57E6)].hex() == "82cd16000000"                                                  # hook 9's
+        r = without_looks(r)
+        old = l6j.build(r, oem, penf)
 
     blob2, bs2, used2 = build_block2()
     ram_blob, _, _ = build_block(RAM_COPY)               # the RAM test's: its call of the flash read differs, and so its CRC
@@ -365,9 +408,14 @@ def main():
     out(RAM_COPY, gap[RAM_COPY - RAM_SRC:RAM_COPY - RAM_SRC + 512])
     for x in order:
         out(x, ram[off(x):off(x) + 512])
-    (ramd / "commands.txt").write_text("\n".join(cmds) + "\n", newline="\n")
-    (OUT / "ram.json").write_text(json.dumps(files, indent=1))
-    print(f"ram/: {len(files)} slices ({len(free & set(secs))} sectors of freed help text not needed)")
+    if LOOKS:
+        (ramd / "commands.txt").write_text("\n".join(cmds) + "\n", newline="\n")
+        (OUT / "ram.json").write_text(json.dumps(files, indent=1))
+        print(f"ram/: {len(files)} slices ({len(free & set(secs))} sectors of freed help text not needed)")
+    else:      # the slices would leave the flashed engine's hooks live over a partly erased engine
+        for f in (*ramd.iterdir(), OUT / "ram.json"):
+            f.unlink(missing_ok=True)
+        print("ram/: none; without the looks there is no RAM test (notes/69)")
 
     # om-emu cannot read the flash tail: a whole image to start it from, with the RAM test's block and copy routine
     emu = bytearray(ram)
@@ -395,6 +443,10 @@ def main():
                    "what the stock code did (notes/31, 45, 46). Against L6o: P-MF follows the Fn lever and is offered in both its positions, each with its own distance; the touch screen neither focuses nor, as a shutter, refocuses (notes/45 §33-35); one lens command at a time, none to a lens that is not ready (§36); the lens is moved to a position from its own table, as autofocus moves it (§37) for lenses that don't answer the distance command (§40); the Preset MF screen takes infinity from a half-press (§38) and shows the lens's focus as it is (§39). Against L6w: P-MF is also offered in the menu's AF Mode list (Custom Menu A), which showed a blank row (notes/45 §44). Against L6y: a lens moved by position whose own distance afterwards is more than 1/16 off the one set is moved again, with its table's nearest focus scaled by the difference (notes/45 §45). Against L7a: INFO on the Color Creator wheel shows and hides the selected look's settings (notes/51); only the feature block differs. Against L7b: a second block of up to 32 KiB, loaded by the first from flash 0x41420000, holds the look info panel (notes/46), where every setting of a look can be changed until power-off (notes/52, 53, 55). One new hook in the image, its code in the second block: on a look the Color Creator wheel is grey (notes/54). Against L11b: a list of looks in the wheel's place, changed looks saved on the card as My Looks, and the picture mode Film (notes/57, 58, 59); the grey wheel's hook is gone. Against L14e: after a move by distance P-MF gives the lens its own position back as autofocus's command, so that aperture preview keeps it there, sends the distance again after a zoom, and Full-time AF is off in P-MF (notes/45 §46); a look can be saved in My Looks without a change (notes/58).")
     update = l6j.repack.reconstruct([l6j.repack.replace_payload(oem, bytes(img))])
     assert l6j.repack.parse(update)[0].payload == bytes(img) == l6j.build(r2, oem, penf)
+    if not LOOKS_UI:
+        r2["notes"] = (f"{STEP}: "
+                       + ("without the list of looks, its editor, extra packs, My Looks and Film, which the text below still describes. " if LOOKS else
+                          "without the film looks: no look engine, LOOKS.BIN is not read, Color Creator is Olympus's. The text below still describes them. ")) + r2["notes"]
     r2["patched_main_sha256"], r2["update_sha256"] = sha(img), sha(update)
     (OUT / "image.bin").write_bytes(img)
     (OUT / f"{STEP}.json").write_text(json.dumps(r2, indent=1) + "\n")     # copied to patch/ once flashed and passed

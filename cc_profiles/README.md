@@ -7,7 +7,7 @@ The firmware is built in layers, each on top of the last:
 
 1. **The look engine** (up to L6h): `cc_stub.s`, built by `build.sh` and checked step by step by `flash_ladder.py`.
 2. **Small steps** (L6i1 to L6n): the distance bar, white balance, UP on Color Creator and the wheel's MENU, one `make_*.py` each.
-3. **The feature block** (L6o to now, L15f): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
+3. **The feature block** (L6o to now, L16l-1): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
 
 ## Build and check (host only, never flashes)
 
@@ -43,7 +43,7 @@ Code that stays in the camera's own flash and is read into memory once live view
 | `make_ext.py` | Builds both parts, the image and the recipe |
 | `preflash.py` | Writes the update file and the ways back, and runs every pre-flash check |
 | `ram_copy.s`, `session.py` | RAM test on the camera: stands in for the flash read; loads the test over U_SHELL |
-| `emuload.mjs` | Loads the block into a running om-emu |
+| `emuload.mjs` | Loads the block into a running om-emu, from the RAM slices (LOOKS = 1 only; `emu.bin` has it built in) |
 | `../labtime.mjs` | The tests' `sleep`, in the camera's time: same result however busy the PC is. Use it, and `/api/input?sync=1`, in new tests |
 
 Emulator tests. They need a running om-emu (`<test> TOKEN BASE`, its token and address). Those that use `../labtime.mjs` wait in the
@@ -59,6 +59,8 @@ camera's time: om-emu's clock stands still but for their waits and inputs, so ho
 | `savepacks.mjs` (and `2`, `3`) | My Looks: the files byte for byte, bad and missing files, update and delete |
 | `filmcheck.mjs` | Film's icons and names, and all stock without looks |
 | `holdcheck.mjs` | That the list stays open |
+| `noenginecheck.mjs` | A build with `LOOKS = 0`: `LOOKS.BIN` is not read, Color Creator is Olympus's, no Looks Pack row, the camera goes on after Screenshot (look for its file with `card.mjs ls`) |
+| `nolookscheck.mjs` | A build with `LOOKS = 1` and `LOOKS_UI = 0`: no Extra Look Packs row, the stock wheel picks the looks |
 | `lookinfotest.mjs`, `wheelkeys.mjs` | Helpers: run a list of key presses on the wheel with screenshots; show what each key does there |
 
 ## The look engine
