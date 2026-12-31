@@ -559,7 +559,7 @@ If any check fails, the state word becomes 1 and the camera goes on without the 
 | 1 | tried, no valid block: stays on the stock path |
 | else | the block's address |
 
-**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 24 entries of 16 B (23 until L15f), then code, icons, texts and the
+**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 25 entries of 16 B (23 until L15f), then code, icons, texts and the
 relocation table. 15,872 B are stored; with the tables built behind them at load, 36 B of the heap block are left (L15f). Most tables, the largest
 being the setting bar (2,704 B) and the menu index (1,440 B), are built in a second heap block (since L6t; L10a asks for 10,796 B). If that one can't be had, the block declines and the camera stays stock.
 
@@ -611,7 +611,7 @@ except as a constant (2287 only in the Accessory Port's own row code, which this
 
 | Row | Id | Kind | Default | Effect |
 |---|---|---|---|---|
-| Distance Bar | 2287 | Off / On | On | the live-view distance bar; the Preset MF screen keeps its scale either way |
+| Distance Bar | 2287 | Off / Always / As MF Assist | Always | the live-view distance bar: Always not on Image Only; As MF Assist for about a second after each turn of the focus ring (hook 39), and while stock's MF Assist runs, started by the ring (`0x61983c24` = 1), on Magnify's panel too ([`notes/49`](../notes/49-custom-features-menu.md)); the Preset MF screen keeps its scale either way |
 | Stacking, Any Lens | 2288 | Off / On | Off | focus stacking for any lens that offers focus bracketing |
 | Unlock Movie Time Limit | 2289 | Off / On | Off | movies past 29 minutes: 32,400 s (4 GB files, at most 5, heat as stock) |
 | Looks Pack | 2290 | status | | the number of looks in `LOOKS.BIN`, or *Not loaded* |
@@ -620,7 +620,7 @@ except as a constant (2287 only in the Accessory Port's own row code, which this
 Since L11b Extra Look Packs is 2290, Looks Pack 2291 and Firmware 2292. L15g adds [Hide Info on Half-Press](#hide-info-on-half-press-l16i), 2317: 2293-2297 are rows of Olympus's own menus, and 2298 is Reduce AF Hunting in 1.4.0-alpha.1.
 **The setting.** One u16, property `0x919` element 2, a spare slot already used for Preset MF's distances
 ([notes/45](../notes/45-preset-mf-backport.md)). The high byte is the tag `0x50`; untagged means the defaults (bit 1 only),
-so a camera that never opened the tab behaves as 1.1.2. Bits: 1 distance bar, 2 any-lens stacking, 4 no time limit.
+so a camera that never opened the tab behaves as 1.1.2. Bits: 1 distance bar (with `0x80`: as MF Assist), 2 any-lens stacking, 4 no time limit.
 The settings getter and setter hooks (`premf_get`, `premf_set`) send ids 2287-2291 to `cf_get` / `cf_set`; `cf_bits`
 reads the word for the other code.
 
@@ -873,6 +873,7 @@ With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and th
 | 34 | `0x6047c960` → `t_ftaf` → block | `premf_ftaf` (L15a): Full-time AF reads as Off in P-MF ([Aperture preview](#aperture-preview-l15a-to-l15c)) |
 | 35 | inside `0x60148f1f` (`0x60148f79`, `0x60148fb9`, `0x60148ffe`) → block | `land_pv` (L15b, L15c): the lens command for the aperture carries the lens's position in P-MF |
 | 36 | `0x60ca0e41` → `t_half` → block | `ext_half` (L15g): what live view shows while half-pressed ([Hide Info on Half-Press](#hide-info-on-half-press-l16i)) |
+| 39 | `0x607aff44` → `t_ring` (`0x6062fdf4`) → block | `ext_ring` (L16e): the focus ring was turned; the distance bar as MF Assist |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
@@ -962,8 +963,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe (L16l-2.json) and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L16l-2/ and run every pre-flash check:
+# writes the image, the recipe (L16l-3.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16l-3/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1014,7 +1015,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-2, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-3, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1061,6 +1062,8 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L15f | version 1.3.0: L14e, plus in P-MF the lens keeps its distance during aperture preview ([`notes/45`](../notes/45-preset-mf-backport.md) §46 to §48) and My Looks takes unchanged looks ([`notes/58`](../notes/58-my-looks.md)). The preview fix was flashed first, as L15a to L15c, 2026-12-28 (Panasonic 20 mm): L15c **PASS**. Against L15d: the version text, and long names keep their number | om-emu and all pre-flash checks: **PASS**; flashed 2026-12-29 (Panasonic 20 mm): **PASS**: unchanged looks saved under their own names, Kodachrome64 changed and saved as Kodachro64v2, both files valid, Preset MF with aperture preview, photos |
 | L15g | L15f plus *Info by half-pressing*, with three values (now [Hide Info on Half-Press](#hide-info-on-half-press-l16i)). Test build, version text `1.3.0-half3` | om-emu and all pre-flash checks: **PASS**; the setting tested on the camera 2026-12-29 |
 | L15n | L15g plus the exposure for about a second after a dial turn while half-pressed. Test build, version text `1.3.0-half7` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
+| L15m | L15g plus Distance Bar: Off / Always / As MF Assist ([`notes/49`](../notes/49-custom-features-menu.md)). Test build, version text `1.3.0-bar5`. | om-emu and all pre-flash checks: **PASS**; not flashed yet |
+| L16e | L16d with the distance bar as MF Assist on every turn of the focus ring, Magnify and Peaking on or off ([`notes/49`](../notes/49-custom-features-menu.md)). Test build, version text `1.3.0-maru5` | om-emu (`barringcheck`) and all pre-flash checks: **PASS**; not flashed yet |
 | L16i | L16e with Info by half-pressing simplified to [Hide Info on Half-Press](#hide-info-on-half-press-l16i), Off / On, as offered upstream (L15o, L17c): No change is gone, and On hides the distance bar in MF and Preset MF too. Test build, version text `1.3.0-maru6` | om-emu (`halfinfo*`, `bar*`) and all pre-flash checks: **PASS**; not flashed yet |
 | L7 | plugin layer | replaced by L6o's feature block |
 
@@ -1082,7 +1085,7 @@ The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BI
 - **Changing a look during a movie** is not checked: whether a movie reads the changed settings while it records is not known.
 - **Boot-region / inter-section free space: closed (2026-12-10).** The 0xFF runs in the boot-loaded head (incl. fenykl's 18,240 B at `0x6005b8c0`) are addressed by the firmware (runtime buffers), and the gaps between sections never load: the updater writes them to flash, but the copy hardware applies its own per-section limits and nothing in block 0 controls them (flash test C1, [`notes/34`](../notes/34-empty-space-load-test-plan.md) §11–12). More space comes from the feature block, which a loader reads from the flash tail.
 - **Wi-Fi upload with a send button** (idea from a photojournalist on Reddit; [`notes/25`](../notes/25-backport-candidates.md) §J): join a phone hotspot or press network as a client and send pictures to a small receiver on a laptop or phone, so two bodies can share one network. The Wi-Fi chip is a Broadcom **BCM43362** (2.4 GHz only, 802.11b/g/n, one antenna); its firmware is built with `apsta` (client mode as well as access point) and `idsup` (WPA2 handled in the chip). The camera has the matching pieces: `wlanapi_connect_infrastructure`, a DHCP client and an HTTP client. Missing: the upload itself (no FTP protocol code; an HTTP POST fits what exists) and a Button Function for "send", set up like Screenshot. First step: a RAM-only test that joins a hotspot (network name and password from a card file) and reports its address.
-- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L15f, at run time): 36 B in the first block, 32 B in the second; the next larger feature needs more heap (free slots: [the feature block](#the-feature-block-l6o)).
+- **Feature code outside the firmware: done** as the [feature block](#the-feature-block-l6o) (L6o), in flash instead of a `PLUGIN.BIN` on the card. The screenshot code (≈ 4.5 KB over eight help texts) moves into it when it is next changed, and possibly the look builder later ([`notes/31`](../notes/31-plugin-roadmap.md)). Room left (L16e, at run time): 972 B in the first block, 32,316 B in the second; the next larger feature needs more heap (free slots: [the feature block](#the-feature-block-l6o)).
 
 ---
 

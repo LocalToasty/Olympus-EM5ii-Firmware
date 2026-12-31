@@ -35,7 +35,7 @@
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
 	.equ	CF_NROWS,	5 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
-	.equ	CF_NACTS,	8 + LOOKS_UI
+	.equ	CF_NACTS,	9 + LOOKS_UI
 	.equ	CF_NPAGE,	2 * LOOKS_UI
 	.equ	B_CF_NAMES,	B_LVL + 96		/* 12 each: Custom Features' row names, rebuilt in ext_init */
 	.equ	B_CF_HELPS,	B_CF_NAMES + 12 * CF_NROWS	/* their help texts, right after the names */
@@ -105,12 +105,29 @@ ext_entries:
 	ENTRY	ext_act				/* 21 the menu's list of actions */
 	ENTRY	ext_subitems			/* 22 a menu page's rows, or a picker's choices */
 	ENTRY	ext_half			/* 23 live view's layout: Hide Info on Half-Press */
+	ENTRY	ext_ring			/* 24 the focus ring was turned: the distance bar as MF Assist */
 
 	.text
 	.balign	4
 find_at:	.long	0
 half_left:	.long	0			/* ext_half's redraws left with the exposure line. Set by another task: uncached, like find_at, so not beside cached data */
+	.global	ring_left
+ring_left:	.long	0			/* the live-view ticks left with the distance bar after a turn of the focus ring (hud_dof.s): uncached too */
+	.equ	RING_TICKS, 7			/* 1.1 s at the camera's 6.6 Hz, as stock's MF Assist (1000 ms) */
 	.equ	HALF_REDRAWS, 6			/* about 1.1 s in om-emu */
+
+/* 0x607aff44, stock's notifier of a turn of the focus ring (CapTak_NotifyTurnFocusRingObserver), which passes turns on in every shooting state while the lens task reports them (MF);
+   what live view makes of it, and whether Magnify or Peaking is on, comes after. Another task's */
+ext_ring:
+	add	-8,sp
+	mov	d0,(4,sp)
+	mov	RING_TICKS,d0
+	mov	d0,(ring_left + 0x40000000)
+	mov	(4,sp),d0
+	add	8,sp
+	movm	[d2,a2,a3],(sp)			/* what the jmp replaced */
+	add	-16,sp
+	jmp	RING_BACK
 
 	.if	LOOKS
 /* 0x60bb09b4, a symbol's picture: d0 = 4 x its number, a0 = the table; its record to (16,sp). Color Creator's (0x7d) is Film's while there are looks */
@@ -573,7 +590,7 @@ ext_rec:
 	jmp	REC_1740
 3:	jmp	REC_7200
 
-/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, 2 any lens may stack, 4 no movie time limit, 8 extra look packs,
+/* cf_bits -> d0 = Custom Features' bits: 1 the distance bar, with 0x80 as MF Assist, 2 any lens may stack, 4 no movie time limit, 8 extra look packs,
    0x20 Hide Info on Half-Press (0x10 is Reduce AF Hunting in 1.4.0-alpha.1). Not saved
    yet: 1. call [d2,d3],12 */
 	.global	cf_bits, cf_get, cf_set, cf_area
@@ -590,13 +607,13 @@ cf_bits:
 	mov	1,d0
 1:	and	0xff,d0
 	ret	[d2,d3],12
-/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; the status rows 0. call [d2,d3],12 */
+/* cf_get(d0 = a row's setting) -> d0 = its value: the pickers 0 = Off, 1 = On; Distance Bar 1 = Always, 2 = As MF Assist; the status rows 0. call [d2,d3],12 */
 cf_get:
 	mov	d0,d2
 	call	cf_bits,[d2,d3],12
 	add	-CF_FIRST,d2
 	cmp	4,d2
-	bcs	5f
+	bcs	1f
 	.if	LOOKS
 	beq	2f
 	.endif
@@ -610,10 +627,17 @@ cf_get:
 	.endif
 4:	clr	d0
 	ret	[d2,d3],12
+1:	cmp	0,d2
+	bne	5f
+	btst	1,d0				/* Distance Bar On: 1, with bit 0x80 2 */
+	beq	5f
+	lsr	7,d0
+	inc	d0
+	ret	[d2,d3],12
 5:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
 	ret	[d2,d3],12
-/* cf_set(d0 = a picker row's setting, d1 = 0 / 1). call [d2,d3],12 */
+/* cf_set(d0 = a picker row's setting, d1 = its value). call [d2,d3],12 */
 cf_set:
 	mov	d0,d2
 	mov	d1,d3
@@ -621,10 +645,16 @@ cf_set:
 	mov	1,d1
 	add	-CF_FIRST,d2
 	cmp	4,d2
-	bcs	3f
+	bcs	2f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	9f				/* status rows: nothing to store */
 	mov	5,d2
+2:	cmp	0,d2
+	bne	3f
+	mov	0x81,d1
+	cmp	2,d3
+	bne	3f
+	mov	d1,d3
 3:	and	d1,d3
 	asl	d2,d3
 	asl	d2,d1
@@ -659,15 +689,18 @@ ext_act:
 	mov	a0,(8,sp)
 	jmp	ACT_BACK
 /* 0x60c6cf67(a0 = a new list; 60(a0) = a setting, or a page's list of rows): fills in how many (68), which are grey (72), their ids or
-   values (76), the current one (70), the first and last not grey (80, 82). Ours: the pickers' two values
-   and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
+   values (76), the current one (70), the first and last not grey (80, 82). Ours: the pickers' values from 0 (two, Distance Bar
+   three) and the page Extra Look Packs. The site's frame is free but for (0) and its registers are saved */
 	.equ	PG_N,		4			/* rows of the page Extra Look Packs: ROWS in packpage.s */
 ext_subitems:
 	mov	(60,a0),d0
 	cmp	PAGE_ROWS,d0
 	beq	2f
 	add	-CF_FIRST,d0
-	mov	2,d3				/* how many values (stock sets d3 before it reads it) */
+	mov	3,d3				/* how many values (stock sets d3 before it reads it) */
+	cmp	0,d0
+	beq	1f
+	mov	2,d3
 	cmp	4,d0
 	bcs	1f
 	cmp	CF_HALF - CF_FIRST,d0
@@ -1099,7 +1132,9 @@ cf_tabhelp:	.long	4, 5, s_tabhelp
 cf_items:	.hword	4, CF_NROWS			/* tab 4 and its rows */
 	.long	0, 0, CF_NROWS, cf_pick, CF_NROWS - 1 - LOOKS, cf_pick	/* the names and helps: ext_init; every row's choices; the pickers shown with their value */
 cf_pick:
-	.irp	k, 0, 1, 2
+	.hword	CF_FIRST, 3
+	.long	cf_bar
+	.irp	k, 1, 2
 	.hword	CF_FIRST+\k, 2
 	.long	cf_offon
 	.endr
@@ -1116,7 +1151,8 @@ cf_pick:
 	.hword	CF_FIRST+5, 1
 	.long	cf_c4
 cf_offon:	.long	0, 5, s_off, 1, 5, s_on
-cf_vals:	.hword	0, 1					/* the pickers' values; 16 B are copied, the rest is not looked at */
+cf_bar:		.long	0, 5, s_off, 1, 5, s_always, 2, 5, s_asmf
+cf_vals:	.hword	0, 1, 2, 0			/* the pickers' values; 16 B are copied, the rest is not looked at */
 	.if	LOOKS
 cf_c3:		.long	0, 5, cf_lbuf
 	.endif
@@ -1151,12 +1187,14 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.endif
 	ROW	CF_HALF - CF_FIRST, "On: hides all while half-pressed."
 	ROW	5, "This firmware's version."
-	.byte	0x00, 0x40, 0x01, 0x41, 0x02, 0x42, 0x1e, 0x5e
+	.byte	0x00, 0x40, 0x80, 0x01, 0x41, 0x02, 0x42, 0x1e, 0x5e
 	.if	LOOKS_UI
 	.byte	0x03, 0x03, 0x43
 	.endif
 s_off:		.asciz	"Off"
 s_on:		.asciz	"On"
+s_always:	.asciz	"Always"
+s_asmf:		.asciz	"As MF Assist"
 	.if	LOOKS
 s_nlooks:	.asciz	" looks"
 s_notloaded:	.asciz	"Not loaded"

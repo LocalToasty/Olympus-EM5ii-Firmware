@@ -242,3 +242,10 @@ t_rec:	GO	17
 	cmp	3,d0
 	jmp	REC_BACK
 1:	jmp	REC_1740
+
+	.section .s3b, "ax"
+	.global	t_ring
+t_ring:	GO	24				/* 0x607aff44, the focus ring was turned: the distance bar as MF Assist (notes/49) */
+	movm	[d2,a2,a3],(sp)
+	add	-16,sp
+	jmp	RING_BACK

@@ -455,7 +455,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 
 | Row | Default | What it does |
 |---|---|---|
-| Distance Bar | On | Off hides the focus distance bar in live view. The Preset MF screen keeps its scale either way |
+| Distance Bar | Always | *Three choices after 1.3.0; before, On and Off.* Always: the focus distance bar stays in live view, except on the Image Only screen. As MF Assist: it shows when you turn the focus ring, until about a second after, on every INFO screen and on the magnified picture. Magnify and Peaking may be on or off. Off: no bar in live view. The Preset MF screen keeps its scale with all three |
 | Stacking, Any Lens | Off | On lets any lens that offers Focus BKT do focus stacking (*Shooting Menu 2 › Bracketing › Focus BKT › Focus Stacking*). Off keeps Olympus's list of lenses |
 | Unlock Movie Time Limit | Off | On lets a movie run past 29 minutes. The camera still splits files at 4 GB, stops after 5 files, and can stop when it gets hot |
 | Extra Look Packs | Off | On adds slots 2 and 3 to the list of looks ([how to use it](#extra-look-packs)) |

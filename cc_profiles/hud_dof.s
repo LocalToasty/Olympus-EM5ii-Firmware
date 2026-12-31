@@ -31,6 +31,7 @@
 	.equ	S_FL2,          56
 	.equ	S_AV,           60
 	.equ	S_VIS,          64
+	.equ	MF_ASSIST,      0x61983c24           /* stock's MF Assist: 1 = running, started by the focus ring; 2 = by the peaking button; 0 = not */
 	.equ	S_EVT,          68
 	.equ	S_DBG0,         72
 	.equ	S_DBG1,         76
@@ -55,6 +56,7 @@
 	.equ	ID_BAR,         496                  /* our IDs 496..507: stock Panel 10 uses up to 251 */
 	.equ	PANEL10_ID,     10
 	.equ	PANEL10_VTABLE, 0x60eb5ba0
+	.equ	PANEL13_VTABLE, 0x60ebe578
 	.equ	EVT_LV_TICK,    0xf001
 	.equ	C_MARK,         4                    /* palette: white (as the firmware's pointer box) */
 	.equ	C_EDGE,         16                   /* black */
@@ -85,6 +87,8 @@ hud_hook:
 	movhu	(0x615f7be0),d1
 	cmp	PANEL10_ID,d1
 	.ifdef	EXT_BLOCK
+	beq	2f
+	cmp	13,d1                        /* MF Assist's Magnify */
 	beq	2f
 	cmp	240,d1                       /* the Preset MF screen, once its bar is built (PMF_FL bit 4): on every */
 	bne	.Lhook_done                  /* message, so the focus mark follows the lens there too (notes/45 §39) */
@@ -146,9 +150,21 @@ hud_update:
 	cmp	0,a0
 	beq	.Lret
 	mov	(a0),d0
+	.ifdef	EXT_BLOCK
+	mov	a0,a3
+	cmp	PANEL10_VTABLE,d0
+	beq	1f
+	cmp	PANEL13_VTABLE,d0            /* MF Assist's Magnify is a panel of its own: the bar is there too with As MF Assist */
+	bne	.Lret
+	call	cf_bits,[d2,d3],12
+	btst	0x80,d0
+	beq	.Lret
+1:
+	.else
 	cmp	PANEL10_VTABLE,d0
 	bne	.Lret
 	mov	a0,a3
+	.endif
 	mov	2,d0
 	mov	d0,(S_DBG0,a2)
 
@@ -216,13 +232,32 @@ hud_update:
 
 .Lwidgets_ok:
 	.ifdef	EXT_BLOCK
-	call	cf_bits,[d2,d3],12           /* Custom Features > Distance Bar Off: hidden in live view (block.s). The */
-	btst	1,d0                         /* Preset MF screen's scale is this bar too, and keeps its focus and depth */
-	bne	1f                           /* of field whatever the setting */
-	movhu	(0x615f7be0),d0
-	cmp	240,d0
+	mov	(ring_left + 0x40000000),d3  /* counted whatever is shown, so none is left over for later */
+	cmp	0,d3
+	beq	3f
+	mov	d3,d0
+	add	-1,d0
+	mov	d0,(ring_left + 0x40000000)
+3:
+	movhu	(0x615f7be0),d0              /* the Preset MF screen's scale is this bar too, and keeps its focus and depth of */
+	cmp	240,d0                       /* field whatever the setting */
+	beq	1f
+	call	cf_bits,[d2,d3],12           /* Custom Features > Distance Bar (block.s). Off: hidden in live view. As MF Assist: for a second */
+	btst	1,d0                         /* after a turn of the focus ring, and while the camera's own runs, on every INFO screen; Always: not on Image Only (setting 28 = 0) */
+	beq	.Lno_dist
+	btst	0x80,d0
+	beq	2f
+	cmp	0,d3
+	bne	1f
+	mov	(MF_ASSIST),d0
+	cmp	1,d0
 	bne	.Lno_dist
-1:	call	half_bar,[],4                /* Hide Info on Half-Press: hidden while half-pressed, in every focus mode */
+	bra	1f
+2:	mov	28,d0
+	call	GETTER_W,[],4
+	cmp	0,d0
+	beq	.Lno_dist
+1:	call	half_bar,[],4                /* Hide Info on Half-Press: hidden while half-pressed */
 	cmp	0,d0
 	bne	.Lno_dist
 	.endif
