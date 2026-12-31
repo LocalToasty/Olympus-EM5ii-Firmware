@@ -44,8 +44,10 @@ Code that stays in the camera's own flash and is read into memory once live view
 | `preflash.py` | Writes the update file and the ways back, and runs every pre-flash check |
 | `ram_copy.s`, `session.py` | RAM test on the camera: stands in for the flash read; loads the test over U_SHELL |
 | `emuload.mjs` | Loads the block into a running om-emu |
+| `../labtime.mjs` | The tests' `sleep`, in the camera's time: same result however busy the PC is. Use it, and `/api/input?sync=1`, in new tests |
 
-Emulator tests. They need a running om-emu (`<test> TOKEN BASE`, its token and address):
+Emulator tests. They need a running om-emu (`<test> TOKEN BASE`, its token and address). Those that use `../labtime.mjs` wait in the
+camera's time: om-emu's clock stands still but for their waits and inputs, so how busy the PC is does not change the result.
 
 | File | Checks |
 | --- | --- |

@@ -1,11 +1,12 @@
 // packspanel.mjs T B LOOKS.BIN PACKS [shots dir] : the extra look packs on the list of looks (notes/56) in om-emu, on packcards.mjs's card: the word for
 // each rear-dial position, and the look info panel, which shows an extra pack's look but changes nothing there.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B,F,D,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
 const {block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q); if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300)); return r;};
-const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'), u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0;
@@ -15,7 +16,7 @@ const dial=async(id,detents)=>{await post('/api/input?sync=1',{type:'dial',id,de
 let bad=0; const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g)+' want '+JSON.stringify(w)}`);};
 const BLK=async()=>u32(0xa1c18af4), BIG=async()=>u32(await BLK()+S.big_ptr), B2=async()=>await u32(await BIG()+S.B_SS_ENT+20)-S2.ls_enter; // the second block, by the enter hook it gave
 const li=async s=>(await rd(await B2()+S2[s],4)).readInt32LE(0);
-const open=async()=>{for(let k=0;k<9&&(await st()).gui!=='0x0206';k++) await key('exp',1200);await sleep(400);};
+const open=async()=>{if((await st()).gui!=='0x0206')await key('exp',1200);await sleep(400);};
 
 // what the panel should say, from the file alone
 const f=fs.readFileSync(F), s8=v=>v<<24>>24, sg=v=>v?(v>0?'+':'-')+Math.abs(v):'0';
@@ -42,7 +43,7 @@ const panel=async(rows,bars)=>{const t=[(await text(S2.W_HEAD)).trimEnd()];for(l
 
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 const pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),opts=async()=>[await get(2287),await get(2288),await get(2289),await get(2290)];
-await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await key('s1',2500);
+await set(0x6f,21);await set(0x31,437);await set(437,6);await key('s1',2500);
 const P=await u32(0xa1c18afc),b2=await B2(),tab=async()=>{const b=await rd(b2+S2.pk_tab+0x40000000,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i)?1:0).join('');};
 // the heading's word; the panel
 await dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0x9192,d1:2,a0:0,a1:0x5009}});await key('s1',2500);chk('the packs',await tab(),'01100000');

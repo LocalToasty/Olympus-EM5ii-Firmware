@@ -2,17 +2,18 @@
 // it carries the lens's position instead; pressed while the lens is on its way, or when the lens leaves all the same, the distance is sent again (notes/45 §47).
 // om-emu as landtest.mjs: the camera's own code builds the packet; no lens, so what a lens does with it isn't shown.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'};
 const S=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url))).block;
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,600));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'),wr=(a,h)=>dbg({op:'write',addr:hx(a),hex:h});
 const w4=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return wr(a,b.toString('hex'));};
 const w2s=(a,...v)=>{const b=Buffer.alloc(2*v.length);v.forEach((x,i)=>b.writeInt16LE(x,2*i));return wr(a,b.toString('hex'));};
 const set=(i,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:i,d1:v}});
-const poke=async()=>{for(const action of ['down','up']){await post('/api/input',{type:'key',id:'s1',action});for(let i=0;i<50&&(await st()).queue;i++)await sleep(100);await sleep(400);}};
+const poke=async()=>{for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id:'s1',action});}; // about 4 GUI messages; no wait: at 7 with the lens still, P-MF takes it as landed (ext/land.s)
 const REC=0xa1c00640,POOL=0x6182dd20,CONN=0xa1c00364;
 const block=(await rd(0xa1c18af4,4)).readUInt32LE(0);if(block<3) throw Error('no feature block');
 const free=async()=>(await rd(POOL+6,2)).readUInt16LE(0);
@@ -58,7 +59,8 @@ await answer();await at(1200,1);await poke();chk('moving: the stock command',awa
 await at(1258);{const r=await pokes(12);chk('at rest: the distance again',r,['dst 1000']);}
 await answer();chk('just answered: its position',await aper(),P(1258));
 {const r=await pokes(12);chk('so the distance again',r,['dst 1000']);}
-await answer();await pokes(1);chk('seen standing: its position, before L15a would have sent it',await aper(),P(1258));
+// the count set by hand: one poke can bring all 7 messages, and the position would be on its way already
+await answer();await wr(LAND,'04');chk('seen standing: its position, before L15a would have sent it',await aper(),P(1258));
 {const r=await pokes(14);chk('the distance again, as nothing says the lens stayed',r,['dst 1000']);}
 await answer();{const r=await pokes(14);chk('and its position, once',r,[1258]);}await answer();
 chk('all done: preview on carries the position',await aper(),P(1258));

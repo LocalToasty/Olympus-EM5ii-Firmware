@@ -2,10 +2,11 @@
 // button (trigger type 1) and the touch shutter (type 4), per still AF mode and lever position, with the feature block loaded
 // (ext/emuload.mjs). P-MF must not for either. The handler runs by itself on a module state of its own, as in locktest.mjs: om-emu's
 // focus task never runs. Type: 0x60245a44 makes it from the capture code's 5 for the touch shutter. Restart om-emu afterwards.
+import {labTime} from '../labtime.mjs';
 const [T,B]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'};
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B);
 const set=(i,v)=>dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:i,d1:v}});
 const lever=async v=>{await dbg({op:'call',fn:N(0x602a296d),frame:[0,4],regs:{d0:536,d1:v}});await sleep(1200);};
 const flags=v=>dbg({op:'call',fn:N(0x60076c9d),frame:[0x80,28],regs:{d0:0xe224,d1:4,a0:0,a1:0x504d0000+v}});

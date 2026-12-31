@@ -6,6 +6,7 @@ Reads the ELF's relocations, appends a u16 table of the words to move with the b
 fills in the 32-byte header (used_size, reloc_off, reloc_cnt, crc32), and writes
 the padded binary (--size, 16 KiB; at most 32 KiB, as an offset has 15 bits) plus a JSON metadata summary.
 """
+import os
 import argparse, json, struct, subprocess, zlib
 
 MAX_SZ = 16384
@@ -76,7 +77,7 @@ def main():
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--meta", required=True)
-    ap.add_argument("--nm", default=r"C:\msys64\opt\mn10300\bin\mn10300-elf-nm.exe")
+    ap.add_argument("--nm", default=os.path.join(os.environ.get("MN10300_BIN", r"C:\msys64\opt\mn10300\bin"), "mn10300-elf-nm.exe"))
     ap.add_argument("--size", type=int, default=16384)
     ap.add_argument("--magic", default="E11X")
     a = ap.parse_args()

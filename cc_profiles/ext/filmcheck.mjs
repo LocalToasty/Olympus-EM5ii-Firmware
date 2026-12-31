@@ -1,10 +1,11 @@
 // filmcheck.mjs T B LOOKS.BIN (SHOTS=dir for pictures) : Film in Color Creator's place (notes/59) in om-emu: the icon's four pictures against tools/make_film_icon.py's two
 // files, the names, the icon on the live view, in the picture mode bar and in the menu, the arrow over the bar; and all of it stock's while no looks are loaded.
-import fs from 'node:fs';import zlib from 'node:zlib';
+import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';import zlib from 'node:zlib';
 const {block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const [T,B,F]=process.argv.slice(2),DIR=process.env.SHOTS,H={'X-Token':T,'Content-Type':'application/json'};
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json(),dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json(),gui=async()=>(await st()).gui;
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json(),gui=async()=>(await st()).gui;
 const rd=async(a,n)=>{let b=Buffer.alloc(0);for(let o=0;o<n;o+=512)b=Buffer.concat([b,Buffer.from((await dbg({op:'read',addr:hx(a+o),size:Math.min(512,n-o)})).hex,'hex')]);return b;},u32=async a=>(await rd(a,4)).readUInt32LE(0);
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0|0,set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});};
 const key=async(id,ms=400)=>{for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id,action});await sleep(ms);};
@@ -42,7 +43,7 @@ await dbg({op:'write',addr:'0xa1c18afc',hex:'00000000'});chk('no looks: the pict
 chk('  and the names',[await str(1270),await str(2323)],['Color Creator','@A07D@Color Creator']);if(await gui()!=='0x0108')await key('s1',1500);
 await dbg({op:'write',addr:'0xa1c18afc',hex:'00000000'});await set(0x6f,9);await set(262,0x6f);await key('ok',1200);await key('ok',1200);const px=await frame('8_stock');chk('  the bar: the arrow over Color Creator, not our icon',[await gui(),arrow(px)],['0x0407',true]);await key('ok',900);
 // 31 and 32 are only ours: Olympus's Color Creator before the looks are loaded, and its wheel, which has 0..29
-for(const h of [31,32]){await set(617,h);await set(618,0);await sleep(700);chk(`no looks, number ${h}: the live view runs`,[await gui(),(await st()).phase],['0x0108','running']);for(let k=0;k<4&&await gui()!=='0x0202';k++)await key('exp',1200);chk('  the wheel opens, at 0',[await gui(),await get(617)],['0x0202',0]);await key('ok',900);}
+for(const h of [31,32]){await set(617,h);await set(618,0);await sleep(700);chk(`no looks, number ${h}: the live view runs`,[await gui(),(await st()).phase],['0x0108','running']);if(await gui()!=='0x0202')await key('exp',1200);chk('  the wheel opens, at 0',[await gui(),await get(617)],['0x0202',0]);await key('ok',900);}
 // as after power-on: stock's icon on the live view, the looks come with the first half-press
 await set(0x6f,3);await sleep(500);await set(0x6f,9);await sleep(800);chk('  the live view: not our icon',live(await frame('9_before')),false);
 // (the loader runs once per power-on, so the looks are put back by hand; our note of the panel seen last is emptied as it is then)

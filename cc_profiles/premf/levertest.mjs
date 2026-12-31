@@ -3,16 +3,17 @@
 // there, drive the lens again when the lever comes back, and be left by the AF Mode bar's S-AF. Part 2: the same for P-MF down
 // only (2002), then both, each with its own distance set on the Preset MF screen.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B,DIR]=process.argv.slice(2), H={'X-Token':T,'Content-Type':'application/json'};
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q); if(r.ok===false) throw Error(JSON.stringify([q,r]).slice(0,300)); return r;};
-const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>'0x'+(a>>>0).toString(16), N=a=>hx(a-0x10021020), sleep=await labTime(T,B);
 const st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex');
 const get=async id=>+(await dbg({op:'call',fn:N(0x602d6bc4),frame:[0,4],regs:{d0:id}})).regs.d0;
 const set=async(id,v)=>{await dbg({op:'call',fn:N(0x602a6050),frame:[0xc0,12],regs:{d0:id,d1:v}});};
 const lever=async v=>{await dbg({op:'call',fn:N(0x602a296d),frame:[0,4],regs:{d0:536,d1:v}});await sleep(1500);}; // as the camera's setFocusModeChange does: 25, the mode in use, follows
-const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up']){await post('/api/input',{type:'key',id,action});for(let i=0;i<50&&(await st()).queue;i++)await sleep(100);await sleep(300);}await sleep(700);}};
+const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up']){await post('/api/input?sync=1',{type:'key',id,action});await sleep(300);}await sleep(700);}};
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 const FL=0xa1c18afa, MOD=0xa1c1ce60, TMP=0x6187ba00;
 const lock=async()=>{ // the focus task's settings snapshot on a state of its own: byte 5 = 1 blocks half-press AF
@@ -48,7 +49,7 @@ chk('lever 1: S-AF leaves P-MF',[await get(290),await get(2001),await lock(),d3]
 const word=async ix=>(+(await dbg({op:'call',fn:N(0x60076bc6),frame:[0xc0,12],regs:{d0:0xe224,d1:ix,a0:0}})).regs.d0)>>>0;
 const dist=async()=>{const w3=await word(3),w4=await word(4);return [(w3>>>16)===0x504d?w3&0xffff:null,(w4&0xffff)>>>2,w4&3];};
 const driveMm=async()=>{await dbg({op:'hits',limit:1000});await poke();const h=(await dbg({op:'hits',limit:1000})).hits;if(!h.length)return null;return h[0].regs?(+h[0].regs.d3)|0:JSON.stringify(h[0]).slice(0,300);};
-const dial=async n=>{await post('/api/input',{type:'dial',id:'main',detents:n});for(let i=0;i<50&&(await st()).queue;i++)await sleep(100);await sleep(800);};
+const dial=async n=>{await post('/api/input?sync=1',{type:'dial',id:'main',detents:n});await sleep(800);};
 const bar=async()=>{await key('ok','ok');const p=[(await st()).panel,await get(262)];if(p[0]!==190||p[1]!==290) throw Error('not the AF bar '+p);};
 const toPmf=async id=>{for(let i=0;i<6&&await get(id)!==1;i++) await key('right');}; // the bar wraps
 await lever(1);await bar();await shot('b1-down-saf');await toPmf(2002);await shot('b2-down-pmf');

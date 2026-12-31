@@ -13,6 +13,7 @@ the same code but for the address of one call. Never flashes; build/ is gitignor
 import copy
 import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -24,7 +25,7 @@ CC = ROOT / "cc_profiles"
 sys.path.insert(0, str(CC))
 import make_wb_unlock as l6j   # noqa: E402
 import build_hud_dof as hud    # noqa: E402
-MN = Path(r"C:\msys64\opt\mn10300\bin")
+MN = Path(os.environ.get("MN10300_BIN", r"C:\msys64\opt\mn10300\bin"))
 OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
 BASE_STEP, STEP = "L6n", "L15f"
 VERSION = "1.3.0"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera

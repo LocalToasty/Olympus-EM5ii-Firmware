@@ -1,10 +1,11 @@
 // packscheck.mjs T B LOOKS.BIN PACKS [shots dir] : the extra look packs (packs.s, notes/56) in om-emu, on a card made by packcards.mjs (PACKS = its OUTDIR):
 // which files are taken, every rear-dial position and slot through find_look, the colour stages, the names, switching on and off, a photo in work.
 import fs from 'node:fs';
+import {labTime} from '../labtime.mjs';
 const [T,B,F,D,DIR]=process.argv.slice(2),H={'X-Token':T,'Content-Type':'application/json'},{block:S,block2:S2}=JSON.parse(fs.readFileSync(new URL('../../build/ext/symbols.json',import.meta.url)));
 const post=async(p,q)=>(await fetch(B+p,{method:'POST',headers:H,body:JSON.stringify(q),signal:AbortSignal.timeout(60000)})).json();
 const dbg=async q=>{const r=await post('/api/debug?sync=1',q);if(r.ok===false)throw Error(JSON.stringify([q,r]).slice(0,300));return r;};
-const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=ms=>new Promise(r=>setTimeout(r,ms)),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
+const hx=a=>'0x'+(a>>>0).toString(16),N=a=>hx(a-0x10021020),sleep=await labTime(T,B),st=async()=>(await fetch(B+'/api/status?after=-1',{headers:H})).json();
 const rd=async(a,n)=>{const r=[];for(let o=0;o<n;o+=1024)r.push(Buffer.from((await dbg({op:'read',addr:hx(a+o),size:Math.min(1024,n-o)})).hex,'hex'));return Buffer.concat(r);};
 const wr=async(a,b)=>{for(let o=0;o<b.length;o+=256)await dbg({op:'write',addr:hx(a+o),hex:b.subarray(o,o+256).toString('hex')});};
 const u32=async a=>(await rd(a,4)).readUInt32LE(0),w32=(a,v)=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return wr(a,b);};
@@ -13,7 +14,7 @@ const key=async(...ks)=>{for(const id of ks){for(const action of ['down','up'])a
 let bad=0;const chk=(n,g,w)=>{const ok=JSON.stringify(g)===JSON.stringify(w);bad+=!ok;console.log(`[${ok?'PASS':'FAIL'}] ${n}${ok?'':'  '+JSON.stringify(g).slice(0,400)+' want '+JSON.stringify(w).slice(0,400)}`);};
 const shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 const option=async on=>{await call(0x60076c9d,[0x80,28],{d0:0x9192,d1:2,a0:0,a1:0x5001|(on?8:0)});},half=async()=>{await key('s1');await sleep(1500);};
-await set(0x6f,21);await set(0x31,437);await set(437,6);if(await u32(0xa1c18afc)===0)await half();
+await set(0x6f,21);await set(0x31,437);await set(437,6);await half();
 const P=await u32(0xa1c18afc),B1=await u32(0xa1c18af4),B2=await u32(await u32(B1+S.big_ptr)+S.B_SS_ENT+20)-S2.ls_enter,tab=B2+S2.pk_tab+0x40000000;
 const table=async()=>{const b=await rd(tab,32);return [...Array(8).keys()].map(i=>b.readUInt32LE(4*i));},slots=async()=>{const b=await rd(0xa1c15c3c,8);let n=0;for(const x of b)for(let k=0;k<8;k++)n+=x>>k&1;return n;};
 const file=fs.readFileSync(F),n=file.readUInt16LE(24),pack=k=>fs.readFileSync(`${D}/LOOKS_${k}.BIN`),POS={'1':'2','2':'3'};
@@ -50,7 +51,7 @@ chk('stages: 3 (no My Looks) as 0',await stage(2,3)===ref[2],true);chk('stages: 
 for(const [h,v,w] of [[1,1,'M1 look 1'],[29,1,'M1 look 29'],[32,1,'M1 look 32'],[5,2,'M2 look 5'],[3,0,nm(file,3)],[30,0,nm(file,30)],[32,0,nm(file,32)],[3,3,nm(file,3)]]){await live(h,v);chk(`name at ${v} slot ${h}`,[await str(1270),await str(2323)],[w,'@A07D@'+w]);}
 await live(7,2);const s7=await str(1270);await live(0,0);chk('past the last look of a pack: stock, as slot 0',s7,await str(1270));chk('another string still comes through',(await str(1259)).length>0,true);
 // on the screen: the list, turned by the dials
-await live(1,0);for(let i=0;i<9&&(await st()).gui!=='0x0206';i++){await key('exp');await sleep(900);}chk('the list is open',(await st()).gui,'0x0206');
+await live(1,0);if((await st()).gui!=='0x0206'){await key('exp');await sleep(900);}chk('the list is open',(await st()).gui,'0x0206');
 for(const v of [0,1,2,-4,1]){for(let i=0;i<9&&await get(618)!==v;i++)await dial('sub',[-4,0,1,2,3].indexOf(await get(618))<[-4,0,1,2,3].indexOf(v)?-1:1);await sleep(400);chk(`the front dial at ${v}`,await get(618),v);await shot(`list${v}`);}
 await key('ok');await sleep(500);
 // a photo on an extra pack
