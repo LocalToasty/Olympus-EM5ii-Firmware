@@ -296,7 +296,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const sy = JSON.parse(fs.readFileSync(path.join(REAL, 'symbols.json'), 'utf8')), real = fs.readFileSync(path.join(REAL, 'image.bin'));
   const { t_hls, t_gui, HLS_NEXT, EVENT_FILTER } = sy.image, GUI = 0x615e9970, GST = 0x615e9000, HALF = 0x02000100;
   // the heap as the camera has it: slots 16448 B apart. Ours: the first block, the tables' block, then the pair for the second block
-  const SL = [...Array(14).keys()].map(i => 0xa1b00540 + 16448 * i), SLOTS = SL.slice(0, 4), S2 = sy.block2, B2F = 0x41420000, B2OFF = B2F - FLASH_BASE;
+  const SL = [...Array(14).keys()].map(i => 0xa1b00540 + 16448 * i), SLOTS = SL.slice(0, 4), S2 = sy.block2, UI = 'ls_key' in S2 /* make_ext.py's LOOKS_UI */, B2F = 0x41420000, B2OFF = B2F - FLASH_BASE;
   const go = (img, o) => { M.st32(0xa1c18afc, 0); return runCall(t_hls, { img, argD0: HALF, stopPc: HLS_NEXT, slots: SLOTS, ...o }); };   // no LOOKS.BIN: with one the packs would be read from the card (packs.s)
   // the menu task's event hook, up to its call of the stock filter, with the GUI in state v
   const gui = (img, v) => { M.st32(GUI, GST); M.st8(GST, v >> 8); M.st8(GST + 1, v & 255); return runCall(t_gui, { img, argD0: 0x1234, stopPc: EVENT_FILTER }); };
@@ -323,10 +323,10 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   const own = (a, sym, n) => { for (let i = 0; i < n; i++) if (M.ld8(a + i) !== M.ld8(B + S[sym] + i)) return false; return true; };
   const E2 = (SL[2] - 0x40000000) >>> 0, p = a => M.ld32(a) - B2, T = S.B_AFM_TBL, L4 = o => [0, 1, 2, 3].map(k => o + k), afm = [12, 16, 28, 32, 84, 88, 100, 104];
   let col = true; // [code][child]: four stock columns and ours, then our three codes
-  for (let i = 0; i < 35; i++) for (let c = 0; c < 6; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 6 * i + c) === (i === 22 && c === 0 ? 26 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + (c === 4 ? S.ss_col5 : S.ss_col6) + i));
+  for (let i = 0; i < 35; i++) for (let c = 0; c < 6; c++) col &&= M.ld8(B2 + S.B_SS_IDX + 6 * i + c) === (UI && i === 22 && c === 0 ? 26 : c < 4 ? real[at(0x60f87118) + 4 * i + c] : M.ld8(B + (c === 4 ? S.ss_col5 : S.ss_col6) + i));
   for (let i = 0; i < 18; i++) col &&= M.ld8(B2 + S.B_SS_IDX + 210 + i) === (i % 6 < 4 ? 1 : i % 6 === 4 ? 20 : 25);
   check('feature block: moved tables: the GUI state 0x02xx', p(B + S.w_ss + 8) === S.B_SS_IDX && p(B + S.w_ss + 12) === S.B_SS_HND && p(B + S.w_ss + 16) === S.B_SS_CODES && p(B + S.w_ss + 20) === S.B_SS_ENT && M.ld32(B + S.w_ss + 24) === B + S.ss_exit
-    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === 0 && M.ld32(B2 + S.B_SS_HND + 100) === E2 + S2.ls_key && M.ld32(B2 + S.B_SS_HND + 104) === E2 + S2.ls_direct && M.ld32(B2 + S.B_SS_ENT + 20) === E2 + S2.ls_enter && M.ld32(B + S.b2_list) === E2 + S2.ls_build && M.ld32(B2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === 27 && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
+    && same(B2 + S.B_SS_HND, 0x60f870c8, 80) && own(B2 + S.B_SS_HND + 80, 'ss_hnd_ours', 16) && M.ld32(B2 + S.B_SS_HND + 96) === 0 && [[B2 + S.B_SS_HND + 100, 'ls_key'], [B2 + S.B_SS_HND + 104, 'ls_direct'], [B2 + S.B_SS_ENT + 20, 'ls_enter'], [B + S.b2_list, 'ls_build']].every(([a, f]) => M.ld32(a) === (UI ? E2 + S2[f] : 0)) && M.ld32(B2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld32(B2 + S.B_SS_ENT) === 0x60ccd78b && M.ld8(B + S.w_ss + 4) === (UI ? 27 : 24) && same(B2 + S.B_SS_CODES, 0x60f86fb0, 280) && own(B2 + S.B_SS_CODES + 280, 'ss_codes_ours', 24) && col);
   check('feature block: moved tables: the setting bar\'s handlers', p(B + S.w_p4 + 12) === S.B_P4_HND && same(B2 + S.B_P4_HND, 0x60f805ec, 472) && M.ld32(B2 + S.B_P4_HND + 472) === B + S.premf_info);
   check('feature block: moved tables: the AF group', p(B + S.w_afdesc + 4) === S.B_AFREC && p(B + S.w_afdesc2 + 4) === S.B_AFREC && same(B2 + S.B_AFREC, 0x6039fa20, 320) && [...Array(16).keys()].every(i => M.ld32(B2 + S.B_AFREC + 320 + 4 * i) === (i === 3 ? 1 : 0)));
   check('feature block: moved tables: the bar\'s AF lists', [572, 624].every(r => p(B2 + r + 4) === S.B_TA && p(B2 + r + 8) === S.B_TB && p(B2 + r + 36) === S.B_TS && M.ld32(B2 + r + 40) === 6)
@@ -335,11 +335,24 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
     && same(B2 + S.B_AFM_LIST, 0x60f903b0, 60) && own(B2 + S.B_AFM_LIST + 60, 'afm_pmf', 12));
   check('feature block: moved tables: the main menu', [0x60000, B2 + S.B_M_TABS, B2 + S.B_M_HELP, B2 + S.B_M_ITEMS, 0x60f6faec].every((v, i) => M.ld32(B2 + S.B_M_MASTER + 4 * i) === v)
     && same(B2 + S.B_M_TABS, 0x60f6fa5c, 72, [...Array(12).keys()].map(i => 48 + i)) && own(B2 + S.B_M_TABS + 48, 'cf_tab', 12) && same(B2 + S.B_M_HELP, 0x60f6faa4, 72, [...Array(12).keys()].map(i => 48 + i)) && own(B2 + S.B_M_HELP + 48, 'cf_tabhelp', 12)
-    && same(B2 + S.B_M_ITEMS, 0x60f6f9b4, 168, [...Array(28).keys()].map(i => 112 + i)) && own(B2 + S.B_M_ITEMS + 112, 'cf_items', 28));
+    && same(B2 + S.B_M_ITEMS, 0x60f6f9b4, 168, [...Array(28).keys()].map(i => 112 + i)) && own(B2 + S.B_M_ITEMS + 112, 'cf_items', 4) && p(B2 + S.B_M_ITEMS + 116) === S.cf_names && p(B2 + S.B_M_ITEMS + 120) === S.cf_helps
+    && [12, 16, 20, 24].every(o => M.ld32(B2 + S.B_M_ITEMS + 112 + o) === M.ld32(B + S.cf_items + o)));
+  { // Custom Features' rows, unpacked from cf_rows: {id, 5, text} for the names and the helps, then what each choice does
+    const F = 2287, text = a => { let t = ''; for (let c; (c = M.ld8(a++)) && t.length < 60;) t += String.fromCharCode(c); return t; };
+    const row = (t, i) => [M.ld32(B2 + t + 12 * i) - F, M.ld32(B2 + t + 12 * i + 4), text(M.ld32(B2 + t + 12 * i + 8))], order = [0, 1, 2, ...('cf_looks' in S ? [4] : []), ...(UI ? [3] : []), 5], n = order.length;   // LOOKS, LOOKS_UI
+    const names = order.map((_, i) => row(S.cf_names, i)), helps = order.map((_, i) => row(S.cf_helps, i));
+    check('feature block: Custom Features: the rows\' names and helps', names.every(([k, five, t], i) => k === order[i] && five === 5 && t.length > 5) && helps.every(([k, five, t], i) => k === order[i] && five === 5 && t.endsWith('.')) && names[n - 1][2] === 'Firmware', names.map(r => r[2]).join(', '));
+    // 2287-2289 are stock's own Accessory Port rows, which the tab replaces
+    const ids = order.map((_, i) => M.ld32(B2 + S.cf_names + 12 * i)).filter(id => id > 2289), used = [];
+    for (let a = 0x60f40000; a < 0x60fa0000; a += 2) { const v = IMG_STOCK.readUInt16LE(a - BASE); if (ids.includes(v)) used.push(`${v} at 0x${a.toString(16)}`); }
+    check('feature block: Custom Features: no row has the id of an Olympus menu row', ids.length === n - 3 && used.length === 0, used.join(', '));
+    const act = i => [0, 4, 8, 12, 16, 20].map(o => M.ld32(B2 + S.B_CF_ACTS + 24 * i + o)), want = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], ...(UI ? [null, [0, 3], [1, 3]] : [])];
+    check('feature block: Custom Features: what each choice does', want.every((w, i) => act(i).join() === (w ? [2, w[0] * 65536 + F + w[1], B + S.cf_act, 15, 2, 0] : [1, F + 3, 0, 14, 31, 0]).join()), '');
+  }
   check('feature block: moved tables: the AF icon lists and our panel', same(B2 + S.B_SCPL, 0x60ec0b7c, 80) && own(B2 + S.B_SCPL + 80, 'ent_scp', 16) && same(B2 + S.B_LVL, 0x60f02608, 80) && own(B2 + S.B_LVL + 80, 'ent_lv', 16)
     && same(B2 + S.B_PDESC, 0x60df33c0, 44, [0, 1]) && M.ld8(B2 + S.B_PDESC) === 0xf0 && M.ld8(B2 + S.B_PDESC + 1) === 0x60);
   check('feature block: the tables share no 64 B with the uncached tab icon', S.B_TABS % 64 === 0 && S.B_TABS >= S.B_ICON + 64 + 2 * S.ICON_BITS && S.BIG_SIZE <= 16384);
-  check('feature block: Film\'s two pictures: past the tables, in 64-B lines of their own, not made yet', S.B_FILM >= S.B_TABS_END && S.B_FILM % 64 === 0 && S.B_FILM + 64 + 2048 + 1024 <= S.BIG_SIZE && M.ld32(B + S.film_at) === 0 && M.ld32(B + S.b2_film) === E2 + S2.film_make && M.ld32(B + S.b2_sym) >>> 0 === ((E2 + S2.film_sym + 0x40000000) >>> 0));
+  check('feature block: Film\'s two pictures: past the tables, in 64-B lines of their own, not made yet', S.B_FILM >= S.B_TABS_END && S.B_FILM % 64 === 0 && S.B_FILM + 64 + 2048 + 1024 <= S.BIG_SIZE && M.ld32(B + S.film_at) === 0 && M.ld32(B + S.b2_film) === (UI ? E2 + S2.film_make : 0) && M.ld32(B + S.b2_sym) >>> 0 === (UI ? (E2 + S2.film_sym + 0x40000000) >>> 0 : 0));
   { // the second block: its bytes, its relocations, its cleared .work
     const raw = real.subarray(B2OFF, B2OFF + 32768), used = raw.readUInt32LE(4), ro = raw.readUInt16LE(8), n = raw.readUInt16LE(10), moved = new Map();
     for (let i = 0; i < n; i++) { const e = raw.readUInt16LE(ro + 2 * i); moved.set(e & 0x7fff, e >> 15); }
@@ -348,7 +361,7 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
     let clear = true; for (let a = S2.work2; a < S2.work2_end; a++) clear &&= M.ld8(E2 + a) === 0;
     check('second block: two neighbouring slots, every byte and relocation right, its .work cleared', same2 && clear && n === moved.size && live.has(SL[2]) && live.has(SL[3]), `${used} B, ${n} relocations`);
   }
-  check('feature block: loads once', !r2.fault && r2.regsOk && r2.d0 === HALF && r2.calls.join() === 'PROP_GET(0x9192)'); // only the extra look packs' switch is read (packs.s): off
+  check('feature block: loads once', !r2.fault && r2.regsOk && r2.d0 === HALF && r2.calls.join() === (UI ? 'PROP_GET(0x9192)' : '')); // only the extra look packs' switch is read (packs.s): off
   const bad = Buffer.from(real); bad[EXT_PAYLOAD_OFF + 5000] ^= 4;
   setupMem(bad); gui(bad, 0x0108); const l3 = new Set(), r3 = go(bad, { live: l3 });
   check('feature block: one wrong bit in flash: refused, heap given back', !r3.fault && r3.regsOk && r3.d0 === HALF && M.ld32(BSS_EXT_BASE) === EXT_TRIED && l3.size === 0, r3.fault || '');
@@ -357,11 +370,11 @@ if (fs.existsSync(path.join(REAL, 'image.bin'))) {
   // The second block refused or not found: the first loads as ever, state 0x0202 stays stock, nothing is kept
   const second = (img, o) => { setupMem(img); gui(img, 0x0108); const l = new Set(), x = go(img, { live: l, ...o }), b = M.ld32(BSS_EXT_BASE), T2 = M.ld32(b + S.big_ptr);
     let ours = 0; for (let i = 0; i < 35; i++) ours += M.ld8(T2 + S.B_SS_IDX + 6 * i) > 23;
-    return { x, l, b, first: !x.fault && x.regsOk && x.d0 === HALF && b > 1, stock: ours === 0 && M.ld32(T2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld8(b + S.w_ss + 4) === 24, at: M.ld32(T2 + S.B_SS_ENT + 20) - S2.ls_enter }; };
+    return { x, l, b, first: !x.fault && x.regsOk && x.d0 === HALF && b > 1, stock: ours === 0 && M.ld32(T2 + S.B_SS_ENT + 4) === 0x60ccd05a && M.ld8(b + S.w_ss + 4) === 24, at: M.ld32(b + S.b2_land) - S2.land_ev }; };
   const refused = (name, img, o) => { const q = second(img, o); check(`second block: ${name}: refused, both slots back, the first block and a stock wheel`, q.first && q.stock && q.l.size === 2, q.x.fault || `kept ${q.l.size}`); };
   const flip = at => { const b = Buffer.from(real); b[B2OFF + at] ^= 1; return b; }, u2 = real.readUInt32LE(B2OFF + 4);
   refused('not in flash (blank)', (() => { const b = Buffer.from(real); b.fill(255, B2OFF, B2OFF + 32768); return b; })());
-  refused('one wrong bit in the code', flip(1000)); refused('one wrong bit in the last byte', flip(u2 - 1)); refused('one wrong bit in the entry table', flip(20));
+  refused('one wrong bit in the code', flip(u2 >> 1)); refused('one wrong bit in the last byte', flip(u2 - 1)); refused('one wrong bit in the entry table', flip(20));
   refused('a size past 32 KiB', (() => { const b = Buffer.from(real); b.writeUInt32LE(32769, B2OFF + 4); return b; })());
   refused('the first read fails', real, { bmlErrAt: B2F }); refused('the second read fails', real, { bmlErrAt: B2F + 16384 });
   const heap = (name, order, low) => { const q = second(real, { slots: [SL[0], SL[1], ...order.map(i => SL[i])] });

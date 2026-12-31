@@ -565,7 +565,7 @@ being the setting bar (2,704 B) and the menu index (1,440 B), are built in a sec
 
 **The second block** (`E11Y`, since L10a; [`notes/46`](../notes/46-flash-ext-loader.md)). New code goes into a second block of up to 32 KiB at flash `0x41420000`, in the same format. The first
 block reads it into two neighbouring 16-KiB heap slots, checks its CRC-32 and relocates it. It holds the list of looks, its settings panel and editor, the look packs, My Looks, Film's pictures and the lens at rest in P-MF: 17,134 B stored and 32,736 B at run
-time, which leaves 32 B (L15f). Without it, or if it fails its check, the rest works and the wheel is stock.
+time, which leaves 32 B (L15f). From L16c on it is built without the looks part (`LOOKS_UI = 0` in `make_ext.py`): 398 B stored, 32,316 B left (L16c). Without the block, or if it fails its check, the rest works and the wheel is stock.
 
 **Hook shape.** Each hook site jumps to a small stub in the image. If the state word holds an address, the stub jumps to its entry in the block; if
 not, it runs the stock instructions it replaced and goes back. A stub sits in a section that boot loads no later than its hook's
@@ -720,7 +720,7 @@ The rear dial (Vivid) picks the pack a look comes from: 0 = `LOOKS.BIN`, −3 to
   half-press task when the switch is on and no photo is in work. A missing or refused file means `LOOKS.BIN`'s looks. The packs take one more 16-KiB heap slot.
 - **On screen:** the rear dial's word is *Pack +1*, *Empty +3* or *B&W -4*. The look info panel shows an extra pack's look but doesn't change it. The grey wheel needs 29 looks in every pack that is on.
 - **The menu page** (Custom Features › Extra Look Packs) uses a page number the stock menu never opens. The switch is bit 8 of the Custom Features setting; the rows give each file's status.
-- **Actions:** the tab's rows no longer fit the Accessory Port's six action entries, so `ext_act` hands over a list in the block, and the entries at `0x60f4df4c` are stock again.
+- **Actions:** the tab's rows no longer fit the Accessory Port's six action entries, so `ext_act` hands over a list in the second heap block, and the entries at `0x60f4df4c` are stock again.
 
 **Checked:** om-emu (`packscheck`, `packnone`, `packsmenu`, `packspanel` and the 14 earlier tests), all pre-flash checks, then two flashes on 2026-12-26 (`5668d312…` without the page, `e45cf198…`):
 a photo at each position from +2 to −4 has its own pack's look, by its EXIF name, and a damaged file gives `LOOKS.BIN`'s look.
@@ -752,6 +752,7 @@ While looks are loaded, a screen of our own takes the Color Creator wheel's plac
 
 **Checked:** 24 om-emu tests, 58 offline checks of the loader and all pre-flash checks. On the camera, 2026-12-27, build by build (L12b to L14d; Panasonic 20 mm in the last): the slots, saving from slots 1
 and 2, updating, deleting, My Looks after a power cycle, a photo with look 31, Preset MF; with L14e a B&W look saved and used for a photo. With L15f, 2026-12-29: looks saved as they are, and a long name.
+
 
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
@@ -814,6 +815,8 @@ A button press passes through five table-driven stages in three tasks before a s
 
 ### Static Hook Map (E-M5 II 4.1, base `0x60021020`)
 
+With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and the L6j / L6n rules are out; 1 and 9 only pass on ([notes/69](../notes/69-without-film-looks.md)).
+
 | # | Site | Role |
 |---|---|---|
 | 1 | `0x606cd4a8` | `HLS_EVENT` half-press loader (`C:\E118MOD\LOOKS.BIN` v3 & v4 + `bw_expand`) |
@@ -857,7 +860,7 @@ Not a hook: **L6j** changes data only, the group count of three setting-restrict
 ### Verification Status
 - **Offline real-ISA MN103 emulation ([`cc_profiles/verify_om_emu.mjs`](../cc_profiles/verify_om_emu.mjs)):** **`141/141 PASS`** using `om-emu` with the entire firmware mapped `K_ROM` (read-only) against unmodified official `LOOKS.BIN` v4 (`v0.36.1`) and v3 (`v0.33a`) — covering loader frames & CRC rejections, 12-sector H/S/L, 3×3 matrices, WB shifts, all 7 base curves, split toning, tone curves, Live View idempotence, EXIF, SCP/Menu & Wheel OSD, all 10 B&W linear-RGB mono presets (`R == G == B` bit-exact), hardware grain combiners 35/36, composable Grain+Bloom/Halation/Clarity combiners 11/12, grain-aware Noise Filter, the gated pool hook in both boot and post-half-press states, and SDRAM-pool / Live View fail-safe guards. The 141 cases include looks changed between two Live View passes (L10a), the one-shot pool switch and the playback look name (L6g) (`ap_post`). `verify_stubs.mjs` and `verify_pool_hook.mjs` check the entry stubs (3,072 cases each) and the pool hook (133,128 cases per state) against stock; `verify_fwver.mjs` checks the Firmware screen value (7/7); `verify_plugin.mjs` checks the parked plugin layer (24/24).
 - **Flashed on the camera:** every feature group was then flashed one at a time and passed (flash ladder L3–L15f, section 4). The user patch rebuilds the L15f update byte for byte.
-- **Feature block (L6o):** `verify_flash_ext.mjs` (35/35 then, 65/65 with the second block, 68/68 with L11b, 58/58 since L14e, without the grey wheel's), `ext/preflash.py` all checks, om-emu with a good, a missing and a damaged block, two camera RAM tests, then the flash ([The Feature Block](#the-feature-block-l6o)).
+- **Feature block (L6o):** `verify_flash_ext.mjs` (35/35 then, 65/65 with the second block, 68/68 with L11b, 58/58 since L14e, without the grey wheel's, 61/61 with L15g), `ext/preflash.py` all checks, om-emu with a good, a missing and a damaged block, two camera RAM tests, then the flash ([The Feature Block](#the-feature-block-l6o)).
 - **L6j (data only):** [`cc_profiles/verify_wb_cc_rule.mjs`](../cc_profiles/verify_wb_cc_rule.mjs) runs the camera's own restriction engine (`0x602a2a77`) in `om-emu` on the firmware bytes: stock refuses a non-Auto WB in Color Creator only, the patched image allows it (`PASS`, 8/8 cases). Then om-emu's player (WB cell opens in Color Creator), a RAM test of the 512-B sector with before/after dumps, and the flash.
 - **On-device zero-flash RAM verification (real E-M5 II 4.1):** **100% of Tier 0, Tier 1, and Tier 2 verified live on real hardware** (full log and quantitative JPEG analysis in [`notes/19-caduceus-on-device-verification.md`](../notes/19-caduceus-on-device-verification.md)) — including Wheel OSD, EXIF, B&W Mono (`R == G == B`), Grain-aware NR (`0 / -1 / -2`), Hardware Fine/Film Grain, Red Halation (`CineStill800`), Amber Bloom (`Polaroid`), Clarity (`Atrophy`), and clean Live View across all modes.
 
@@ -940,8 +943,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe L15f.json and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L15f/ and run every pre-flash check:
+# writes the image, the recipe (L16l-1.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16l-1/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -992,7 +995,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current build, version 1.3.0. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l-1, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.

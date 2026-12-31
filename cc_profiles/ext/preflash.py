@@ -56,6 +56,8 @@ def main():
         [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), *[(a, a + len(w) // 2) for a, w, _ in X.PV_EDITS], (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
     d = [i for i in d if not any(a <= base + i < b for a, b in ours)]
     d = [i for i in d if not ((0x60F4DF4C <= base + i < 0x60F4DFDC or 0x60F510B8 <= base + i < 0x60F510C0) and img[i] == stock[i])]   # the tab's old action list: Olympus's own again
+    gone = lambda i: not X.LOOKS and any(a <= base + i < a + n for a, n in X.LOOK_SPANS)    # the film looks: checked below
+    d = [i for i in d if not gone(i) and not X.SHOT_NEXT <= base + i < X.SHOT_NEXT + 5]
     d = [i for i in d if not (0x60B083A6 <= base + i < 0x60B083AC and img[i] == stock[i])]   # the grey wheel's hook, gone with L14a
     chk(f"against {PREV}, outside the two blocks only the stubs and the jumps to them differ", not d, str([hex(base + i) for i in d[:8]]))
 
@@ -68,7 +70,29 @@ def main():
     spans += [(off(a), off(a) + (len(bytes.fromhex(w)) if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS]
     spans += [(off(X.PANEL_SLOT), off(X.PANEL_SLOT) + 4), (off(X.PANEL_SLOT2), off(X.PANEL_SLOT2) + 4), (off(X.MEMBERS), off(X.MEMBERS) + 4), (off(X.MEMBERS2), off(X.MEMBERS2) + 4), (off(X.TOUCH), off(X.TOUCH) + 5), (off(X.FTAF), off(X.FTAF) + 5), *[(off(a), off(a) + len(w) // 2) for a, w, _ in X.PV_EDITS], (off(0x60DF5210), off(0x60DF5210) + 8), (t, t + X.EXT_SIZE), (t2, t2 + X.EXT2_SIZE)]
     diff = [i for i in range(len(img)) if img[i] != old[i]]
-    stray = [hex(base + i) for i in diff if not any(a <= i < b for a, b in spans)]
+    stray = [hex(base + i) for i in diff if not any(a <= i < b for a, b in spans) and not gone(i) and (X.LOOKS or not X.SHOT_NEXT <= base + i < X.SHOT_NEXT + 5)]
+    if not X.LOOKS:
+        # in the film looks' places only the three pieces of without_looks(), and no jump, call or pointer of ours to any other byte there
+        left = [(X.HLS_CALL, 9), (X.HLS_EXIT, 5), (X.AVM, 5), (X.OSD_NEXT, 13)]
+        d = [hex(base + i) for a, n in X.LOOK_SPANS for i in range(off(a), off(a) + n) if img[i] != stock[i] and not any(p <= base + i < p + m for p, m in left)]
+        chk("the film looks' code, hooks and tables are Olympus's own bytes again, but for the half-press task's and GetString's way through", not d, str(d[:5]))
+        code = [(a, a + n) for a, n in X.LOOK_SPANS[:9]]
+        lost = lambda v: any(a <= v < b for a, b in code) and v not in (X.HLS_CALL, X.HLS_EXIT, X.OSD_NEXT)
+        ch = [i for i in range(len(img)) if img[i] != stock[i]]
+        at = sorted({j for i in ch for j in range(max(i - 4, 0), i + 1)})
+        # bytes of a call or jump to a good place are no pointer, whatever they read as; all of ours are in these three files
+        fine = set()
+        for elf, at0 in (("image.elf", 0), ("block.elf", base + t), ("block2.elf", base + t2)):
+            for x in re.finditer(r"^ *([0-9a-f]+):\t([0-9a-f ]+)\t(call|jmp)\t([0-9a-f]+) ", subprocess.check_output([str(X.MN / "mn10300-elf-objdump.exe"), "-dw", str(X.OBJ / elf)], text=True), re.M):
+                a, v = int(x[1], 16), int(x[4], 16)
+                if not lost(v):
+                    fine |= {a + at0 - base + k for k in range(len(x[2].split()))}
+        w, h = (lambda j: struct.unpack_from("<I", img, j)[0] if j + 4 <= len(img) else 0), (lambda j: struct.unpack_from("<h", img, j)[0])
+        # a word below 0x20000000 is no address: `mov 7532,a0` read from its second byte gives 0x001d6cdc
+        refs = lambda j: w(j) >> 29 and lost(w(j) & 0x1FFFFFFF | 0x60000000) or img[j] in (0xDC, 0xDD) and lost((base + j + w(j + 1)) & 0xFFFFFFFF) or img[j] in (0xCC, 0xCD) and lost(base + j + h(j + 1))
+        bad_ref = [hex(base + j) for j in at if j not in fine and refs(j)]
+        chk("nothing of ours leads to them", not bad_ref, str(bad_ref[:5]))
+        chk("nothing of the PEN-F's is in the recipe", not r["penf_copies"])
     chk("only the caves, the hook sites, five table slots, the menu edits and the two blocks in the flash tail differ from L6n", not stray, f"{len(diff)} bytes {stray[:5]}")
     chk("Olympus's own data between the two blocks is untouched", img[t + X.EXT_SIZE:t2] == stock[t + X.EXT_SIZE:t2] and any(b != 255 for b in stock[t + X.EXT_SIZE:t2]))
     chk("the bar's five other caves are stock again", all(img[off(getattr(X.hud, f"CAVE{i}_STR")):][:getattr(X.hud, f"CAVE{i}_LEN")] ==
@@ -102,7 +126,7 @@ def main():
     flip[64 + t + 5000] ^= 1
     chk("the updater rejects one wrong bit in the block", F.updater(bytes(flip))["ret"] == "0x3211")
     flip = bytearray(cont)
-    flip[64 + t2 + 1000] ^= 1
+    flip[64 + t2 + 200] ^= 1
     chk("and one in the second block", F.updater(bytes(flip))["ret"] == "0x3211")
     if bad == 0:
         for name, b in (("SD card", cont), (f"back to {PREV}", back), ("restore stock", restore)):

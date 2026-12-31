@@ -30,7 +30,7 @@ python3 tools/make_site.py                   # web/ + the current recipe -> buil
 node web/test_builder.mjs firmware/OLY_E_118_4100_0000_0000.BIN firmware/OLY_E_122_3101_0000_0000.BIN
 
 # Current firmware (feature block): build, then check, in this order. Never flashes.
-python3 -I cc_profiles/ext/make_ext.py       # both blocks, image, recipe, symbols.json, RAM-test slices -> build/ext/
+python3 -I cc_profiles/ext/make_ext.py       # both blocks, image, recipe, symbols.json, RAM-test slices (only with LOOKS = 1) -> build/ext/
 python3 -I cc_profiles/ext/retfcheck.py      # no retf after a call, mul or div
 node cc_profiles/verify_flash_ext.mjs        # the block loader and its failure paths
 python3 -I cc_profiles/ext/preflash.py       # all pre-flash checks; writes update/back/restore files to build/<STEP>/
@@ -86,7 +86,7 @@ The firmware is built in layers, each step a recipe on top of an earlier one. St
 in code, notes and file names; the version in brackets in `CHANGELOG.md` is what users see.
 
 1. **Look engine** (to L6h): `cc_stub.s`, linked by `em5ii_cc.ld` into free tails of the stock image's sections. Reads `LOOKS.BIN`
-   on the first half-press and hooks the image pipeline.
+   on the first half-press and hooks the image pipeline. Left out on `maru` (`LOOKS = 0`, below).
 2. **Small patches** (L6i1 to L6n): one `make_*.py` per step.
 3. **Feature block** (L6o on): `ext/` and `premf/`, all built by `ext/make_ext.py` on the L6n recipe. **New work goes here.**
 
@@ -97,8 +97,13 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My
-  Looks and Film. New code goes into the second part; 36 B of run-time space are left in the
-  first, 32 B in the second.
+  Looks and Film. New code goes into the second part; 2,020 B of run-time space are left in the
+  first, 32,316 B in the second.
+- `LOOKS` in `make_ext.py` is 0: no film looks at all. `without_looks()` gives the engine's places (`LOOK_SPANS`) and the white balance rules back to Olympus
+  and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. With 1,
+  `LOOKS_UI` counts:
+- `LOOKS_UI` in `make_ext.py` is 0: no list of looks, editor, extra packs, My Looks or Film; Color Creator opens the stock
+  wheel, which picks looks 1 to 29. With 1 it builds too. The look tests in `ext/` need 1; `nolookscheck.mjs` needs `LOOKS = 1` and this 0.
 - `make_ext.py` holds the tables that tie it together: firmware addresses (`FW`), hook sites with the stock bytes expected there
   (`SITES`), and `STEP` / `VERSION`. A new hook needs its site there and a stub in `stubs.s`; `preflash.py` holds the step now on
   the camera (`PREV`) and rejects any byte changed outside the known places.
@@ -118,7 +123,7 @@ Each comes from a crash or failed flash; reasons are in `notes/23`, `notes/31` a
 - A hook may point only into a section that boot loads no later than the hook's own. RAM tests cannot show a violation.
 - Read the card only on the half-press path, never from the GUI task.
 - A routine that calls another, or uses `mul`/`div`, ends in `ret`, not `retf`.
-- One feature group per flash, RAM-tested on the camera first, with the way back built alongside.
+- One feature group per flash, RAM-tested on the camera first (not possible for a build with `LOOKS = 0` while the camera has the looks: notes/69), with the way back built alongside.
 
 ## Naming firmware addresses
 

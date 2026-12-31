@@ -17,7 +17,7 @@ The tables and icons of the stock firmware are copied from the running image; no
 
 ## Emulator tests of the current build
 
-They need a running om-emu with the feature block loaded (`../ext/emuload.mjs`): `<test> TOKEN BASE`.
+They need a running om-emu with the feature block loaded (start it from `build/ext/emu.bin`, which has it, or load it with `../ext/emuload.mjs`, `LOOKS = 1` only): `<test> TOKEN BASE`.
 All but `lensreal.mjs` and `lensreview.mjs` wait in the camera's time, not the PC's (`../labtime.mjs`): the firmware counts GUI messages, and om-emu drops time when the PC is busy. With `play.mjs --idle off` the time before the test is exact too.
 
 | File | Checks (notes/45) |
