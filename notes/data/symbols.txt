@@ -45,6 +45,10 @@ setting 3002  planned_iso         sure    the ISO it plans, 1280 = ISO 100
 0x607b7fed    magnify_table_get   likely  the frame table for the Magnify rate and Image Aspect; another set while the converter is on, for 2x
 0x60cef74a    magnify_rate_index  sure    300, 500, 700, 1000, 1400 -> 1 to 5, else 0
 0x607b21db    magnify_frame       sure    the green Magnify frame's corners on the screen; d0 = rate in percent, a0 = object; notes/65
+0x60ca3fe5    lv_magnify_frame    sure    live view's builder: the green Magnify frame's widget (object + 1456, shown at + 8); notes/62
+0x60ca560a    lv_magnify_button   sure    the same builder: the frame's touch button "Off", only while the frame is shown; notes/62
+0x60ca385f    lv_af_target        likely  the same builder: the chosen AF target's corners (settings 163, 85); not with the Magnify frame; notes/62
+0x60ca3af4    lv_focus_frame      likely  the same builder: the focus frame, from the AF data at object + 948; not with the Magnify frame; notes/62
 0x607b12ff    magnify_box_frame   sure    the frame in the overview box of the magnified view, and which arrows can still move it; notes/65
 0x607b6897    magnify_corners     sure    d0 = rate, a1 = middle (100 added to it), d1 = where to: 8 words in 1/200 of the picture; notes/65
 0x607b19e1    magnify_touch_area  likely  the touch area around the Magnify frame; doubles the picture's size when the tele-converter is on; notes/65

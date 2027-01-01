@@ -107,6 +107,7 @@ ext_entries:
 	ENTRY	ext_half			/* 23 live view's layout: Hide Info on Half-Press */
 	ENTRY	ext_ring			/* 24 the focus ring was turned: the distance bar as MF Assist */
 	ENTRY	ext_minss			/* 25 the slowest shutter speed Auto ISO holds: Minimum Shutter Speed */
+	ENTRY	ext_frame			/* 26 live view's green Magnify frame: Hide Info on Half-Press */
 
 	.text
 	.balign	4
@@ -902,6 +903,16 @@ half_bar:
 	ret	[],4
 8:	clr	d0
 	ret	[],4
+/* 0x60ca3ff6, where live view's builder (a3 = its object) leaves out the green Magnify frame if d0 = 1; its touch button goes with it (0x60ca560a).
+   On and half-pressed: 1. Clearing the builder's Magnify flag (+1928) instead would bring back the AF target. d1 = 0 there, d0 and a0 are free */
+ext_frame:
+	call	half_bar,[],4
+	clr	d1
+	cmp	1,d0
+	beq	1f
+	mov	(1236,a3),d0			/* the six bytes the jmp replaced */
+	cmp	1,d0
+1:	jmp	FRAME_BACK
 /* an action, called by it with a2 = the entry found: the setting to its value. d0 = 0: the menu goes on as usual */
 cf_act:
 	add	-4,sp

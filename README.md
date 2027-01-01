@@ -482,6 +482,7 @@ With *Custom Features › Hide Info on Half-Press* On, all information disappear
 Your INFO screen is back as soon as you let go. Off, the default, is as in stock firmware.
 
 - **Focus frame and focus mark** still appear.
+- **Magnify:** the green frame of the first press is hidden too, with its *Off* button on the touch screen. As in stock, no focus frame appears while Magnify is on. The magnified picture itself is as in stock.
 - **Dials** work while half-pressed. Turn one, and the exposure line appears for about a second: shutter speed, aperture, exposure compensation, ISO and focal length.
 - **Distance bar:** it is hidden too, in every focus mode. In the self timer's countdown it is hidden until the photo.
 - **Movie and Photo Story** have screens of their own and stay as in stock firmware.

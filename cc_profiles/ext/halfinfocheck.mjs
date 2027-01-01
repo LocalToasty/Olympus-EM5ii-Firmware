@@ -29,6 +29,7 @@ const snap=async n=>{const png=Buffer.from(await(await fetch(B+'/api/frame',{hea
 const md=f=>crypto.createHash('md5').update(f.p).digest('hex').slice(0,8);
 await s1('down');await s1('up');await sleep(7000);          // the blocks are loaded by then
 const SCREENS=[[0,'image'],[1,'basic'],[17,'histogram'],[18,'level']];
+const green=f=>{let n=0;for(let i=0;i<f.p.length;i+=f.c)n+=f.p[i+1]>200&&f.p[i]<60&&f.p[i+2]<60;return n;};
 let clean;const normal={};   // Off's frame 1 s after: stock redraws the histogram's background over our bar, so "before" is no measure there
 for(const [v,name] of STOCK?[[0,'Off']]:[[0,'Off'],[1,'On']]){
   if(!STOCK)await set(2317,v);
@@ -56,5 +57,14 @@ if(!STOCK){
   for(const [n,raw,pmf] of [['S-AF',0,0],['MF',1,0],['C-AF',2,0],['P-MF',0,1]]){
     await set(290,raw);await set(2001,pmf);const mode=[await get(536),await get(290),await get(2001)].join();await sleep(900);const a=await snap('bar-'+n+'-before');await s1('down');await sleep(700);const h=await snap('bar-'+n+'-held');await s1('up');await sleep(1000);const r=await snap('bar-'+n+'-after');
     chk(`On, ${n}: the bar before, not while held, after`,bar(a)&&!bar(h)&&bar(r)&&mode===`0,${raw},${pmf}`,`${bar(a)} ${bar(h)} ${bar(r)}, lever, AF mode, P-MF ${mode}`);}
-  await set(290,0);await set(2001,0);await set(2317,0);await set(28,1);}
+  // the green Magnify frame of the first press, here with a single AF target (163, 85), which Magnify hides: held with On, neither they nor the frame's touch button
+  await set(290,0);await set(2001,0);await set(571,2268);await set(163,1);await set(85,23);
+  for(const on of [0,1])for(const [info,scr] of SCREENS.slice(0,2)){
+    await set(2317,on);
+    await set(28,info);await sleep(900);for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id:'shortcut',action});await sleep(900);
+    const n=`${on?'On':'Off'}, Magnify frame, ${scr}`,a=await snap(`frame-${on}-${scr}-before`);await s1('down');await sleep(700);const h=await snap(`frame-${on}-${scr}-held`);await s1('up');await sleep(1000);const r=await snap(`frame-${on}-${scr}-after`);
+    for(const action of ['down','up'])await post('/api/input?sync=1',{type:'key',id:'ok',action});await sleep(900);
+    chk(`${n}: green before and after`,green(a)>500&&green(r)===green(a),`${green(a)} ${green(r)} px`);
+    if(on)chk(`${n}: held as an untouched Image Only`,!diff(h,noBar(clean)),diff(h,noBar(clean)));else chk(`${n}: green while held`,green(h)===green(a),`${green(h)} px`);}
+  await set(163,0);await set(2317,0);await set(28,1);}
 console.log(STOCK?'done':bad?`${bad} FAILED`:'ALL PASS');process.exitCode=bad?1:0;

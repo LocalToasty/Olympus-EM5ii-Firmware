@@ -30,8 +30,8 @@ OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
 LOOKS = 0         # 0: no film looks at all: the look engine, its hooks and what only it needed are Olympus's own bytes again (without_looks)
 LOOKS_UI = 0      # needs LOOKS; 1: the list of looks with its settings and editor, extra packs, My Looks and Film; 0: looks on the Color Creator wheel only
 assert LOOKS or not LOOKS_UI
-BASE_STEP, STEP = "L6n", "L16l"
-VERSION = "1.3.0-maru9"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16o"
+VERSION = "1.3.0-maru11"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -66,7 +66,7 @@ FW = dict(
     POST_EVT=0x60CED764, MODE_OBJ=0x60707036, GUI_SET=0x60744FD7, GMALLOC=0x60960A58, SUBITEMS_CONT=0x60C6CF6D, SUBITEMS_RET=0x60C6D08A,
     ACT_BACK=0x60C6882C, ACT_STOCK=0x60F4DF94, FIND_BACK=0x603F830A, FILEIF_FOPEN=0x6058C531, FILEIF_FREAD=0x6058C6C3, FILEIF_FSIZE=0x6058CE3B, FILEIF_FCLOSE=0x6058C53A, FILEIF_FWRITE=0x6058C5B7,
     SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, HALF_BACK=0x60CA0E46, RING_BACK=0x607AFF49, HALF_SET=0x60CA0E92, FILEIF_REMOVE=0x6058C8FA,
-    TELE_W=0x602A60F9, MINSS_BACK=0x605B46DF, MINSS_DONE=0x605B46FB)
+    TELE_W=0x602A60F9, MINSS_BACK=0x605B46DF, MINSS_DONE=0x605B46FB, FRAME_BACK=0x60CA3FFC)
 # constants used as immediates: known to the assembler, so no relocation
 CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_HALF=2317, CF_TELE=2318, CF_SS=2308, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
@@ -80,7 +80,7 @@ IMG_FW = dict(STATE=STATE, PROP_READ=0x60076BC6, GETTER_W=0x602D6BC4, EVENT_FILT
               SUBSTYLE_HIT=0x60C8E100, SUBSTYLE_TBL=0x60F6FE38, STACK_YES=0x60413AF9, STACK_NO=0x60413AFC, REC_BACK=0x6055587D,
               REC_1740=0x60555885, FIND_BACK=0x603F830A, ACT_BACK=0x60C6882C, SYM_BACK=0x60BB0ACB,
               COMP_READ=0x605DD98D, COMP_OUT=0x605DD9DC, EVNUM_BACK=0x606D3E94, EVNUM_VAL=0x606D3E9B, RING_BACK=0x607AFF49, IMG_GET=0x60BC57A3, HALF_BACK=0x60CA0E46, WANT_YES=0x60644B7C, WANT_NO=0x60644BA6,
-              FRAME_CORNERS=0x607B6897, FRAME_AT=0x607B2204, TELE_ON=0x607B274E, MINSS_BACK=0x605B46DF, PAGE_BACK=0x60C8DBFB, SLOT_BACK=0x60C8DC3D)
+              FRAME_CORNERS=0x607B6897, FRAME_AT=0x607B2204, TELE_ON=0x607B274E, MINSS_BACK=0x605B46DF, PAGE_BACK=0x60C8DBFB, SLOT_BACK=0x60C8DC3D, FRAME_BACK=0x60CA3FFC)
 # hook sites: address, stub, bytes expected there in L6n (the 5 a jmp replaces, no more)
 SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", "811da500c9"), (0x60BC57E0, "t_str", jmp(0x60BC57E0, 0x605F6440)),
          (0x60CD8FA0, "t_idx", "8292ba00c8"), (0x60C53A6C, "t_lvcode", "f04392a000"), (0x60C7DF22, "t_bar", "9000040c1c"),
@@ -95,6 +95,7 @@ SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", 
          (0x60BB09B4, "t_sym", "f3104610cc"),   # a symbol in a text: Film's icon (notes/59)
          (0x60C68827, "t_act", "9247144308"),   # the menu's action lookup (notes/56)
          (0x60CA0E41, "t_half", "5d0471a003"),   # live view's layout: Hide Info on Half-Press (notes/62)
+         (0x60CA3FF6, "t_frame", "fa03d404a001"),   # the green Magnify frame: the same (notes/62)
          (0x605DD988, "t_comp", "8100a1c951"), (0x606D3E8D, "t_evnum", "2cbc0bca04"),   # exposure compensation in M (notes/63)
          (0x607AFF44, "t_ring", "cfb0f8fef0"),   # the focus ring was turned: the distance bar as MF Assist (notes/49)
          (0x605B46DA, "t_minss", "f064821a19"),   # the slowest shutter speed Auto ISO holds (notes/66)
@@ -278,7 +279,7 @@ def build_image_code(flash_op):
         print(f"  {a:#x}: {len(b)} of {room[a]} B")
     assert load_index(s["t_hls"]) <= 4, "the loader's trigger runs during start-up: not in sec4"
     assert not LOOKS or load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
-    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]), "called before their code is loaded"
+    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss", "t_frame")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]), "called before their code is loaded"
     assert s["t_gui"] == HUD_JMP and s["t_get"] >> 9 == (S1A + S1_OFF) >> 9
     return code, s
 
