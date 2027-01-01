@@ -174,6 +174,11 @@ t_set:	GO	7				/* 0x602d6c2e */
 	mov	d0,(4,sp)
 	exthu	d2
 	jmp	SET_BACK
+	.global	t_frame
+t_frame: GO	26				/* 0x60ca3ff6, live view's green Magnify frame: Hide Info on Half-Press hides it too */
+	mov	(1236,a3),d0
+	cmp	1,d0
+	jmp	FRAME_BACK
 
 	.if	LOOKS
 	.global	t_find

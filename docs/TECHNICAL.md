@@ -559,8 +559,8 @@ If any check fails, the state word becomes 1 and the camera goes on without the 
 | 1 | tried, no valid block: stays on the stock path |
 | else | the block's address |
 
-**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 26 entries of 16 B (23 until L15f), then code, icons, texts and the
-relocation table. 15,456 B are stored; with the tables built behind them at load, 400 B of the heap block are left (L16k); without the film looks 15,198 B and 672 B (L16l). Most tables, the largest
+**Format** (`E11X`): a 32-byte header (magic, size, relocation table, CRC-32, `ext_init`, and since L15 two jumps at + 20 and + 25 for the hooks that have no room for an entry), then 27 entries of 16 B (23 until L15f), then code, icons, texts and the
+relocation table. 15,456 B are stored; with the tables built behind them at load, 400 B of the heap block are left (L16k); without the film looks 15,240 B and 608 B (L16o). Most tables, the largest
 being the setting bar (2,704 B) and the menu index (1,440 B), are built in a second heap block (since L6t; L10a asks for 10,796 B). If that one can't be had, the block declines and the camera stays stock.
 
 **The second block** (`E11Y`, since L10a; [`notes/46`](../notes/46-flash-ext-loader.md)). New code goes into a second block of up to 32 KiB at flash `0x41420000`, in the same format. The first
@@ -593,6 +593,7 @@ not, it runs the stock instructions it replaced and goes back. A stub sits in a 
 | `ext_act` | `0x60c68827` | sec4 | the menu's list of actions, for our rows (L11b) |
 | `ext_subitems` | `0x60c6cf67` | sec4 | a menu page's rows, or a picker's choices (L11b; a stub without a block entry before) |
 | `ext_half` | `0x60ca0e41` | sec4 | live view's layout while half-pressed: Hide Info on Half-Press (L15g) |
+| `ext_frame` | `0x60ca3ff6` | sec4 | live view's green Magnify frame: Hide Info on Half-Press hides it (L16o) |
 
 The loader (`ext_load`), `ext_init` and `ext_attach` are described above; what each Preset MF routine does is under
 [Preset MF](#preset-mf-p-mf-l6o). Two stock tables need no hook, because the camera keeps a pointer to them in memory: the GUI parent table (`*0x615e9970` + 4) and the records of settings 290
@@ -680,6 +681,7 @@ A Custom Features row, Off (default) or On, in bit `0x20` of the same property. 
   Only the copy changes, so the camera's own state and the dials work as before.
 - **Dials:** a click arrives at `ext_hls` as event `0x02031902` or `0x02031903` and sets a counter, which a press clears; for the next 6 redraws (about 1.1 s in om-emu) `ext_half` lets stock's Image Only readout through, on every INFO screen.
 - **Distance bar:** `hud_dof` asks `half_bar`: On hides it in state 3, in every focus mode.
+- **Magnify frame** (L16o): hook `0x60ca3ff6` (`t_frame` → `ext_frame`), in the routine that places the green frame of the first press; it asks `half_bar` too. The frame's touch button goes with it.
 - **Not covered:** Movie and Photo Story use layouts that never reach the hook.
 - **Room:** the row's texts and actions are a packed list (`cf_rows`) and the table copies a loop (`copies`), both unpacked by `ext_init`.
 
@@ -897,6 +899,7 @@ With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and th
 | 40 | `0x607b21ff` → `t_frame_at` (in `.s3b`, after `t_ring`); calls at `0x607b1334` and `0x607b2234` → `t_spread` (`0x605f96ea`) | the Magnify frame and the overview box's at any Digital Tele-converter factor (notes/65); no block needed |
 | 41 | `0x605b46da` → `t_minss` (`0x6063dc2e`) → block → second block | `ss_plan` (L16k): the slowest shutter speed Auto ISO holds ([Minimum Shutter Speed](#minimum-shutter-speed-l16k)) |
 | 42 | `0x60c8dbf5` → `t_page`, `0x60c8dc38` → `t_slot` (after `t_minss`) | a menu tab with more than 7 rows, in pages (L16k; [notes/49](../notes/49-custom-features-menu.md)); no block needed |
+| 44 | `0x60ca3ff6` → `t_frame` (`0x603b9d1e`) → block | `ext_frame` (L16o): no green Magnify frame while half-pressed ([Hide Info on Half-Press](#hide-info-on-half-press-l16i)); 43 is the `pre-capture` branch's |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
@@ -986,8 +989,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe (L16l.json) and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L16l/ and run every pre-flash check:
+# writes the image, the recipe (L16o.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16o/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1038,7 +1041,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16l, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16o, on `maru`, is a test build on top of it. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1095,6 +1098,7 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L16j | L16i and L16g together. Test build, version text `1.3.0-maru7` | om-emu and all pre-flash checks: **PASS**; not flashed yet |
 | L16k | L16j with *Minimum Shutter Speed* ([`notes/66`](../notes/66-minimum-shutter-speed.md)) and a second page for the eighth Custom Features row. Test build, version text `1.3.0-maru8` | om-emu (`minsscheck`, `menurows`, the tests of all other rows) and all pre-flash checks: **PASS**; not flashed yet. *Minimum Shutter Speed* on L16i (version text `1.3.0-ss2`): flashed (2026-12-31), works on the camera |
 | L16l | L16k without the film looks (`LOOKS = 0` in `make_ext.py`; [notes/69](../notes/69-without-film-looks.md)): the engine, its hooks and the white balance rules are Olympus's bytes again. Test build, version text `1.3.0-maru9` | om-emu (`noenginecheck`, all tests of the kept features) and all pre-flash checks: **PASS**; flashed 2026-12-31, the user reports that it works on the camera (no list of what was tried) |
+| L16o | L16l with Hide Info on Half-Press also hiding the green Magnify frame ([notes/62](../notes/62-hide-info-on-half-press.md)). Test build, version text `1.3.0-maru11`; L16m and L16n belong to other branches | om-emu (`halfinfo*`, `bar*`, `menurows`, `touchtest`, `teleframecheck` with a moved frame, `noenginecheck`) and all pre-flash checks: **PASS**; not flashed yet |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).
