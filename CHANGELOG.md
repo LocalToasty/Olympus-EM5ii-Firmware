@@ -27,7 +27,7 @@ a second whenever you turn the focus ring, on the magnified picture too. Magnify
 
 **Left out, for now: the film looks.** `LOOKS.BIN` on the card is not read, and pictures are Olympus's own in every picture mode. Color Creator is Olympus's again: its colours, its name, and white balance fixed at Auto. UP still opens its wheel. *Custom Features › Looks Pack* is gone.
 
-L16l, without the change to the green Magnify frame, works on the camera (2026-12-31). L16o has not been on a camera yet.
+This build works on the camera (2027-01-01).
 
 ## 1.3.0 (2026-12-29, build L15f)
 

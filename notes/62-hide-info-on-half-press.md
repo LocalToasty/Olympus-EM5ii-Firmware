@@ -1,6 +1,6 @@
 # 62. Hide Info on Half-Press: what live view shows while the shutter button is half-pressed (L16i, L16o)
 
-**Status:** 2026-12-31, all om-emu tests and the pre-flash checks pass for L16i, on `maru`. L16i is on the camera as part of L16l. L16o, with the Magnify frame, passes in om-emu and the pre-flash checks; not on a camera.
+**Status:** 2026-12-31, all om-emu tests and the pre-flash checks pass for L16i, on `maru`. L16i is on the camera as part of L16l. L16o, with the Magnify frame, passes in om-emu and the pre-flash checks; the user reports it tested on the camera (2027-01-01).
 
 First built as *Info by half-pressing* with the values Normal, Off (now On) and No change (the INFO screen as it was; dropped): L15g, tested on an E-M5 Mark II, and L15n, with the exposure after a dial turn, merged into `maru` as L16c to L16e. The bit for Off was the same; No change was `0x40`, which now reads as Off. The same Off / On version is offered upstream: L15o on 1.3.0, L17c on 1.4.
 
@@ -80,4 +80,6 @@ kept after switching off and on.
 
 L17b, on 1.4, 2026-12-31: seems to work. It is the same code, but kept the distance bar in MF and Preset MF. Not recorded: the exposure line after a dial, a power cycle.
 
-**Not tried:** L16o; a half-press with AF-ON.
+L16o, 2027-01-01: tested, the user reports. Not recorded: what was tried, such as the focus mark and focus frame with Magnify on.
+
+**Not tried:** a half-press with AF-ON.
