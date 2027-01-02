@@ -73,3 +73,8 @@ property 33650  digital_zoom      sure    setting 33; 33729 is likely setting 34
 0x60b9b4a0    tele_button         sure    the tele-converter's button: setting 34 to its other value; notes/71
 0x60b923f1    gui_setting_get     likely  d0 = setting id -> its value, for the key handlers; notes/71
 0x60b9238a    gui_setting_set     likely  d0 = setting id, d1 = value, by the rules; notes/71
+setting 263   ibis_focal_length   sure    tenths of a mm, 80 to 10000, whole mm only; property 0x9132; notes/72
+0x60240a76    shot_record_fill    likely  a0, a1 = the shot; fills its record, the lens's values by lens_exif_fill at 0x60240cb7; notes/72
+0x60164e29    lens_exif_fill      sure    a0 = a shot's record, d0 = where from (0 the lens now), d1; the lens's Exif values, FocalLength at + 2388 / + 2392; nothing there without a lens; notes/72
+0x60535578    shot_record_init    sure    a0 = a shot's record; copies the template at 0x618966e8 into it; notes/72
+0x60147f91    lens_flags_clear    likely  both lens records' valid flags (halfwords at 0xa1c00364) to 0, for a lens taken off; notes/72

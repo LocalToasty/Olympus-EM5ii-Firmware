@@ -30,8 +30,8 @@ OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
 LOOKS = 0         # 0: no film looks at all: the look engine, its hooks and what only it needed are Olympus's own bytes again (without_looks)
 LOOKS_UI = 0      # needs LOOKS; 1: the list of looks with its settings and editor, extra packs, My Looks and Film; 0: looks on the Color Creator wheel only
 assert LOOKS or not LOOKS_UI
-BASE_STEP, STEP = "L6n", "L16u"
-VERSION = "1.3.0-maru17"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16v"
+VERSION = "1.3.0-maru18"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -115,6 +115,7 @@ for _a, _, _b in SITES:                        # nothing may return into the mid
 BUTTON = 0x60B9B4B5                            # the tele-converter button: call IS_ON,[d2,a2],24 (7 B), sent to t_button (notes/71)
 SPREAD = (0x607B1334, 0x607B2234)              # the two calls of the Magnify frames' corners, sent to t_spread (notes/65)
 call_spread = lambda at: lambda s: b"\xdd" + struct.pack("<i", s["t_spread"] - at) + b"\xc0\x0c"    # call t_spread,[d2,d3],12
+FOCAL = 0x60240CD7                             # the shot record's read of the IBIS focal length, when the lens gives none (notes/72)
 # Custom Features (notes/49): stock bytes the menu needs changed, as (address, stock, ours or a function of the stubs' symbols)
 MENU_EDITS = [
     (0x60C6BCCB, "04", "05"), (0x60C6BCD0, "90", "a2"),   # Custom Menu hidden: 5 tabs from 0x60f51ca2 (was 4 from 0x60f51c90)
@@ -132,6 +133,7 @@ MENU_EDITS = [
     (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 7)),
     (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 1 + LOOKS + LOOKS_UI)),
     (0x60F5028C, struct.pack("<II", 0, 0x46), struct.pack("<II", 3, 2290)),   # the page Extra Look Packs (record 0x60f50e38, state 0x0e1f, unused in stock): its picker row
+    (FOCAL, b"\xdd" + struct.pack("<i", 0x60076BC6 - FOCAL) + b"\xc0\x0c", lambda s: b"\xdd" + struct.pack("<i", s["t_focal"] - FOCAL) + b"\x00\x04"),   # call t_focal,[],4 (notes/72), not the menu's
     # the Magnify frames at any tele-converter factor (notes/65), not the menu's
     (SPREAD[0], "9988cd6155f034", call_spread(SPREAD[0])),
     (SPREAD[1] - 2, "88f1dd99cd6146f034", lambda s: b"\xf1\xdd" + call_spread(SPREAD[1])(s)),
@@ -284,7 +286,7 @@ def build_image_code(flash_op):
         print(f"  {a:#x}: {len(b)} of {room[a]} B")
     assert load_index(s["t_hls"]) <= 4, "the loader's trigger runs during start-up: not in sec4"
     assert not LOOKS or load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
-    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss", "t_frame")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]) and load_index(s["t_zoom"]) <= load_index(ZOOM) and load_index(s["t_button"]) <= load_index(BUTTON), "called before their code is loaded"
+    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss", "t_frame")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]) and load_index(s["t_zoom"]) <= load_index(ZOOM) and load_index(s["t_button"]) <= load_index(BUTTON) and load_index(s["t_focal"]) <= load_index(FOCAL), "called before their code is loaded"
     assert s["t_gui"] == HUD_JMP and s["t_get"] >> 9 == (S1A + S1_OFF) >> 9
     return code, s
 
