@@ -18,19 +18,20 @@ const key=async(id,ms=300)=>{for(const action of ['down','up'])await input({type
 const rd=async(a,n)=>Buffer.from((await dbg({op:'read',addr:hx(a),size:n})).hex,'hex'),u32=async a=>(await rd(a,4)).readUInt32LE(0),w=(addr,hex)=>dbg({op:'write',addr,hex});
 const text=async a=>(await rd(a,60)).toString('latin1').replace(/\0.*$/s,''),shot=async n=>{if(DIR)fs.writeFileSync(`${DIR}/minss-${n}.png`,Buffer.from(await(await fetch(B+'/api/frame',{headers:H})).arrayBuffer()));};
 let bad=0;const eq=(n,g,want)=>{const ok=JSON.stringify(g)===JSON.stringify(want);bad+=!ok;console.log(`${ok?'PASS':'FAIL'} ${n}: ${JSON.stringify(g)}${ok?'':` (want ${JSON.stringify(want)})`}`);};
-const SS=2308,ROW=5+('cf_looks' in S)+('ls_key' in S2),P=3,A=2,SITE=0x605b46da,LIMIT=0x605b46fb;    // d0 there: log2 of 2 x the focal length, at least 1/32; the limit
+const SS=2308,ROW=6+('cf_looks' in S)+('ls_key' in S2),P=3,A=2,SITE=0x605b46da,LIMIT=0x605b46fb;    // d0 there: log2 of 2 x the focal length, at least 1/32; the limit
 if(await u32(0xa1c18af4)<3){await key('s1',2500);}
 
 if(PART==='menu'){
   const B2=await u32(await u32(0xa1c18af4)+S.big_ptr);
   eq('name',await text(await u32(B2+S.cf_names+12*ROW+8)),'Minimum Shutter Speed');
   eq('blank camera: Stock, nothing stored',[await get(SS),await prop(0x9192,3)],[0,0]);
-  const others=()=>Promise.all([2287,2288,2289,2290,2291,2292,2317,2318].map(get)),before=await others();
+  const others=()=>Promise.all([2287,2288,2289,2290,2291,2292,2317,2318,2366].map(get)),before=await others();
   await key('menu',1200);for(let i=0;i<5;i++)await key('down',350);await key('right',500);for(let i=0;i<ROW;i++)await key('down');await shot('row');
   for(const [name,way,n,v] of [['1/30','down',1,1],['1/F','down',3,4],['1/125','up',1,3],['1/60','up',1,2],['Stock','up',2,0]]){
     await key('right',600);await shot('picker-'+v);for(let i=0;i<n;i++)await key(way,350);await key('ok',700);await shot('row-'+v);eq(name,[await get(SS),await prop(0x9192,3)],[v,0x5300+v]);}
   eq('the other rows as before',await others(),before);
-  await set(SS,2);await set(2317,1);eq('beside Hide Info on Half-Press',[await get(SS),await get(2317),await prop(0x9192,2)],[2,1,0x5021]);await set(2317,0);await set(SS,0);
+  await set(SS,2);await set(2317,1);eq('beside Hide Info on Half-Press',[await get(SS),await get(2317),await prop(0x9192,2)],[2,1,0x5021]);await set(2317,0);
+  await set(2366,1);eq('beside Hybrid Digital TC',[await get(SS),await get(2366),await prop(0x9192,3)],[2,1,0x530a]);await set(SS,4);await set(2366,0);eq('  and back',[await get(SS),await prop(0x9192,3)],[4,0x5304]);await set(SS,0);
 }else{
   await input(JSON.parse(fs.readFileSync(SCENE,'utf8')));await set(6,0);await set(239,0);await set(174,1536);
   await dbg({op:'probe',pcs:[SITE,LIMIT].map(N)});
@@ -58,6 +59,7 @@ if(PART==='menu'){
     // every other place of the dial: the same limit with a choice as with Stock, or no plan with one. The dial is turned away in between
     for(const m of [0,1,4,5,6,7,8]){const r=[];for(const v of [0,3]){await set(SS,v);r.push((await plan(6,m))[0]);}eq(`dial ${m}, program ${prog}: as Stock`,r[1],r[0]);if(prog===3&&r[1]!==null&&await get(24)===7)iauto=true;}
     eq('  iAUTO planned as P among them',iauto,true);
+    await set(2366,1);await set(SS,3);await limit('with Hybrid Digital TC on: ours',1792);await set(2366,0);
     await putProp(0x9192,3,0x5305);await limit('5, no choice of ours: Stock',clamp(0));eq('  and the row says so',await get(SS),0);
     await putProp(0x9192,3,3);await limit('without our tag: Stock',clamp(0));await set(SS,0);
     await limit('Stock',clamp(0));

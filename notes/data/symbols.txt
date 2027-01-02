@@ -63,3 +63,13 @@ setting 3002  planned_iso         sure    the ISO it plans, 1280 = ISO 100
 0x602d4211    wait_event          sure    the next event for a task, in d0; the half-press task's call is at 0x606cd4a8; notes/69
 0x60bc57e0    gui_get_string      sure    d0 = string id -> a0 = its text (UTF-16) in the camera's language; notes/69
 0x60bc57f7    gui_get_language    likely  d0 = the language's number (0x615e9b08); notes/69
+0x60076c9d    prop_set            likely  d0 = property, d1 = index, a0 = object or 0, a1 = value; on 33650 it changes setting 33 without the setter's rules and notices; notes/71
+0x6022bdee    th_frame_describe   likely  live view's capture: fills the descriptors of a frame's buffers; the converter's factor goes in at 0x6022bfb9 and 0x6022c03d; notes/71
+0x602ed961    through_update      likely  the app's call to start or update the through image; carries the Magnify rate, not setting 33; notes/71
+0x60175f8f    focal_from_step     sure    0xa1c13728 = 2 x the focal length of the zoom step (record + 8); notes/71
+0x60175ec7    focal_from_encoder  likely  a0 = lens state; the focal length interpolated between two zoom steps by the zoom encoder (record + 18) and the table at record + 33116; notes/71
+0x6014c2bd    lens_status_done    likely  runs after a lens status has been stored; calls focal_from_step at 0x6014c75a; notes/71
+property 33650  digital_zoom      sure    setting 33; 33729 is likely setting 34; notes/71
+0x60b9b4a0    tele_button         sure    the tele-converter's button: setting 34 to its other value; notes/71
+0x60b923f1    gui_setting_get     likely  d0 = setting id -> its value, for the key handlers; notes/71
+0x60b9238a    gui_setting_set     likely  d0 = setting id, d1 = value, by the rules; notes/71

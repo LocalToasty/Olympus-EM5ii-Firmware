@@ -29,6 +29,7 @@ ss_plan:
 	mov	0,a0
 	call	PROP_READ,[d2,d3],12
 	exthu	d0
+	and	0xfff7,d0			/* without Hybrid Digital TC's bit */
 	mov	d0,d2
 	add	-0x5301,d2			/* 0 to 3; Stock and anything else: more */
 	cmp	3,d2
