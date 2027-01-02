@@ -160,6 +160,21 @@ t_ftaf:	mov	(STATE),a1			/* in place of the focus task's call of the property re
 	add	20,a1
 	jmp	(a1)
 1:	jmp	PROP_READ
+	.global	t_focal
+t_focal:				/* in place of the shot record's call of the property read for the IBIS focal length, 0x60240cd7, made only when the lens gives none: Exif gets it too (notes/72) */
+	call	PROP_READ,[d2,d3],12		/* tenths of a mm, always whole mm */
+	mov	(8,sp),a0			/* the caller's (4,sp), the record */
+	add	2388,a0				/* Exif FocalLength, mm over 1 as with a lens: stock makes the stabiliser's tenths of it, should it come by again */
+	mov	d0,a1
+	clr	d1
+	mov	d1,mdr
+	mov	10,d1
+	divu	d1,d0
+	mov	d0,(a0)
+	mov	1,d1
+	mov	d1,(4,a0)
+	mov	a1,d0				/* as read: the record's own copy for the stabiliser */
+	ret	[],4
 	.section .s1b, "ax"
 	.global	t_want
 /* the test of the UP arrow over the picture mode bar (l6l_arrow.S want, d0 = the slot's picture): is it the one 3440 has now, stock's or Film's? */

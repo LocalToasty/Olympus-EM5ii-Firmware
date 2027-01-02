@@ -129,7 +129,7 @@ No executable code is loaded from the SD card in the flashed build (see [`notes/
 | `sec2` (`imgbuff` text) | `0x60644a00..0x60644e84` | `1,156 B` | UP arrow (L6l): `arrow_post`, `sh_hook`, `want`, rects, seven 88-B descriptors (copies of stock `0x60e39d90`) |
 | `sec2` (`imgbuff` text) | `0x60644ea0..0x60644eed` | `77 B` | Wheel Quit hint (L6m): `wq_name`, `wq_bw`, `"Quit @A025@ "`. `0x60644900..0x606449e4` (L6k's hint) and `0x60644eed..0x6064524f` are free again / still free |
 | `sec4` (`aud` text) | `0x60d94af0..0x60d94e80` | `912 / 981 B` | Feature block (L6o): the loader `ext_load` and the stubs of the GUI-side hooks (`t_gui`, `t_img`, `t_str`, `t_idx`, `t_lvcode`, `t_bar`, `t_case`, `t_ctor`) |
-| `sec1` (`api dbglvl prm` text) | `0x603b9c70..0x603b9cd6` | `102 / 103 B` | Feature block (L6o): the setting getter's stub, `t_sym` (L14e) and `t_ftaf` (L15a) |
+| `sec1` (`api dbglvl prm` text) | `0x603b9c70..0x603b9cd6` | `88 / 103 B` | Feature block (L6o): the setting getter's stub, `t_ftaf` (L15a) and `t_focal` (L16v); with `LOOKS = 1` also `t_sym` (L14e) |
 | `sec1` (`api dbglvl all` text) | `0x603b9cdf..0x603b9d43` | `100 / 103 B` | Feature block (L6o): the setting setter's stub |
 | flash tail (not boot-loaded) | `0x61139000..0x6113ce00` (flash `0x41418000`) | `15,872 / 16,384 B` | The [feature block](#the-feature-block-l6o) itself; runs from a 16,384-B heap block, never from here |
 | flash tail (not boot-loaded) | `0x61141000..0x611452ee` (flash `0x41420000`) | `17,134 / 32,768 B` | The second block (L10a): list of looks, settings panel and editor, look packs, My Looks, Film's pictures, the lens at rest in P-MF; runs from 32 KiB of heap |
@@ -793,6 +793,12 @@ Details and the camera test: [`notes/63`](../notes/63-exposure-comp-in-m.md).
 - **The setting** is element 3 of property `0x919`: `0x5300` + 0 to 4. Anything else reads as Stock. A build without the row leaves it alone.
 - **Without the second block** the hook does what stock did.
 
+### Focal length without a lens (L16v)
+With a lens that has no contacts, or none, Exif FocalLength takes the focal length set for the image stabilizer. Details: [notes/72](../notes/72-focal-length-without-lens.md).
+
+- **Stock:** `0x60240a76` fills a shot's record. Where the lens gave no focal length (record + 2388 = 0) it reads the IBIS focal length (setting 263, property `0x9132`, tenths of a mm) for the stabilizer's copy at + 19252, and leaves Exif's at 0.
+- **The change:** that read, the call at `0x60240cd7`, goes to `t_focal`, which also stores whole mm over 1 at + 2388, the form a lens gives. Always on; no block, no setting.
+
 ### White balance in Color Creator (L6j, L6n)
 Stock E-M5 Mark II firmware forces Color Creator to Auto white balance: the Super Control Panel highlights the WB cell but OK does nothing, and the A-B / G-M fine-tune is fixed at 0. Stock Color Creator applies its hue wheel by shifting the WB R/B gains, so it wants a known Auto base. The looks strip that tint (hook 4b), so they can render over any white balance.
 
@@ -903,6 +909,7 @@ With `LOOKS = 0` (L16l) hooks 2 to 18, 9b to 9d, 26, 31 and 33, `ap_post` and th
 | 44 | `0x60ca3ff6` → `t_frame` (`0x603b9d1e`) → block | `ext_frame` (L16o): no green Magnify frame while half-pressed ([Hide Info on Half-Press](#hide-info-on-half-press-l16i)); 43 is the `pre-capture` branch's |
 | 45 | the call at `0x6014c75a` → `t_zoom` (`0x601d6c54`, sec0) | Hybrid Digital TC (L16q): the tele-converter's factor by the zoom ring, in the lens task after each lens status ([notes/71](../notes/71-hybrid-zoom.md)); its code is in the stub; it runs from power-on, and not if the block failed to load |
 | 46 | the call at `0x60b9b4b5` → `t_button` (sec0, after `t_zoom`) | the tele-converter's button (L16u): with Hybrid Digital TC and the picture nearer to 1x, the whole factor instead of off ([notes/71](../notes/71-hybrid-zoom.md)) |
+| 47 | the call at `0x60240cd7` → `t_focal` (`0x603b9ca7`) | the IBIS focal length in Exif when the lens gives none ([L16v](#focal-length-without-a-lens-l16v)); no block needed |
 
 Not a hook: **L6j** changes data only, the group count of three setting-restriction records (`0x60372e8c`, `0x60372ec8`, `0x60372edc`: WB, A-B, G-M in Color Creator), read by the stock rule engine `0x602a2a77`.
 
@@ -992,8 +999,8 @@ python -I cc_profiles/make_l6m.py --build build/L6m --ram-slices
 python -I cc_profiles/make_l6n.py --build build/L6n --ram-slices
 
 # The feature block (L6o to the current step) on top of the L6n recipe: assembles both parts and the stubs, and
-# writes the image, the recipe (L16u.json) and the RAM-test slices into build/ext/; then check the loader, build the
-# update file and the two ways back into build/L16u/ and run every pre-flash check:
+# writes the image, the recipe (L16v.json) and the RAM-test slices into build/ext/; then check the loader, build the
+# update file and the two ways back into build/L16v/ and run every pre-flash check:
 python -I cc_profiles/ext/make_ext.py
 node cc_profiles/verify_flash_ext.mjs
 python -I cc_profiles/ext/preflash.py
@@ -1044,7 +1051,7 @@ It prints `http://127.0.0.1:PORT/?t=TOKEN` (this computer only). The E-M5 II por
 
 ## 4. Flash Ladder
 
-The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16o, on `maru`, is a test build on top of it, and L16q to L16u (`hybrid-tc`) add Hybrid Digital TC. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
+The features above were first verified in volatile RAM over Wi-Fi `U_SHELL`, then flashed **one feature group at a time**, following upstream Caduceus's incremental rules. L15f is the current release, version 1.3.0; L16o, on `maru`, is a test build on top of it, and L16q to L16u (`hybrid-tc`) add Hybrid Digital TC; L16v adds the focal length without a lens. Full record: [`notes/23-flash-ladder.md`](../notes/23-flash-ladder.md).
 
 ### Flash Ladder (main-only SD update, `DCOLYMP/E1184100.BIN` + `OK + Power`)
 Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profiles/flash_ladder.py) before it goes near the camera: region/stock-site audit, byte equality with the RAM-tested image, container round trip, **restore file == official block 0**, the camera's **own updater validator run in om-emu** (accepts; corrupted copies rejected `0x3211` / `0x3202`), static store audit, **boot load-order audit**, and the freed-string audit. It writes an update file only with `--emit Lk --i-understand-brick-risk`.
@@ -1105,6 +1112,7 @@ Every step is built and checked by [`cc_profiles/flash_ladder.py`](../cc_profile
 | L16q | L16o with *Hybrid Digital TC* ([notes/71](../notes/71-hybrid-zoom.md)). Test build, version text `1.3.0-maru13`; L16p is Calibrate Lens, on a branch of its own | om-emu (`hybridtccheck`, `telemenu`, `minsscheck`, `menurows`, `halfinfomenu`, `barmenu`, `bartimecheck`, `teleframecheck`, `noenginecheck`) and all pre-flash checks: **PASS**; the same way of zooming, fixed at 2x, in a RAM test on the camera: **PASS** (user's report); flashed 2027-01-02, the user reports the jump back to 1x after switching on early |
 | L16t | L16q with another way of taking over from a converter that was switched on, and the ring's own factor at power-on ([notes/71](../notes/71-hybrid-zoom.md)). Version text `1.3.0-maru16`; L16s, never flashed, glided back on its own; L16r is the `lensexif` worktree's | om-emu (`hybridtccheck`, `telemenu`, `minsscheck menu`, `menurows`, `barmenu`, `halfinfomenu`, `noenginecheck`) and all pre-flash checks: **PASS**; it was on the user's card, no report of its own |
 | L16u | L16t; the converter's button always changes the picture. Version text `1.3.0-maru17` | om-emu (`hybridtccheck`, `telemenu`, `minsscheck menu`, `menurows`, `noenginecheck`) and all pre-flash checks: **PASS**; the user reports that it works on the camera, 2027-01-02 (no list of what was tried, version text not noted) |
+| L16v | L16u with the IBIS focal length in Exif when the lens gives none ([notes/72](../notes/72-focal-length-without-lens.md)). Test build, version text `1.3.0-maru18`; built first as L16r on L16o, never flashed | om-emu (`lensexif`, `hybridtccheck`, `telemenu`, `minsscheck` (menu), `menurows`, `noenginecheck`, `halfinfocheck`) and all pre-flash checks: **PASS**; not flashed yet |
 | L7 | plugin layer | replaced by L6o's feature block |
 
 The SDRAM pool hook is gated: stock picks the pool at power-on, before `LOOKS.BIN` loads. Since L6e the first half-press in Color Creator makes the same call stock makes on a Picture Mode change, so grain / bloom get their 196 MB pool with no extra step (notes/24). Powering on in another mode and switching to Color Creator later uses the stock switch. Stock firmware is backed up locally under `firmware/STOCK_EM5II_4.1_DO_NOT_DELETE/` (gitignored).

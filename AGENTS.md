@@ -95,7 +95,7 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 - `stubs.s` is all that stays in the image: each hook site jumps to a stub, which jumps into the block if the state word
   `0xa1c18af4` holds its address, and otherwise runs the stock instructions it replaced.
   Exception: `t_comp` and `t_evnum` (exposure compensation in M), `t_spread` and `t_frame_at` (the Magnify frames at any Digital Tele-converter
-  factor), `t_page` and `t_slot` (a menu tab with more than 7 rows) hold their whole feature and run without the block, from power-on.
+  factor), `t_page` and `t_slot` (a menu tab with more than 7 rows), and `t_focal` (the IBIS focal length in Exif without a lens) hold their whole feature and run without the block, from power-on.
   `t_zoom` (Hybrid Digital TC, notes/71) holds all of its own too and runs from power-on, in the lens task; only if the block failed to load does it do nothing. The same for `t_button`, the converter's button.
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.

@@ -11,7 +11,7 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## Not released yet (test build L16u)
+## Not released yet (test build L16v)
 
 **New: *Custom Features › Digital Tele-converter*:** how far the Digital Tele-converter enlarges, 1.1x to 2.0x in steps of 0.1 (2.0x, as before, unless you change it). The Magnify frame fits each factor. The icon says x2 at any factor. Before going back to an older version, set 2.0x and switch the converter off.
 
@@ -27,9 +27,11 @@ a second whenever you turn the focus ring, on the magnified picture too. Magnify
 
 **New: *Custom Features › Minimum Shutter Speed*:** the slowest shutter speed in P and A before Auto ISO goes up: 1/30, 1/60, 1/125 or 1/F, with either shutter ([how to use it](README.md#minimum-shutter-speed)). Stock, the default, lets the electronic shutter go down to 1/20.
 
+**New: the focal length in Exif without a lens:** with no lens, or a manual lens on an adapter, photos now hold the focal length set for the image stabilizer ([how to use it](README.md#focal-length-of-manual-lenses)). Before, they held 0 mm.
+
 **Left out, for now: the film looks.** `LOOKS.BIN` on the card is not read, and pictures are Olympus's own in every picture mode. Color Creator is Olympus's again: its colours, its name, and white balance fixed at Auto. UP still opens its wheel. *Custom Features › Looks Pack* is gone.
 
-This build works on the camera (2027-01-02).
+L16u, all of this but the focal length, works on the camera (2027-01-02). The focal length is not tried on the camera yet.
 
 ## 1.3.0 (2026-12-29, build L15f)
 

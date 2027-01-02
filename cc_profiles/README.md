@@ -7,7 +7,7 @@ The firmware is built in layers, each on top of the last:
 
 1. **The look engine** (up to L6h): `cc_stub.s`, built by `build.sh` and checked step by step by `flash_ladder.py`.
 2. **Small steps** (L6i1 to L6n): the distance bar, white balance, UP on Color Creator and the wheel's MENU, one `make_*.py` each.
-3. **The feature block** (L6o to now, L16u): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
+3. **The feature block** (L6o to now, L16v): [`ext/`](#the-feature-block-ext) and [`premf/`](premf/README.md), built by `ext/make_ext.py` on the L6n recipe.
 
 ## Build and check (host only, never flashes)
 
@@ -68,6 +68,7 @@ camera's time: om-emu's clock stands still but for their waits and inputs, so ho
 | `nolookscheck.mjs` | A build with `LOOKS = 1` and `LOOKS_UI = 0`: no Extra Look Packs row, the stock wheel picks the looks |
 | `expmcheck.mjs` | Exposure compensation in M with Auto ISO: exposure, limits, what the EV number shows (also needs the scene file) |
 | `minsscheck.mjs` | Minimum Shutter Speed, in three parts: the menu row; the limit in P and A with both shutters; what stays stock (flash, movie, High Res Shot, the other modes) (also needs the scene file) |
+| `lensexif.mjs` | The focal length in Exif: the lens's own, or without one the IBIS setting (runs the camera's piece of code on a blank record, as om-emu writes its photos' Exif itself) |
 | `menurows.mjs` | Custom Features on the screen: seven rows, the eighth on a page of its own, by the pixels |
 | `lookinfotest.mjs`, `wheelkeys.mjs` | Helpers: run a list of key presses on the wheel with screenshots; show what each key does there |
 

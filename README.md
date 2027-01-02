@@ -514,6 +514,11 @@ For about the first two thirds of the zoom range you get the lens alone. Over th
 - **In very dark scenes** the shutter still gets slower, once ISO has reached the upper limit of *ISO-Auto Set*.
 - Flash, movies, High Res Shot and all other modes are as stock.
 
+### Focal length of manual lenses
+
+*New after 1.3.0, not in a release yet.* A manual lens on an adapter can't tell the camera its focal length, so you set it for the image stabilizer (*Image Stabilizer*, then the focal length, 8 to 1000 mm).
+Photos now carry that number as their focal length in Exif; stock writes 0 mm. There is nothing to turn on. A lens that reports its focal length is written as before. Remember to change the setting with the lens.
+
 
 ## Make and share looks
 
