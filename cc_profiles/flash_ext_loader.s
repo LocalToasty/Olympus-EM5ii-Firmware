@@ -29,7 +29,7 @@
 	.equ	UNCACHED_DELTA,   0x40000000   /* uncached 0xA... - 0x40000000 = cached 0x6..*/
 
 	/* One zero-ref .bss word (boot-cleared span 0xa1b83a40..0xa1c55b18), no latch byte:
-	 * 0xa1c18afa, afb and afc belong to Preset MF, the LOOKS.BIN latch and its pointer.
+	 * 0xa1c18afa, afb and afc belong to Preset MF, the LOOKS.BIN latch and its pointer (without looks: Hybrid Digital TC's ZHOLD).
 	 *   0 = not tried, EXT_TRIED = tried and not loaded, else the cached B      */
 	.equ	BSS_EXT_BASE,     0xa1c18af4
 	.equ	EXT_TRIED,        1

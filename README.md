@@ -462,6 +462,7 @@ Press **MENU** and go to the last tab, the SD card with a lightning bolt, after 
 | Looks Pack | | How many looks are loaded from `LOOKS.BIN`, or *Not loaded*. Looks load at the first half-press after power-on |
 | Hide Info on Half-Press | Off | *Not in a release yet.* On hides all information in live view while the shutter button is half-pressed ([below](#hide-info-on-half-press)) |
 | Digital Tele-converter | 2.0x | *After 1.3.0.* How far Olympus's Digital Tele-converter enlarges when it is on: 1.1x to 2.0x. The icon says x2 at any factor |
+| Hybrid Digital TC | Off | *Not in a release yet.* On makes the Digital Tele-converter follow the zoom ring ([below](#hybrid-digital-tc)) |
 | Minimum Shutter Speed | Stock | *After 1.3.0.* The slowest shutter speed in P and A before Auto ISO goes up ([below](#minimum-shutter-speed)) |
 | Firmware | | This firmware's version |
 
@@ -486,6 +487,19 @@ Your INFO screen is back as soon as you let go. Off, the default, is as in stock
 - **Dials** work while half-pressed. Turn one, and the exposure line appears for about a second: shutter speed, aperture, exposure compensation, ISO and focal length.
 - **Distance bar:** it is hidden too, in every focus mode. In the self timer's countdown it is hidden until the photo.
 - **Movie and Photo Story** have screens of their own and stay as in stock firmware.
+
+### Hybrid Digital TC
+
+*Not in a release yet.* Zoom further than your lens goes, with one turn of the zoom ring. Switch *Custom Features › Hybrid Digital TC* On, then turn Olympus's Digital Tele-converter on as usual.
+For about the first two thirds of the zoom range you get the lens alone. Over the last third the tele-converter zooms in with the ring, up to the factor of *Custom Features › Digital Tele-converter*.
+
+- **Switched on early,** the tele-converter stays at its full factor and the picture doesn't jump back. Zoom into the last third and out again, and it goes back to 1x with the ring, a little faster than usual until it has caught up.
+- **When you switch the camera on,** a zoom starts at what the ring says: 1x at the wide end, even if the camera was switched off zoomed in.
+- **The button always does something:** if the tele-converter is on but the picture is nearer to 1x, because you zoomed out, a press brings the full factor. Otherwise it switches off.
+- **Switch the tele-converter off** to zoom with the lens alone.
+- **You give up some detail:** near the long end the picture is cropped before the lens is at its longest. A lower factor crops less. As always with the tele-converter, only the JPEG is cropped; the RAW is whole.
+- **The icon** says x2 at any factor, and focus frames may sit slightly off between 1x and 2x.
+- **Primes** keep the plain tele-converter.
 
 ### Minimum Shutter Speed
 

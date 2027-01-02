@@ -34,8 +34,8 @@
 	.equ	B_PDESC,	B_M_MASTER + 20		/* 44 */
 	.equ	B_SCPL,		B_PDESC + 44		/* 96 */
 	.equ	B_LVL,		B_SCPL + 96		/* 96 */
-	.equ	CF_NROWS,	7 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
-	.equ	CF_NACTS,	24 + LOOKS_UI
+	.equ	CF_NROWS,	8 + LOOKS + LOOKS_UI		/* Custom Features' rows, and what their choices do: the tab's, the page's (Extra Look Packs) */
+	.equ	CF_NACTS,	26 + LOOKS_UI
 	.equ	CF_NPAGE,	2 * LOOKS_UI
 	.equ	B_CF_NAMES,	B_LVL + 96		/* 12 each: Custom Features' row names, rebuilt in ext_init */
 	.equ	B_CF_HELPS,	B_CF_NAMES + 12 * CF_NROWS	/* their help texts, right after the names */
@@ -49,7 +49,7 @@
 	.equ	cf_names,	B_CF_NAMES
 	.equ	cf_helps,	B_CF_HELPS
 	.equ	TABS_WORDS,	(B_TABS_END - B_TABS) / 4
-	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), CF_HALF, CF_TELE, CF_SS: 2293-2297 are Olympus's rows */
+	.equ	CF_FIRST,	2287			/* Custom Features' rows: 2287-2292 (notes/49), CF_HALF, CF_TELE, CF_HYB, CF_SS: 2293-2297 are Olympus's rows */
 	.equ	CF_PROP,	0x9192			/* their store: property 0x919 element 2, u16: 5, then 12 bits */
 
 	.section .header, "ax"
@@ -642,6 +642,8 @@ cf_get:
 	beq	6f
 	cmp	CF_SS - CF_FIRST,d2
 	beq	7f
+	cmp	CF_HYB - CF_FIRST,d2
+	beq	8f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	4f
 	mov	5,d2				/* CF_HALF's bit is the sixth */
@@ -665,6 +667,9 @@ cf_get:
 	ret	[d2,d3],12
 7:	call	ss_get,[d2,d3],12
 	ret	[d2,d3],12
+8:	call	e3_get,[d2,d3],12
+	lsr	3,d0
+	ret	[d2,d3],12
 5:	lsr	d2,d0				/* a picker: On = its bit */
 	and	1,d0
 	ret	[d2,d3],12
@@ -681,6 +686,8 @@ cf_set:
 	beq	4f
 	cmp	CF_SS - CF_FIRST,d2
 	beq	6f
+	cmp	CF_HYB - CF_FIRST,d2
+	beq	8f
 	cmp	CF_HALF - CF_FIRST,d2
 	bne	9f				/* status rows: nothing to store */
 	mov	5,d2
@@ -697,12 +704,16 @@ cf_set:
 	and	d1,d0
 	or	d3,d0
 	add	0x5000,d0
-	mov	d0,a1
-	mov	CF_PROP,d0
 	mov	2,d1
+7:	mov	d0,a1
+	mov	CF_PROP,d0
 	mov	0,a0
 	call	PROP_WRITE,[d2],28
-	mov	34,d0				/* the converter is on: its factor anew (tele_pct makes it ours) */
+	cmp	8,d2				/* Digital Tele-converter's row (4: below) */
+	beq	1f
+	cmp	CF_HYB - CF_FIRST,d2
+	bne	9f
+1:	mov	34,d0				/* the converter is on: its factor anew (tele_pct makes it ours) */
 	call	GETTER_W,[],4
 	cmp	1,d0
 	bne	9f
@@ -717,24 +728,34 @@ cf_set:
 5:	mov	8,d2
 	mov	15,d1
 	bra	3b
-6:	mov	d3,d0
+6:	call	e3_get,[d2,d3],12
+	and	8,d0
+	bra	6f
+8:	call	e3_get,[d2,d3],12
+	and	7,d0
+	asl	3,d3
+	mov	0x100,d1			/* t_zoom's ZOFF: the factor set below is held */
+	mov	d1,(0xa1c18afc)
+6:	or	d3,d0
 	add	0x5300,d0
-	mov	d0,a1
-	mov	CF_PROP,d0
 	mov	3,d1
-	mov	0,a0
-	call	PROP_WRITE,[d2],28
-	ret	[d2,d3],12
-/* ss_get -> d0 = Minimum Shutter Speed: 0 Stock, 1 to 3 = 1/30, 1/60, 1/125, 4 = 1/F. In the element after cf_bits's, as "S" + value; anything else is Stock.
-   call [d2,d3],12 */
-ss_get:
+	bra	7b
+/* ss_get -> d0 = Minimum Shutter Speed: 0 Stock, 1 to 3 = 1/30, 1/60, 1/125, 4 = 1/F; anything else is Stock. call [d2,d3],12 */
+ss_get:	call	e3_get,[d2,d3],12
+	and	7,d0
+	cmp	4,d0
+	bls	1f
+	clr	d0
+1:	ret	[d2,d3],12
+/* e3_get -> d0 = the element after cf_bits's, "S" + 4 bits: ss_get's value, 8 Hybrid Digital TC (stubs.s, t_zoom). 0 if it is anything else. call [d2,d3],12 */
+e3_get:
 	mov	CF_PROP,d0
 	mov	3,d1
 	mov	0,a0
 	call	PROP_READ,[d2,d3],12
 	exthu	d0
 	add	-0x5300,d0
-	cmp	4,d0
+	cmp	15,d0
 	bls	1f
 	clr	d0
 1:	ret	[d2,d3],12
@@ -792,6 +813,8 @@ ext_subitems:
 	cmp	4,d0
 	bcs	1f
 	cmp	CF_HALF - CF_FIRST,d0
+	beq	1f
+	cmp	CF_HYB - CF_FIRST,d0
 	beq	1f
 8:	mov	a0,(4,sp)			/* what the jmp replaced */
 	mov	a0,d0
@@ -1244,6 +1267,8 @@ cf_pick:
 	.long	cf_offon
 	.hword	CF_TELE, 10
 	.long	cf_tele
+	.hword	CF_HYB, 2
+	.long	cf_offon
 	.hword	CF_SS, 5
 	.long	cf_ss
 	.if	LOOKS
@@ -1284,6 +1309,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.endif
 	ROW	CF_HALF - CF_FIRST, "Hide Info on Half-Press"
 	ROW	CF_TELE - CF_FIRST, "Digital Tele-converter"
+	ROW	CF_HYB - CF_FIRST, "Hybrid Digital TC"
 	ROW	CF_SS - CF_FIRST, "Minimum Shutter Speed"
 	ROW	5, "Firmware"
 	ROW	0, "The focus distance bar in live view."
@@ -1297,6 +1323,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.endif
 	ROW	CF_HALF - CF_FIRST, "On: hides all while half-pressed."
 	ROW	CF_TELE - CF_FIRST, "How far it enlarges when on."
+	ROW	CF_HYB - CF_FIRST, "On: it zooms in over the last third."
 	ROW	CF_SS - CF_FIRST, "P and A: the slowest before Auto ISO goes up."
 	ROW	5, "This firmware's version."
 	.byte	0, 0, 0, 1, 0, 2, 1, 0, 1, 1, 2, 0, 2, 1
@@ -1304,6 +1331,7 @@ cf_rows:	/* Custom Features' rows in the menu's order, {number, text}: the names
 	.irp	k, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 	.byte	CF_TELE - CF_FIRST, \k
 	.endr
+	.byte	CF_HYB - CF_FIRST, 0, CF_HYB - CF_FIRST, 1
 	.irp	k, 0, 1, 2, 3, 4
 	.byte	CF_SS - CF_FIRST, \k
 	.endr

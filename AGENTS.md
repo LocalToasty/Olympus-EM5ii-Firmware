@@ -95,14 +95,16 @@ The boot-loaded image is full, so the feature block sits in the unused end of th
 - `stubs.s` is all that stays in the image: each hook site jumps to a stub, which jumps into the block if the state word
   `0xa1c18af4` holds its address, and otherwise runs the stock instructions it replaced.
   Exception: `t_comp` and `t_evnum` (exposure compensation in M), `t_spread` and `t_frame_at` (the Magnify frames at any Digital Tele-converter
-  factor), and `t_page` and `t_slot` (a menu tab with more than 7 rows) hold their whole feature and run without the block, from power-on.
+  factor), `t_page` and `t_slot` (a menu tab with more than 7 rows) hold their whole feature and run without the block, from power-on.
+  `t_zoom` (Hybrid Digital TC, notes/71) holds all of its own too and runs from power-on, in the lens task; only if the block failed to load does it do nothing. The same for `t_button`, the converter's button.
 - `flash_ext_loader.s` reads the block into heap once live view is up, checks its CRC-32 and relocates it. On any failure the camera
   stays stock.
 - `block.s` is the first part (16 KiB, almost full); it loads `block2.s` (32 KiB), which holds the list of looks, the editor, packs, My
-  Looks and Film. New code goes into the second part; 608 B of run-time space are left in the
+  Looks and Film. New code goes into the second part; 480 B of run-time space are left in the
   first, 32,188 B in the second.
 - `LOOKS` in `make_ext.py` is 0: no film looks at all. `without_looks()` gives the engine's places (`LOOK_SPANS`) and the white balance rules back to Olympus
-  and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. With 1,
+  and keeps two ways through: the half-press task's hook, which Screenshot and the block's loader follow, and GetString's. `noenginecheck.mjs` needs 0. 1 no longer builds since
+  Hybrid Digital TC, whose stub stands where the engine was (`S0`). With 1,
   `LOOKS_UI` counts:
 - `LOOKS_UI` in `make_ext.py` is 0: no list of looks, editor, extra packs, My Looks or Film; Color Creator opens the stock
   wheel, which picks looks 1 to 29. With 1 the first part no longer fits since the distance bar's MF Assist

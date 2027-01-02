@@ -11,9 +11,11 @@ Versions with *alpha* in the number are test versions: get them from the [Releas
 **Numbering:** the second number goes up for new features (1.1 → 1.2); a third number is for fixes and small additions (1.1.1). The build name in brackets is the one used in the
 [technical docs](docs/TECHNICAL.md#4-flash-ladder).
 
-## Not released yet (test build L16o)
+## Not released yet (test build L16u)
 
 **New: *Custom Features › Digital Tele-converter*:** how far the Digital Tele-converter enlarges, 1.1x to 2.0x in steps of 0.1 (2.0x, as before, unless you change it). The Magnify frame fits each factor. The icon says x2 at any factor. Before going back to an older version, set 2.0x and switch the converter off.
+
+**New: *Custom Features › Hybrid Digital TC*,** Off by default ([how to use it](README.md#hybrid-digital-tc)). With it and the Digital Tele-converter on, the last third of the zoom range also turns the tele-converter's factor, from 1x up to the one you set. Switched on early, the tele-converter keeps its full factor until you zoom in and out again. At power-on a zoom starts at what the ring says. With the picture near 1x, its button brings the full factor instead of switching off.
 
 **New: *Custom Features › Hide Info on Half-Press*,** Off by default ([how to use it](README.md#hide-info-on-half-press)). On hides all information in live view while the shutter button is half-pressed, on every INFO screen, the distance bar in every focus mode, and the green Magnify frame.
 Turn a dial while half-pressed, and the exposure shows for about a second.
@@ -27,7 +29,7 @@ a second whenever you turn the focus ring, on the magnified picture too. Magnify
 
 **Left out, for now: the film looks.** `LOOKS.BIN` on the card is not read, and pictures are Olympus's own in every picture mode. Color Creator is Olympus's again: its colours, its name, and white balance fixed at Auto. UP still opens its wheel. *Custom Features › Looks Pack* is gone.
 
-This build works on the camera (2027-01-01).
+This build works on the camera (2027-01-02).
 
 ## 1.3.0 (2026-12-29, build L15f)
 

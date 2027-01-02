@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_ext as X             # noqa: E402
 import flash_ladder as F         # noqa: E402
 ROOT, OUT = X.ROOT, X.ROOT / "build" / X.STEP
-PREV = "L15f"                    # the step on the camera now
+PREV = "L16t"                    # the step on the camera now
 repack, sha = X.l6j.repack, X.sha
 bad = 0
 
@@ -53,7 +53,7 @@ def main():
     t2 = X.EXT2_FLASH - X.FLASH_BASE
     d = [i for i in (j + tail for j in d) if not (tail <= i < tail + X.EXT_SIZE or t2 <= i < t2 + X.EXT2_SIZE)]
     ours = [(X.HUD_JMP, X.hud.CAVE1_STR + X.hud.CAVE1_LEN), (X.S1A, X.S1A + X.S1_LEN), (X.S1B, X.S1B + X.S1_LEN), (X.hud.CAVE5_STR, X.hud.CAVE5_STR + X.hud.CAVE5_LEN), (X.hud.CAVE6_STR, X.hud.CAVE6_STR + X.hud.CAVE6_LEN), (X.hud.CAVE7_STR, X.hud.CAVE7_STR + X.hud.CAVE7_LEN)] + [(a, a + X.SITE_LEN[a]) for a, _, _ in X.SITES] + \
-        [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), *[(a, a + len(w) // 2) for a, w, _ in X.PV_EDITS], (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
+        [(a, a + (len(w) // 2 if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS] + [(X.PANEL_SLOT, X.PANEL_SLOT + 4), (X.PANEL_SLOT2, X.PANEL_SLOT2 + 4), (X.TOUCH, X.TOUCH + 5), (X.FTAF, X.FTAF + 5), (X.ZOOM, X.ZOOM + 5), (X.BUTTON, X.BUTTON + 5), *[(a, a + len(w) // 2) for a, w, _ in X.PV_EDITS], (0x60DF5210, 0x60DF5218), (sy["t_hls"], X.hud.CAVE3_STR + X.hud.CAVE3_LEN)]   # t_hls and the stubs behind it
     d = [i for i in d if not any(a <= base + i < b for a, b in ours)]
     d = [i for i in d if not ((0x60F4DF4C <= base + i < 0x60F4DFDC or 0x60F510B8 <= base + i < 0x60F510C0) and img[i] == stock[i])]   # the tab's old action list: Olympus's own again
     gone = lambda i: not X.LOOKS and any(a <= base + i < a + n for a, n in X.LOOK_SPANS)    # the film looks: checked below
@@ -68,16 +68,18 @@ def main():
     spans = [(off(a), off(a) + n) for a, n in [(getattr(X.hud, f"CAVE{i}_STR"), getattr(X.hud, f"CAVE{i}_LEN")) for i in range(1, 8)]]
     spans += [(off(a), off(a) + X.S1_LEN) for a in (X.S1A, X.S1B)] + [(off(a), off(a) + 7) for a, _, _ in X.SITES]
     spans += [(off(a), off(a) + (len(bytes.fromhex(w)) if isinstance(w, str) else len(w))) for a, w, _ in X.MENU_EDITS]
-    spans += [(off(X.PANEL_SLOT), off(X.PANEL_SLOT) + 4), (off(X.PANEL_SLOT2), off(X.PANEL_SLOT2) + 4), (off(X.MEMBERS), off(X.MEMBERS) + 4), (off(X.MEMBERS2), off(X.MEMBERS2) + 4), (off(X.TOUCH), off(X.TOUCH) + 5), (off(X.FTAF), off(X.FTAF) + 5), *[(off(a), off(a) + len(w) // 2) for a, w, _ in X.PV_EDITS], (off(0x60DF5210), off(0x60DF5210) + 8), (t, t + X.EXT_SIZE), (t2, t2 + X.EXT2_SIZE)]
+    spans += [(off(X.PANEL_SLOT), off(X.PANEL_SLOT) + 4), (off(X.PANEL_SLOT2), off(X.PANEL_SLOT2) + 4), (off(X.MEMBERS), off(X.MEMBERS) + 4), (off(X.MEMBERS2), off(X.MEMBERS2) + 4), (off(X.TOUCH), off(X.TOUCH) + 5), (off(X.FTAF), off(X.FTAF) + 5), (off(X.ZOOM), off(X.ZOOM) + 5), (off(X.BUTTON), off(X.BUTTON) + 5), *[(off(a), off(a) + len(w) // 2) for a, w, _ in X.PV_EDITS], (off(0x60DF5210), off(0x60DF5210) + 8), (t, t + X.EXT_SIZE), (t2, t2 + X.EXT2_SIZE)]
     diff = [i for i in range(len(img)) if img[i] != old[i]]
+    heads = subprocess.check_output([str(X.MN / "mn10300-elf-objdump.exe"), "-h", str(X.OBJ / "image.elf")], text=True)
+    size_of = lambda sec: int(re.search(rf"\{sec} +([0-9a-f]+)", heads)[1], 16)
     stray = [hex(base + i) for i in diff if not any(a <= i < b for a, b in spans) and not gone(i) and (X.LOOKS or not X.SHOT_NEXT <= base + i < X.SHOT_NEXT + 5)]
     if not X.LOOKS:
-        # in the film looks' places only the three pieces of without_looks(), and no jump, call or pointer of ours to any other byte there
-        left = [(X.HLS_CALL, 9), (X.HLS_EXIT, 5), (X.AVM, 5), (X.OSD_NEXT, 13)]
+        # in the film looks' places only the three pieces of without_looks() and Hybrid Digital TC's stub (notes/71), and no jump, call or pointer of ours to any other byte there
+        left = [(X.HLS_CALL, 9), (X.HLS_EXIT, 5), (X.AVM, 5), (X.OSD_NEXT, 13), (X.S0, size_of(".s0"))]
         d = [hex(base + i) for a, n in X.LOOK_SPANS for i in range(off(a), off(a) + n) if img[i] != stock[i] and not any(p <= base + i < p + m for p, m in left)]
-        chk("the film looks' code, hooks and tables are Olympus's own bytes again, but for the half-press task's and GetString's way through", not d, str(d[:5]))
+        chk("the film looks' code, hooks and tables are Olympus's own bytes again, but for the half-press task's and GetString's way through and Hybrid Digital TC's stub", not d, str(d[:5]))
         code = [(a, a + n) for a, n in X.LOOK_SPANS[:9]]
-        lost = lambda v: any(a <= v < b for a, b in code) and v not in (X.HLS_CALL, X.HLS_EXIT, X.OSD_NEXT)
+        lost = lambda v: any(a <= v < b for a, b in code) and v not in (X.HLS_CALL, X.HLS_EXIT, X.OSD_NEXT) and not X.S0 <= v < X.S0 + size_of(".s0")
         ch = [i for i in range(len(img)) if img[i] != stock[i]]
         at = sorted({j for i in ch for j in range(max(i - 4, 0), i + 1)})
         # bytes of a call or jump to a good place are no pointer, whatever they read as; all of ours are in these three files
@@ -100,7 +102,7 @@ def main():
     # exposure compensation in M (notes/63): and the stubs beside it: in caves 5 to 7 only the short name and the code
     for a, n, keep, code, sec in ((X.hud.CAVE7_STR, X.hud.CAVE7_LEN, X.hud.CAVE7_KEEP, X.S3A, ".s3a"), (X.hud.CAVE5_STR, X.hud.CAVE5_LEN, X.hud.CAVE5_KEEP, X.S3B, ".s3b"),
                                   (X.hud.CAVE6_STR, X.hud.CAVE6_LEN, X.hud.CAVE6_KEEP, X.S3C, ".s3c")):
-        size = int(re.search(rf"\{sec} +([0-9a-f]+)", subprocess.check_output([str(X.MN / "mn10300-elf-objdump.exe"), "-h", str(X.OBJ / "image.elf")], text=True))[1], 16)
+        size = size_of(sec)
         want = bytearray(stock[off(a):off(a) + n])
         want[:len(keep)] = keep
         want[code - a:code - a + size] = img[off(code):off(code) + size]
@@ -110,14 +112,14 @@ def main():
     # hls_hook's exit is in sec1 but runs only from 0x606cd4a8 (sec3, notes/23): judged by that
     when = lambda a: F.load_index(0x606CD4A8 if a == X.HLS_EXIT else a)
     lo = [(hex(a), n) for a, n, _ in X.SITES if F.load_index(sy[n]) > when(a) or F.site_target(img, a) != sy[n]]
-    lo += [n for n, a in (("t_ctor", 0x60DF5210), ("t_case", X.PANEL_SLOT)) if F.load_index(sy[n]) > F.load_index(a)]
+    lo += [n for n, a in (("t_ctor", 0x60DF5210), ("t_case", X.PANEL_SLOT), ("t_zoom", X.ZOOM), ("t_button", X.BUTTON)) if F.load_index(sy[n]) > F.load_index(a)]
     chk("boot load order: every hook and slot points into a section loaded no later", not lo, str(lo))
     dis = subprocess.check_output([str(X.MN / "mn10300-elf-objdump.exe"), "-d", str(X.OBJ / "image.elf")], text=True)
     st = {int(m, 16) for m in re.findall(r"\tmov(?:bu|hu)?\t[ad][0-3],\(([0-9a-f]{8}) ?<?", dis)}
     chk("the start-up hook reads only the state word and stays out of sec4 until it is 2", F.load_index(sy["t_hls"]) == 3 and
         img[off(sy["t_hls"]):][:14].hex() == "f8fef44208fca0" + struct.pack("<I", X.STATE).hex() + "b002c4" and     # d0 kept, the word read, below 2: out
         img[off(sy["t_hls"]) + 13 + img[off(sy["t_hls"]) + 14]:][:6].hex() == "5808f8fe0cdc", img[off(sy["t_hls"]):][:15].hex())
-    chk("the stubs and loader store only to the state word", st == {X.STATE}, str([hex(x) for x in st]))
+    chk("the stubs and loader store only to the state word and Hybrid Digital TC's", st == {X.STATE, X.STATE + 8}, str([hex(x) for x in st]))
     c, o = node("verify_flash_ext.mjs")
     chk("loader suite, with this image's own loader and flash tail", c == 0 and "feature block: loads once" in o, o.splitlines()[-1])
 

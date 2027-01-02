@@ -30,8 +30,8 @@ OUT, OBJ = ROOT / "build/ext", CC / "build/ext"
 LOOKS = 0         # 0: no film looks at all: the look engine, its hooks and what only it needed are Olympus's own bytes again (without_looks)
 LOOKS_UI = 0      # needs LOOKS; 1: the list of looks with its settings and editor, extra packs, My Looks and Film; 0: looks on the Color Creator wheel only
 assert LOOKS or not LOOKS_UI
-BASE_STEP, STEP = "L6n", "L16o"
-VERSION = "1.3.0-maru11"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
+BASE_STEP, STEP = "L6n", "L16u"
+VERSION = "1.3.0-maru17"  # shown in Custom Features > Firmware; em5ii_patch.py follows once this passed on the camera
 FLASH_BASE, EXT_FLASH, EXT_SIZE = 0x40300020, 0x41418000, 16384
 EXT2_FLASH, EXT2_SIZE = 0x41420000, 32768      # the second block (block2.s): not 0x4141c000, Olympus has data at 0x4141d800
 RAM_SRC2 = 0x60400000                          # blank gap too: om-emu only
@@ -41,6 +41,8 @@ S1A, S1B = 0x603B9C69, 0x603B9CD8              # sec1 help texts (110 B each, no
 S1_KEEP, S1_OFF, S1_LEN = b"api\n\0", 7, 110
 S3A, S3B = hud.CAVE7_RO, hud.CAVE5_RO         # exposure compensation in M (notes/63): two of the bar's old help texts, sec3
 S3C = hud.CAVE6_RO                             # Minimum Shutter Speed's stub (notes/66): another, sec3
+S0, S0_LEN = 0x601D6C54, 0x3AC                 # Hybrid Digital TC (notes/71): the free end of the lens driver's section, where the film looks' engine was; needs LOOKS = 0
+assert not LOOKS, "Hybrid Digital TC (notes/71) has the film looks' place and their word 0xa1c18afc"
 ARROW_POST, HUD_JMP = 0x60644A00, 0x60D94AF0
 HASH, PANEL_SLOT, PANEL_SLOT2, MEMBERS, MEMBERS2, HLS_EXIT, SHOT_TRY = 0x60DF49C8, 0x60DF5D88, 0x60DF5D50, 0x60346726, 0x60346E74, 0x603F8158, 0x6064A5D8
 # load order of the sections (notes/23), as in flash_ladder.py
@@ -68,7 +70,7 @@ FW = dict(
     SYM_BACK=0x60BB0ACB, TIMER_STOP=0x60CEDBD7, HALF_BACK=0x60CA0E46, RING_BACK=0x607AFF49, HALF_SET=0x60CA0E92, FILEIF_REMOVE=0x6058C8FA,
     TELE_W=0x602A60F9, MINSS_BACK=0x605B46DF, MINSS_DONE=0x605B46FB, FRAME_BACK=0x60CA3FFC)
 # constants used as immediates: known to the assembler, so no relocation
-CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_HALF=2317, CF_TELE=2318, CF_SS=2308, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
+CONST = dict(LOOKS=LOOKS, LOOKS_UI=LOOKS_UI, CF_FIRST=2287, CF_HALF=2317, CF_TELE=2318, CF_SS=2308, CF_HYB=2366, CF_SW=2290, PK_ROW=30000, PAGE_ST=0x1F, PAGE_KEY=0x21, PAGE_ROWS=0x20, PAGE_NO=0x10, CF_ICON=4402, EXT_BLOCK=1, PMF_ID=4400, STR_LABEL=3300, STR_CELL=3301, FLAG_ID=2001, FLAG_IX=4, PROP_DESC=0xE224, PROP_IX=3)
 ALIAS = dict(BSS_PACK_PTR="hud_ptr", RENDER="render", COLOUR="colour", POS_OF="pos_of", CREATE_W="create_hud_widget",
              SET_VIS_ALL="set_vis_all", HUD_ITEMS="hud_items", HUD_HOOK="hud_hook", PREMF_HOOK="premf_hook",
              GOTO="premf_goto", BUILD="premf_build")
@@ -80,7 +82,8 @@ IMG_FW = dict(STATE=STATE, PROP_READ=0x60076BC6, GETTER_W=0x602D6BC4, EVENT_FILT
               SUBSTYLE_HIT=0x60C8E100, SUBSTYLE_TBL=0x60F6FE38, STACK_YES=0x60413AF9, STACK_NO=0x60413AFC, REC_BACK=0x6055587D,
               REC_1740=0x60555885, FIND_BACK=0x603F830A, ACT_BACK=0x60C6882C, SYM_BACK=0x60BB0ACB,
               COMP_READ=0x605DD98D, COMP_OUT=0x605DD9DC, EVNUM_BACK=0x606D3E94, EVNUM_VAL=0x606D3E9B, RING_BACK=0x607AFF49, IMG_GET=0x60BC57A3, HALF_BACK=0x60CA0E46, WANT_YES=0x60644B7C, WANT_NO=0x60644BA6,
-              FRAME_CORNERS=0x607B6897, FRAME_AT=0x607B2204, TELE_ON=0x607B274E, MINSS_BACK=0x605B46DF, PAGE_BACK=0x60C8DBFB, SLOT_BACK=0x60C8DC3D, FRAME_BACK=0x60CA3FFC)
+              FRAME_CORNERS=0x607B6897, FRAME_AT=0x607B2204, TELE_ON=0x607B274E, MINSS_BACK=0x605B46DF, PAGE_BACK=0x60C8DBFB, SLOT_BACK=0x60C8DC3D, FRAME_BACK=0x60CA3FFC,
+              PROP_WRITE=0x60076C9D, FOCAL_STEP=0x60175F8F, IS_ON=0x60B923F1)
 # hook sites: address, stub, bytes expected there in L6n (the 5 a jmp replaces, no more)
 SITES = [(0x60BB43DC, "t_gui", jmp(0x60BB43DC, HUD_JMP)), (0x60BC57A3, "t_img", "811da500c9"), (0x60BC57E0, "t_str", jmp(0x60BC57E0, 0x605F6440)),
          (0x60CD8FA0, "t_idx", "8292ba00c8"), (0x60C53A6C, "t_lvcode", "f04392a000"), (0x60C7DF22, "t_bar", "9000040c1c"),
@@ -109,13 +112,14 @@ for _a, _, _b in SITES:                        # nothing may return into the mid
     assert SITE_LEN[_a] in (5, 6), hex(_a)
     for _t in (*FW.values(), *IMG_FW.values()):
         assert not _a < _t < _a + SITE_LEN[_a], f"{_t:#x} is inside the hook site {_a:#x}"
+BUTTON = 0x60B9B4B5                            # the tele-converter button: call IS_ON,[d2,a2],24 (7 B), sent to t_button (notes/71)
 SPREAD = (0x607B1334, 0x607B2234)              # the two calls of the Magnify frames' corners, sent to t_spread (notes/65)
 call_spread = lambda at: lambda s: b"\xdd" + struct.pack("<i", s["t_spread"] - at) + b"\xc0\x0c"    # call t_spread,[d2,d3],12
 # Custom Features (notes/49): stock bytes the menu needs changed, as (address, stock, ours or a function of the stubs' symbols)
 MENU_EDITS = [
     (0x60C6BCCB, "04", "05"), (0x60C6BCD0, "90", "a2"),   # Custom Menu hidden: 5 tabs from 0x60f51ca2 (was 4 from 0x60f51c90)
     (0x60C6BCDB, "05", "06"), (0x60C6BCE0, "98", "ac"),   # Custom Menu shown: 6 tabs from 0x60f51cac (was 5 from 0x60f51c98)
-    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", (7 + LOOKS + LOOKS_UI) << 16, s["cf_ids"])),  # tab 4's row ids: ours (were 3: 0x8ef-0x8f1)
+    (0x60F53BD8, struct.pack("<II", 0x30000, 0x60F53BA2), lambda s: struct.pack("<II", (8 + LOOKS + LOOKS_UI) << 16, s["cf_ids"])),  # tab 4's row ids: ours (were 3: 0x8ef-0x8f1)
     # the tab icon list (15 equal copies, 0x144 B apart; entry 5 / 11 / 17 = tab 4's normal / current / dim image, 31 /
     # 37 / 25): our images, CF_ICON (bright, both) and CF_ICON+1 (dim)
     *[(0x60E41E34 + 0x144 * k + 16 * e + 12, struct.pack("<I", old), struct.pack("<I", new))
@@ -125,7 +129,7 @@ MENU_EDITS = [
     (0x60F51CB4, "04000500", "05000400"),                 # ... {0, 1, 2, 3, 5, 4} (was {0, 1, 2, 3, 4, 5}): the same
     (0x60C8DB51, "04", "09"), (0x60C8DDF2, "04", "09"),   # tab 4's rows by the generic code, as tabs 0-2 and 5, not the Accessory Port's
     # tab 4's handler lists (record 0x60f51098): pickers (A) = cf_style, B = the status rows (type 0)
-    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 6)),
+    (0x60F510A8, bytes(8), lambda s: struct.pack("<II", s["cf_style"], 7)),
     (0x60F510B0, struct.pack("<II", 0x60F4DF4C, 3), lambda s: struct.pack("<II", s["cf_none"], 1 + LOOKS + LOOKS_UI)),
     (0x60F5028C, struct.pack("<II", 0, 0x46), struct.pack("<II", 3, 2290)),   # the page Extra Look Packs (record 0x60f50e38, state 0x0e1f, unused in stock): its picker row
     # the Magnify frames at any tele-converter factor (notes/65), not the menu's
@@ -148,6 +152,7 @@ LOOK_SPANS = [
     *[(a, 2) for a in (0x60372E8C, 0x60372EC8, 0x60372EDC, 0x60372EA0, 0x60372EB4)]]
 TOUCH = 0x606E80EF                             # getTouchAction: call GETTER_W,[],4 (7 B), sent to t_touch
 FTAF = 0x6047C960                              # the focus task's read of Full-time AF: call PROP_READ,[d2,d3],12 (7 B), sent to t_ftaf
+ZOOM = 0x6014C75A                              # the lens task after each lens status: call FOCAL_STEP,[],4 (7 B), sent to t_zoom (notes/71)
 # the lens command for the aperture only (0x60148f1f), "focus as it is": P-MF gives it the lens's position (land.s). This code is in sec1 and may run
 # before anything of ours is loaded, so the test of STATE is in it too, where it logged a kind of request that doesn't exist (it still gives that one's packet back)
 PV_EDITS = [(0x60148F79, "fcccffff0000f87302", "80fff87302cc8000cb"),       # mov 0xffff,d0 / movhu d0,(2,a3), shorter; bra 0x60148ffe
@@ -265,7 +270,7 @@ def build_image_code(flash_op):
     o1 = asm(CC / "ext/stubs.s", "stubs", LOOKS=LOOKS, LOOKS_UI=LOOKS_UI)
     o2 = asm(CC / "flash_ext_loader.s", "loader", EXT_BLOCK=1)
     elf, s2 = OBJ / "image.elf", hud.CAVE3_TEXT
-    at = {".text": HUD_JMP, ".s1a": S1A + S1_OFF, ".s1b": S1B + S1_OFF, ".s2": s2, ".s3a": S3A, ".s3b": S3B, ".s3c": S3C}
+    at = {".text": HUD_JMP, ".s1a": S1A + S1_OFF, ".s1b": S1B + S1_OFF, ".s2": s2, ".s3a": S3A, ".s3b": S3B, ".s3c": S3C, ".s0": S0}
     run(MN / "mn10300-elf-ld.exe", f"-Ttext={HUD_JMP:#x}", "-e", "t_gui", *[f"--section-start={k}={v:#x}" for k, v in at.items() if k != ".text"],
         *[f"--defsym={k}={v:#x}" for k, v in IMG_FW.items()], f"--defsym=BML_FLASH_OP={flash_op:#x}", o1, o2, "-o", elf)
     s = symbols(elf)
@@ -273,13 +278,13 @@ def build_image_code(flash_op):
     room = {HUD_JMP: hud.CAVE1_STR + hud.CAVE1_LEN - HUD_JMP, S1A + S1_OFF: S1_LEN - S1_OFF, S1B + S1_OFF: S1_LEN - S1_OFF,
             s2: hud.CAVE3_STR + hud.CAVE3_LEN - s2,
             S3A: hud.CAVE7_STR + hud.CAVE7_LEN - S3A, S3B: hud.CAVE5_STR + hud.CAVE5_LEN - S3B,
-            S3C: hud.CAVE6_STR + hud.CAVE6_LEN - S3C}
+            S3C: hud.CAVE6_STR + hud.CAVE6_LEN - S3C, S0: S0_LEN}
     for a, b in code.items():
         assert len(b) <= room[a], f"{a:#x}: {len(b)} B in {room[a]}"
         print(f"  {a:#x}: {len(b)} of {room[a]} B")
     assert load_index(s["t_hls"]) <= 4, "the loader's trigger runs during start-up: not in sec4"
     assert not LOOKS or load_index(s["t_find"]) <= load_index(0x603F8304), "find_look's hook would run before its code is loaded"
-    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss", "t_frame")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]), "called before their code is loaded"
+    assert all(load_index(s[n]) <= load_index(a) for a, n, _ in SITES if n in ("t_comp", "t_evnum", "t_ring", "t_frame_at", "t_minss", "t_frame")) and load_index(s["t_spread"]) <= load_index(SPREAD[0]) and load_index(s["t_zoom"]) <= load_index(ZOOM) and load_index(s["t_button"]) <= load_index(BUTTON), "called before their code is loaded"
     assert s["t_gui"] == HUD_JMP and s["t_get"] >> 9 == (S1A + S1_OFF) >> 9
     return code, s
 
@@ -342,7 +347,7 @@ def main():
             assert stock[off(a):off(a) + S1_LEN].startswith(b"api dbglvl") and old[off(a):off(a) + S1_LEN] == stock[off(a):off(a) + S1_LEN]
             put(a, S1_KEEP)
         for a, b in code.items():
-            put(a, b)
+            put(a, b, b"\xff" * len(b) if a == S0 else None)
         for a, name, want in SITES:
             want = bytes.fromhex(want) if isinstance(want, str) else want
             put(a, jmp(a, s[name]) + (b"\xcb\xcb" if name == "t_gui" else b"\xcb" * (SITE_LEN[a] - 5)), want)
@@ -352,6 +357,8 @@ def main():
             put(a, ours, was)
         put(TOUCH + 1, struct.pack("<i", s["t_touch"] - TOUCH), struct.pack("<i", 0x602D6BC4 - TOUCH) + b"\0\4")
         put(FTAF + 1, struct.pack("<i", s["t_ftaf"] - FTAF), struct.pack("<i", 0x60076BC6 - FTAF))
+        put(ZOOM, b"\xdd" + struct.pack("<i", s["t_zoom"] - ZOOM), b"\xdd" + struct.pack("<i", IMG_FW["FOCAL_STEP"] - ZOOM) + b"\0\4")
+        put(BUTTON, b"\xdd" + struct.pack("<i", s["t_button"] - BUTTON), b"\xdd" + struct.pack("<i", IMG_FW["IS_ON"] - BUTTON) + b"\xa0\x18")
         for a, was, ours in PV_EDITS:
             put(a, bytes.fromhex(ours), bytes.fromhex(was))
         assert old[off(TOUCH)] == old[off(FTAF)] == 0xDD and load_index(s["t_ftaf"]) <= load_index(FTAF)
